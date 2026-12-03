@@ -1728,8 +1728,7 @@ ${text}`;
     tool.trace = []; addRegion(cells, $("atype").value, $("aname").value.trim(), parseFloat($("affe").value)); });
   $("map").addEventListener("click", (ev) => {
     if (!J || tool.mode === "inspect") return; const { nx, ny } = J;
-    const r = $("map").getBoundingClientRect(); const col = Math.floor((ev.clientX - r.left) / r.width * nx), row = ny - 1 - Math.floor((ev.clientY - r.top) / r.height * ny);
-    if (col < 0 || col >= nx || row < 0 || row >= ny) return; const k = row * nx + col;
+    const at = cellAt(ev); if (!at) return; const { col, row } = at; const k = row * nx + col;
     if (tool.mode === "trace") { tool.trace.push([col, row]); drawMap(); return; }
     if (J.reg[k] === 255) { $("status").textContent = "Click inside the limits."; return; }
     const cells = floodMask(k); if (!cells) { $("status").textContent = "That area is not enclosed by linework; trace it instead."; return; }
@@ -2289,12 +2288,55 @@ ${text}`;
   }
 
   // ================================================================ map
-  const canvas = $("map"), ctx = canvas.getContext("2d");
-  let img, zmin, zmax;
+  const canvas = $("map"), mainCtx = canvas.getContext("2d");
+  let ctx = mainCtx, img, zmin, zmax;
+  // Long strip grids (a road laid out along its stationing) are drawn folded: the map is drawn on a flat canvas,
+  // then cut into panels about as long as the stack is tall and stacked top to bottom, each with a station label.
+  const FOLD_GAP = 16;     // canvas px above each panel for its label
+  function setupFold(job) {
+    const { nx, ny } = job, DS = job.DS || 1;
+    if (nx / ny <= 8) { job.fold = null; canvas.width = nx * DS; canvas.height = ny * DS; return; }
+    const P = Math.ceil(Math.sqrt(nx * (ny + FOLD_GAP)) / 50) * 50, K = Math.ceil(nx / P);
+    const flat = document.createElement("canvas"); flat.width = nx * DS; flat.height = ny * DS;
+    job.fold = { P, K, flat, fctx: flat.getContext("2d") };
+    canvas.width = P * DS; canvas.height = K * (ny * DS + FOLD_GAP);
+  }
+  const isStationFrame = () => !!J && /station/i.test((J.sourceDoc && J.sourceDoc.frame) || J.sub || "");
+  const staText = (s) => { const v = Math.round(s); return `${Math.floor(v / 100)}+${String(Math.abs(v % 100)).padStart(2, "0")}`; };
+  // grid cell under a pointer event on the map, through the fold when there is one
+  function cellAt(ev) {
+    const { nx, ny } = J, DS = J.DS || 1, r = canvas.getBoundingClientRect();
+    const cx = (ev.clientX - r.left) / r.width * canvas.width, cy = (ev.clientY - r.top) / r.height * canvas.height;
+    let col, rowTop;
+    if (J.fold) {
+      const band = ny * DS + FOLD_GAP, p = Math.floor(cy / band), yIn = cy - p * band - FOLD_GAP;
+      if (p < 0 || p >= J.fold.K || yIn < 0) return null;
+      col = Math.floor((p * J.fold.P * DS + cx) / DS); rowTop = Math.floor(yIn / DS);
+    } else { col = Math.floor(cx / DS); rowTop = Math.floor(cy / DS); }
+    const row = ny - 1 - rowTop;
+    return col < 0 || col >= nx || row < 0 || row >= ny ? null : { col, row };
+  }
+  function blitFold() {
+    const { nx, ny } = J, DS = J.DS || 1, { P, K, flat } = J.fold, band = ny * DS + FOLD_GAP;
+    mainCtx.fillStyle = cssVar("--panel"); mainCtx.fillRect(0, 0, canvas.width, canvas.height);
+    mainCtx.imageSmoothingEnabled = false;
+    for (let p = 0; p < K; p++) {
+      const c0 = p * P, w = Math.min(P, nx - c0), y = p * band + FOLD_GAP;
+      mainCtx.drawImage(flat, c0 * DS, 0, w * DS, ny * DS, 0, y, w * DS, ny * DS);
+      const a = J.x0 + c0 * J.cell, b = J.x0 + (c0 + w) * J.cell;
+      mainCtx.fillStyle = cssVar("--muted"); mainCtx.font = `600 ${FOLD_GAP - 4}px ${cssVar("--body") || "sans-serif"}`; mainCtx.textBaseline = "bottom";
+      mainCtx.fillText(isStationFrame() ? `STA ${staText(a)} to ${staText(b)}` : `x ${fmt(a)} to ${fmt(b)}`, 2, y - 2);
+    }
+  }
   function hexToRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
   function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function drawMap() {
+    ctx = J.fold ? J.fold.fctx : mainCtx;
+    try { drawMapFlat(); } finally { ctx = mainCtx; }
+    if (J.fold) blitFold();
+  }
+  function drawMapFlat() {
     const { nx, ny, eg, fg, reg, near, zbase } = J;
     const cut = hexToRgb(cssVar("--cut")), fill = hexToRgb(cssVar("--fill")), mid = hexToRgb(cssVar("--panel-2"));
     const d = img.data; const span = 3.0;
@@ -2460,13 +2502,13 @@ ${text}`;
   $("fit3d").addEventListener("click", () => { if (J) { reset3D(); draw3D(); } }); window.addEventListener("resize", draw3D);
   canvas.addEventListener("mousemove", (ev) => {
     if (!J || !res) return; const { nx, ny, eg, fg, reg, cell, x0, y0, zbase } = J;
-    const r = canvas.getBoundingClientRect(); const col = Math.floor((ev.clientX - r.left) / r.width * nx), row = ny - 1 - Math.floor((ev.clientY - r.top) / r.height * ny);
-    if (col < 0 || col >= nx || row < 0 || row >= ny) return;
+    const at = cellAt(ev); if (!at) return; const { col, row } = at;
     const k = row * nx + col; const x = x0 + col * cell, y = y0 + row * cell;
-    if (reg[k] === 255) { $("readout").textContent = `E ${fmt(x, 1)}  N ${fmt(y, 1)}  outside limits`; return; }
+    const where = isStationFrame() ? `STA ${staText(x)}  ${fmt(Math.abs(y), 1)} ft ${y > 0.05 ? "left" : y < -0.05 ? "right" : "on CL"}` : `E ${fmt(x, 1)}  N ${fmt(y, 1)}`;
+    if (reg[k] === 255) { $("readout").textContent = `${where}  outside limits`; return; }
     const name = (reg[k] === 254 ? (J.regions.length ? "no area" : "site") : J.regions[reg[k]].name) + (res.ob[k] ? " (curb overbuild)" : "") + (J.plan && J.plan.L[k] ? " [line]" : ""); const d = res.depth[k];
     const fgz = fg[k] / 100 + zbase + state.dz, sg = fgz - res.secCell[k];
-    $("readout").textContent = `E ${fmt(x, 1)}  N ${fmt(y, 1)}  EG ${fmt(eg[k] / 100 + zbase, 2)}  FG ${fmt(fgz, 2)}  SG ${fmt(sg, 2)} (${fmt(res.secCell[k] * 12, 0)} in below FG)  ${d > 0 ? "fill" : "cut"} ${fmt(Math.abs(d), 2)} ft from stripped EG to SG  \u00b7  ${name}`;
+    $("readout").textContent = `${where}  EG ${fmt(eg[k] / 100 + zbase, 2)}  FG ${fmt(fgz, 2)}  SG ${fmt(sg, 2)} (${fmt(res.secCell[k] * 12, 0)} in below FG)  ${d > 0 ? "fill" : "cut"} ${fmt(Math.abs(d), 2)} ft from stripped EG to SG  \u00b7  ${name}`;
   });
   canvas.addEventListener("mouseleave", () => { $("readout").textContent = "Hover the map for grades"; });
   document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { layer = b.dataset.layer; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); if (res) drawMap(); }));
@@ -2505,7 +2547,7 @@ ${text}`;
     if (api.on) { JB = job.savedBid && job.savedBid.items ? job.savedBid : { items: {}, custom: [], trucks: job.savedBid ? job.savedBid.trucks : null }; JBname = job.name; }
     zmin = Infinity; zmax = -Infinity;
     { const vals = []; for (let k = 0; k < nx * ny; k += 7) if (reg[k] !== 255) { vals.push(eg[k], fg[k]); } vals.sort((a, b) => a - b); if (vals.length) { zmin = vals[Math.floor(vals.length * 0.02)] / 100 + zbase; zmax = vals[Math.floor(vals.length * 0.98)] / 100 + zbase; } }
-    const DS = J.DS || 1; canvas.width = nx * DS; canvas.height = ny * DS; img = ctx.createImageData(nx, ny);
+    setupFold(J); img = mainCtx.createImageData(nx, ny);
     state = defaults(); applySaved(job);
     renderUtilities(); $("gradinglayerbtn").hidden = !J.gradingUrl; $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     tool.trace = [];
