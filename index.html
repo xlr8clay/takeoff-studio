@@ -149,7 +149,26 @@ details.adv summary { cursor: pointer; color: var(--muted); font-size: 13px; fon
 .readout { font: 12px var(--mono); color: var(--muted); margin-left: auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; background: var(--panel-2); cursor: crosshair; border-radius: 4px }
 .mapscroll { overflow: auto; max-height: 80vh }
-#gl { width: 100%; display: block; background: var(--panel-2); border-radius: 4px; cursor: grab; touch-action: none }
+#gl { width: 100%; display: block; cursor: grab; touch-action: none; background: transparent }
+.stage3d { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); background: linear-gradient(180deg, #b9cbe1 0%, #d6e1ed 40%, #e7edf3 75%, #eef1f5 100%) }
+.stage3d::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(130% 95% at 50% 42%, transparent 60%, rgba(27, 35, 48, .11) 100%) }
+.hud3d { position: absolute; z-index: 1; font-size: 12px; pointer-events: none }
+.hud3d.tl { top: 10px; left: 10px; display: grid; gap: 1px; padding: 7px 11px; background: rgba(255, 255, 255, .86); border: 1px solid rgba(215, 219, 226, .9); border-radius: 8px; box-shadow: var(--shadow); backdrop-filter: blur(6px); max-width: calc(100% - 350px) }
+.hud3d.tl b { font: 600 18px/1.05 var(--display); letter-spacing: .02em }
+.hud3d.tl span { color: var(--muted); font-size: 11.5px }
+.hud3d.tr { top: 10px; right: 10px; pointer-events: auto }
+.views3d { display: inline-flex; background: rgba(255, 255, 255, .9); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow); backdrop-filter: blur(6px) }
+.views3d button { border: 0; border-radius: 0; background: transparent; padding: 5px 12px; font-size: 12px }
+.views3d button + button { border-left: 1px solid var(--line-2) }
+.views3d button[aria-pressed=true] { background: var(--fg); color: var(--panel) }
+.hud3d.bl { left: 10px; bottom: 10px; max-width: calc(100% - 300px); min-width: 240px; padding: 6px 10px; font: 11.5px/1.45 var(--mono); color: #f4f5f7; background: rgba(27, 35, 48, .8); border-radius: 7px }
+.hud3d.br { right: 12px; bottom: 12px; color: #4d5868; font-size: 11px; text-align: right; max-width: 250px }
+@media (max-width: 860px) { .hud3d.br { display: none } .hud3d.bl { max-width: calc(100% - 20px) } }
+.along3d { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--muted) }
+.along3d[hidden] { display: none }
+.along3d input { flex: 1; accent-color: var(--accent) }
+.along3d span { font: 12px var(--mono); color: var(--fg); min-width: 96px; text-align: right }
+.ctl3d .chk { gap: 5px } .ctl3d input[type=range], .ctl3d input[type=checkbox] { accent-color: var(--accent) } .con3dv { font: 12px var(--mono); color: var(--muted) }
 .ctl3d { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; font-size: 12px } .ctl3d label { display: inline-flex; align-items: center; gap: 6px }
 .tools { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center }
 .tools select, .tools input { font-size: 12px; padding: 3px 5px }
@@ -358,11 +377,18 @@ td.num { font-family: var(--mono); font-size: 12.5px }
         <label>Also show <select id="g3d"><option value="">nothing</option><option value="eg">existing ground</option><option value="strip">stripped existing</option><option value="sg">subgrade</option><option value="fg">finish grade</option></select></label>
         <label>Drape <select id="t3d"><option value="map">the map layer above</option><option value="blend">aerial under the map layer</option><option value="grading">plan overlay over the map layer</option><option value="both">plan overlay over the aerial</option><option value="aerialonly">aerial only</option><option value="flat">shaded only</option></select></label>
         <label>Vertical exaggeration <input type="range" id="ex3d" min="1" max="10" step="0.5" value="3" style="width:110px"><span id="ex3dv">3x</span></label>
-        <button id="fit3d" type="button">Reset view</button>
-        <span class="readout">left drag rotates, right drag pans, wheel zooms</span>
+        <label class="chk"><input type="checkbox" id="con3d" checked>Contours <span id="con3dv" class="con3dv"></span></label>
+        <label class="chk"><input type="checkbox" id="sh3d" checked>Sun shadows</label>
       </div>
       <div class="err" id="gl3dmsg" hidden></div>
-      <canvas id="gl" aria-label="3D view of the surfaces"></canvas>
+      <div class="stage3d" id="stage3d">
+        <canvas id="gl" aria-label="3D view of the surfaces"></canvas>
+        <div class="hud3d tl"><b id="hud3dname">Finish grade</b><span id="hud3dsub"></span></div>
+        <div class="hud3d tr"><div class="views3d" role="group" aria-label="camera"><button type="button" data-cam="iso" aria-pressed="true">Perspective</button><button type="button" data-cam="top" aria-pressed="false">Plan</button><button type="button" data-cam="side" aria-pressed="false">Side</button><button type="button" id="fit3d">Reset</button></div></div>
+        <div class="hud3d bl" id="hud3dread">Hover the model for grades</div>
+        <div class="hud3d br">Drag to orbit, right-drag or shift-drag to pan, wheel to zoom, double-click to fly in</div>
+      </div>
+      <div class="along3d" id="along3drow" hidden><label for="along3d" id="along3dlab">Move along the road</label><input type="range" id="along3d" min="0" max="1000" value="120"><span id="along3dv"></span></div>
     </div>
     <div class="legend" id="legend"></div>
   </div>
@@ -2398,7 +2424,7 @@ ${text}`;
     if (tool.trace.length) { ctx.strokeStyle = cssVar("--accent"); ctx.lineWidth = 2; ctx.beginPath(); tool.trace.forEach(([c, r], i) => { const X = (c + .5) * DS, Y = (ny - 1 - r + .5) * DS; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); tool.trace.forEach(([c, r]) => { ctx.fillStyle = cssVar("--accent"); ctx.fillRect((c + .5) * DS - 2, (ny - 1 - r + .5) * DS - 2, 4, 4); }); }
     const lg = $("legend");
     if (layer === "grading") lg.innerHTML = J.grading ? `<span>${J.gradingNote || "Overall grading plan (1\" = 60') registered to the job by the building outlines"}; linework only, drawn over the map.</span>` : `<span class="${J.gradingErr ? "err" : ""}">${J.gradingErr || "Loading grading plan\u2026"}</span>`;
-    else if (layer === "aerial") lg.innerHTML = J.aerial ? `<span>${AERIAL_CREDIT}. ${J.crsName || "custom projection"}, ${J.aerialInfo}; areas tinted, grey = outside limits.</span>` : `<span class="${J.aerialErr ? "err" : ""}">${J.aerialErr || "Loading imagery\u2026"}</span>`;
+    else if (layer === "aerial") lg.innerHTML = J.aerial ? `<span>${AERIAL_CREDIT}. ${J.crsName || (isStationFrame() ? "draped on the road straightened along its centreline" : "custom projection")}, ${J.aerialInfo}; areas tinted, grey = outside limits.</span>` : `<span class="${J.aerialErr ? "err" : ""}">${J.aerialErr || "Loading imagery\u2026"}</span>`;
     else if (layer === "plan") lg.innerHTML = `<span>Reference sheet with areas tinted; grey = outside limits. Tools: fill clicks an enclosed region, trace clicks corners then Finish, limits trims to a filled or traced shape.</span>`;
     else if (layer === "egd" && J.egAll) lg.innerHTML = `<span>${J.egNames[1]} below</span><span class="ramp"></span><span>above ${J.egNames[0]}, 1 ft full colour</span>`;
     else if (layer === "cf") lg.innerHTML = `<span>cut ${span} ft</span><span class="ramp"></span><span>fill ${span} ft</span><span style="margin-left:12px">finish grade ${state.dz ? (state.dz > 0 ? "+" : "") + fmt(state.dz, 2) + " ft" : "as drawn"}, strip ${state.strip} in</span>`;
@@ -2453,89 +2479,218 @@ ${text}`;
   }
   function wantGrading() { if (!J.gradingUrl || J.grading || J.gradingBusy || J.gradingErr) return; J.gradingBusy = true; const im = new Image(); im.onload = () => { J.grading = im; J.gradingBusy = false; log("Grading plan overlay loaded."); if (res) drawMap(); }; im.onerror = () => { J.gradingBusy = false; J.gradingErr = "the grading plan overlay did not load"; if (res) drawMap(); }; im.src = J.gradingUrl; }
   function wantAerial() { if (J.aerial || J.aerialErr || J.aerialBusy) return; loadAerial(J).then(() => { if (res) drawMap(); }); }
-  // ================================================================ 3D viewer: any of the four surfaces (EG, stripped EG, SG, FG) with the map layer draped on it
-  const G3 = { on: false, renderer: null, scene: null, cam: null, mesh: null, ghost: null, tex: null, job: null, zc: null, cx: 0, cy: 0, sph: { th: -0.6, ph: 0.75, r: 1000 }, tgt: [0, 0, 0] };
-  const G3C = { eg: 0x8d6e63, strip: 0xa1887f, sg: 0x90a4ae, fg: 0x81c784 };
+  // ================================================================ 3D viewer: the surface as a solid block of earth (sides down to a base) under a soft sun with shadows,
+  // contour lines at true elevations, eased orbit / pan / zoom, camera presets, a slider along long jobs, grades under the cursor; the map layer
+  // (or the aerial, or the plan overlay) is draped on top
+  const G3 = { on: false, renderer: null, scene: null, cam: null, mesh: null, ghost: null, skirt: null, plane: null, marker: null, stake: null, tex: null, job: null, zc: null,
+    cx: 0, cy: 0, ext: 1000, long: false, gx: 0, gy: 0, ex: 3, base: 0, ylo: 0, yhi: 1, zDisp: null, fresh: false, samp: null, ssrc: null,
+    sph: { th: -0.6, ph: 0.6, r: 1000 }, tgt: [0, 0, 0], goal: null, raf: 0, hoverRaf: 0, hoverEv: null, uni: { uInt: { value: 1 }, uOn: { value: 1 } } };
+  const G3C = { eg: 0x8d6e63, strip: 0xa1887f, sg: 0x90a4ae, fg: 0x81c784, egalt: 0xffa726 };
+  const S3NAME = { fg: "Finish grade", sg: "Subgrade", strip: "Stripped existing", eg: "Existing ground", egalt: "Other existing ground" };
+  const lin3 = (hex) => new THREE.Color(hex).convertSRGBToLinear();
+  const egShort = (i) => J.egNames[i].split(" (")[0];
   function surfZ(which) {   // ft, NaN outside limits; subgrade and finish grade follow the panel settings
-    const { nx, ny, eg, fg, reg, zbase } = J; const z = new Float32Array(nx * ny);
+    const { nx, ny, fg, reg, zbase } = J, eg = which === "egalt" && J.egAll ? J.egAll[1 - (J.egSel || 0)] : J.eg, z = new Float32Array(nx * ny);
     for (let k = 0; k < nx * ny; k++) { if (reg[k] === 255) { z[k] = NaN; continue; }
-      z[k] = which === "eg" ? eg[k] / 100 + zbase : which === "strip" ? eg[k] / 100 + zbase - state.strip / 12 : which === "fg" ? fg[k] / 100 + zbase + state.dz : fg[k] / 100 + zbase + state.dz - res.secCell[k]; }
+      z[k] = which === "eg" || which === "egalt" ? eg[k] / 100 + zbase : which === "strip" ? eg[k] / 100 + zbase - state.strip / 12 : which === "fg" ? fg[k] / 100 + zbase + state.dz : fg[k] / 100 + zbase + state.dz - res.secCell[k]; }
     return z;
+  }
+  function sync3DOptions() {   // "Also show" offers the other existing ground on jobs that carry two
+    const g = $("g3d"); let o = g.querySelector('option[value="egalt"]');
+    if (!J || !J.egAll) { if (o) { if (g.value === "egalt") g.value = ""; o.remove(); } return; }
+    if (!o) { o = document.createElement("option"); o.value = "egalt"; g.appendChild(o); }
+    o.textContent = `the other existing ground (${egShort(1 - (J.egSel || 0))})`;
   }
   function init3D() {
     if (G3.renderer) return true; if (typeof THREE === "undefined") return false;
     const c = $("gl");
-    try { G3.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true }); } catch (e) { return false; }
-    G3.renderer.setPixelRatio(window.devicePixelRatio || 1);
-    G3.scene = new THREE.Scene(); G3.scene.background = new THREE.Color(cssVar("--panel-2"));
-    G3.cam = new THREE.PerspectiveCamera(45, 1, 1, 1e6);
-    G3.scene.add(new THREE.HemisphereLight(0xffffff, 0x303030, 0.9)); const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(1, 2, 1); G3.scene.add(sun);
+    try { G3.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true }); } catch (e) { return false; }
+    const R = G3.renderer; R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setClearColor(0x000000, 0);
+    R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+    G3.scene = new THREE.Scene(); G3.scene.fog = new THREE.Fog(lin3(0xe7edf3), 1e5, 2e5);
+    G3.cam = new THREE.PerspectiveCamera(40, 1.6, 1, 1e6);
+    G3.scene.add(new THREE.HemisphereLight(lin3(0xf0f5ff), lin3(0x8a7560), 0.45));
+    G3.sun = new THREE.DirectionalLight(lin3(0xfff1dc), 0.72); G3.sun.castShadow = true;
+    const ms = Math.min(4096, R.capabilities.maxTextureSize || 2048); G3.sun.shadow.mapSize.set(ms, ms); G3.sun.shadow.bias = -0.0006;
+    G3.scene.add(G3.sun); G3.scene.add(G3.sun.target);
+    const fill = new THREE.DirectionalLight(lin3(0xd6e4ff), 0.12); fill.position.set(0.6, 0.5, 0.7); G3.scene.add(fill);
+    G3.sunDir = new THREE.Vector3(-0.42, 0.78, -0.46).normalize();
+    G3.marker = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: lin3(0xd98a1f) })); G3.marker.visible = false; G3.scene.add(G3.marker);
+    G3.stake = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]), new THREE.LineBasicMaterial({ color: lin3(0x1b2330) })); G3.stake.visible = false; G3.scene.add(G3.stake);
     let drag = null;
     c.addEventListener("contextmenu", e => e.preventDefault());
     c.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, b: (e.button === 2 || e.shiftKey) ? "pan" : "rot" }; c.setPointerCapture(e.pointerId); c.style.cursor = "grabbing"; });
-    c.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; const s = G3.sph;
-      if (drag.b === "rot") { s.th -= dx * 0.005; s.ph = Math.min(1.5, Math.max(0.05, s.ph + dy * 0.005)); }
-      else { const k = s.r * 0.0015, t = G3.tgt; t[0] -= k * (Math.cos(s.th) * dx + Math.sin(s.th) * dy); t[2] -= k * (Math.cos(s.th) * dy - Math.sin(s.th) * dx); }
-      draw3D(); });
-    c.addEventListener("pointerup", () => { drag = null; c.style.cursor = "grab"; });
-    c.addEventListener("wheel", e => { e.preventDefault(); G3.sph.r *= Math.exp(e.deltaY * 0.001); draw3D(); }, { passive: false });
+    c.addEventListener("pointermove", e => {
+      if (!drag) { G3.hoverEv = e; if (!G3.hoverRaf) G3.hoverRaf = requestAnimationFrame(() => { G3.hoverRaf = 0; hover3D(G3.hoverEv); }); return; }
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; const g = goal3D();
+      if (drag.b === "rot") { g.th -= dx * 0.006; g.ph = Math.min(1.55, Math.max(0.04, g.ph + dy * 0.005)); camPressed(null); }
+      else { const k = g.r * 0.0016, t = g.tgt; t[0] -= k * (Math.cos(g.th) * dx + Math.sin(g.th) * dy); t[2] -= k * (Math.cos(g.th) * dy - Math.sin(g.th) * dx); }
+      kick3D(); });
+    const end = () => { drag = null; c.style.cursor = "grab"; };
+    c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+    c.addEventListener("pointerleave", () => { $("hud3dread").textContent = "Hover the model for grades"; if (G3.marker.visible) { G3.marker.visible = G3.stake.visible = false; draw3D(); } });
+    c.addEventListener("wheel", e => { e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, g = goal3D(); g.r = Math.min(G3.ext * 4, Math.max(8, g.r * Math.exp(d * 0.0012))); kick3D(); }, { passive: false });
+    c.addEventListener("dblclick", e => { const h = pick3D(e); if (!h) return; const g = goal3D(); g.tgt = [h.p.x, h.p.y, h.p.z]; g.r = Math.max(8, g.r * 0.5); camPressed(null); kick3D(); });
     return true;
   }
-  function reset3D() { const { nx, ny, cell } = J; G3.sph = { th: -0.6, ph: 0.75, r: Math.max(nx, ny) * cell * 1.3 }; G3.tgt = [0, 0, 0]; }
+  function goal3D() { if (!G3.goal) G3.goal = { th: G3.sph.th, ph: G3.sph.ph, r: G3.sph.r, tgt: G3.tgt.slice() }; return G3.goal; }
+  function kick3D() { if (!G3.raf) G3.raf = requestAnimationFrame(step3D); }
+  function step3D() {   // ease the camera toward the goal; stops once it arrives
+    G3.raf = 0; const g = G3.goal; if (!g) { draw3D(); return; } const s = G3.sph, t = G3.tgt, a = 0.2; let more = false;
+    const ease = (cur, to, eps) => { const d = to - cur; if (Math.abs(d) > eps) { more = true; return cur + d * a; } return to; };
+    s.th = ease(s.th, g.th, 1e-4); s.ph = ease(s.ph, g.ph, 1e-4); s.r = Math.exp(ease(Math.log(s.r), Math.log(g.r), 1e-4));
+    for (let i = 0; i < 3; i++) t[i] = ease(t[i], g.tgt[i], 1e-3 + s.r * 1e-5);
+    if (G3.long) { $("along3d").value = String(Math.round(Math.min(1, Math.max(0, (g.tgt[0] + G3.cx) / (2 * G3.cx))) * 1000)); alongText(); }
+    draw3D(); if (more) G3.raf = requestAnimationFrame(step3D); else G3.goal = null;
+  }
+  function camPressed(kind) { document.querySelectorAll("#stage3d [data-cam]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cam === kind))); }
+  function alongX() { return (+$("along3d").value / 1000) * J.nx * J.cell - G3.cx; }
+  function alongText() { if (!J) return; const x = J.x0 + (+$("along3d").value / 1000) * J.nx * J.cell; $("along3dv").textContent = isStationFrame() ? `STA ${staText(x)}` : `x ${fmt(x, 0)} ft`; }
+  function colMean(x) {   // average shown height across the job near x, so the camera rides the grade along a long road
+    const zd = G3.zDisp; if (!zd) return 0; const { nx, ny, cell } = J, c0 = Math.round((x + G3.cx) / cell); let s = 0, n = 0;
+    for (let c = Math.max(0, c0 - 25); c <= Math.min(nx - 1, c0 + 25); c += 5) for (let r = 0; r < ny; r += 2) { const v = zd[r * nx + c]; if (!isNaN(v)) { s += v; n++; } }
+    return n ? s / n : 0;
+  }
+  function view3D(kind, snap) {
+    const { nx, ny, cell } = J, W = nx * cell, H = ny * cell, tn = Math.tan(20 * Math.PI / 180), asp = G3.cam.aspect || 1.6;
+    camPressed(kind); const x = G3.long ? alongX() : 0, g = goal3D(); g.tgt = [x, G3.long ? colMean(x) : 0, 0];
+    const fit = (w, h) => Math.max(h / 2 / tn, w / 2 / tn / asp) * 1.12;
+    let th, ph, r;
+    if (kind === "top") { th = 0; ph = 1.53; r = G3.long ? H * 1.9 / 2 / tn : fit(W, H); }
+    else if (kind === "side") { th = 0; ph = 0.1; r = G3.long ? H * 4.5 : fit(W, H * 0.3); }
+    else if (G3.long) { th = -1.05; ph = 0.42; r = H * 3.4; }
+    else { th = -0.6; ph = 0.6; r = Math.max(W, H) * 1.25; }
+    g.th = th + 2 * Math.PI * Math.round((G3.sph.th - th) / (2 * Math.PI)); g.ph = ph; g.r = r;
+    if (snap) { G3.sph = { th: g.th, ph, r }; G3.tgt = g.tgt.slice(); G3.goal = null; draw3D(); } else kick3D();
+  }
+  function build3D() {   // vertices on a sampled grid, faces where all four corners are inside the limits, walls on every edge of that
+    const { nx, ny, cell, reg } = J, s = Math.max(1, Math.ceil(Math.sqrt(nx * ny / 240000))), gx = Math.ceil(nx / s), gy = Math.ceil(ny / s);
+    Object.assign(G3, { job: J, gx, gy, cx: nx * cell / 2, cy: ny * cell / 2, zc: null, ext: Math.hypot(nx, ny) * cell, long: nx / ny > 4, fresh: true });
+    const nv = gx * gy, pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), samp = G3.samp = new Int32Array(nv);
+    for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c, col = Math.min(nx - 1, c * s), row = Math.min(ny - 1, r * s); samp[v] = row * nx + col;
+      pos[3 * v] = col * cell - G3.cx; pos[3 * v + 2] = -(row * cell - G3.cy); uv[2 * v] = (col + .5) / nx; uv[2 * v + 1] = (row + .5) / ny; }
+    const qw = gx - 1, inq = new Uint8Array(Math.max(1, qw * (gy - 1))), idx = [], inside = (r, c) => reg[samp[r * gx + c]] !== 255;
+    for (let r = 0; r + 1 < gy; r++) for (let c = 0; c + 1 < gx; c++) { if (!(inside(r, c) && inside(r, c + 1) && inside(r + 1, c) && inside(r + 1, c + 1))) continue; inq[r * qw + c] = 1; const a = r * gx + c, b = a + 1, d = a + gx, e = d + 1; idx.push(a, d, b, b, d, e); }
+    const mk = (elev) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos.slice(), 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); if (elev) g.setAttribute("elev", new THREE.BufferAttribute(new Float32Array(nv), 1)); g.setIndex(idx); return g; };
+    const Q = (r, c) => r >= 0 && c >= 0 && r < gy - 1 && c < qw && inq[r * qw + c] === 1, ed = [];
+    for (let r = 0; r < gy; r++) for (let c = 0; c + 1 < gx; c++) if (Q(r, c) !== Q(r - 1, c)) ed.push(r * gx + c, r * gx + c + 1);
+    for (let r = 0; r + 1 < gy; r++) for (let c = 0; c < gx; c++) if (Q(r, c) !== Q(r, c - 1)) ed.push(r * gx + c, (r + 1) * gx + c);
+    const ne = ed.length / 2, sp = new Float32Array(ne * 12), scol = new Float32Array(ne * 12), sidx = new Uint32Array(ne * 6), src = G3.ssrc = new Int32Array(ne * 4);
+    const top = lin3(0x6b4f3c), bot = lin3(0xbfa07a);
+    for (let e = 0; e < ne; e++) { const a = ed[2 * e], b = ed[2 * e + 1];
+      for (let j = 0; j < 4; j++) { const p = 4 * e + j, v = j % 2 ? b : a, cc = j < 2 ? top : bot; src[p] = v; sp[3 * p] = pos[3 * v]; sp[3 * p + 2] = pos[3 * v + 2]; scol[3 * p] = cc.r; scol[3 * p + 1] = cc.g; scol[3 * p + 2] = cc.b; }
+      const o = 4 * e; sidx.set([o, o + 2, o + 1, o + 1, o + 2, o + 3], 6 * e); }
+    if (G3.mesh) { [G3.mesh, G3.ghost, G3.skirt, G3.plane].forEach(m => { G3.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); G3.tex.dispose(); }
+    G3.tex = new THREE.CanvasTexture(J.fold ? J.fold.flat : canvas); G3.tex.encoding = THREE.sRGBEncoding; G3.tex.minFilter = THREE.LinearMipmapLinearFilter; G3.tex.magFilter = THREE.LinearFilter; G3.tex.anisotropy = G3.renderer.capabilities.getMaxAnisotropy();
+    const mat = new THREE.MeshStandardMaterial({ map: G3.tex, roughness: 0.93, metalness: 0, side: THREE.DoubleSide });
+    mat.extensions = { derivatives: true };
+    mat.onBeforeCompile = (sh) => {   // contour lines from the true elevation of each fragment, every fifth heavier, faded where they crowd together
+      sh.uniforms.uInt = G3.uni.uInt; sh.uniforms.uOn = G3.uni.uOn;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float elev;\nvarying float vElev;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvElev = elev;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uInt;\nuniform float uOn;\nvarying float vElev;").replace("#include <map_fragment>", `#include <map_fragment>
+        if (uOn > 0.5) { float cz = vElev / uInt; float fw = max(fwidth(cz), 1e-5); float d = abs(fract(cz + 0.5) - 0.5) / fw;
+          float maj = abs(mod(floor(cz + 0.5), 5.0)) < 0.5 ? 0.62 : 0.32; float fade = clamp(1.6 - fw * 4.0, 0.0, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.18, (1.0 - smoothstep(0.35, 1.3, d)) * maj * fade); }`);
+    };
+    G3.mesh = new THREE.Mesh(mk(true), mat); G3.mesh.castShadow = G3.mesh.receiveShadow = true;
+    G3.ghost = new THREE.Mesh(mk(false), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.BufferAttribute(scol, 3)); sg.setIndex(new THREE.BufferAttribute(sidx, 1));
+    G3.skirt = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide })); G3.skirt.castShadow = G3.skirt.receiveShadow = true;
+    const pg = new THREE.PlaneGeometry(G3.ext * 4, G3.ext * 4); pg.rotateX(-Math.PI / 2);
+    G3.plane = new THREE.Mesh(pg, new THREE.ShadowMaterial({ opacity: 0.2 })); G3.plane.receiveShadow = true;
+    [G3.mesh, G3.ghost, G3.skirt, G3.plane].forEach(m => G3.scene.add(m));
+    $("along3drow").hidden = !G3.long; $("along3dlab").textContent = isStationFrame() ? "Move along the road" : "Move along the job";
+    if (G3.long) { $("along3d").value = "120"; alongText(); }
+  }
   function draw3D() {
-    if (!G3.renderer || !G3.on || !J) return;
-    const box = $("view3d"), c = $("gl"); const w = Math.max(300, box.clientWidth), h = Math.round(Math.min(window.innerHeight * 0.7, w * 0.62));
-    if (c.width !== Math.round(w * (window.devicePixelRatio || 1)) || c.style.height !== h + "px") { G3.renderer.setSize(w, h, false); c.style.height = h + "px"; G3.cam.aspect = w / h; }
-    const s = G3.sph, t = G3.tgt;
-    G3.cam.position.set(t[0] + s.r * Math.cos(s.ph) * Math.sin(s.th), t[1] + s.r * Math.sin(s.ph), t[2] + s.r * Math.cos(s.ph) * Math.cos(s.th)); G3.cam.lookAt(t[0], t[1], t[2]);
-    G3.cam.near = Math.max(0.1, s.r / 500); G3.cam.far = s.r * 50; G3.cam.updateProjectionMatrix();
+    if (!G3.renderer || !G3.on || !J || !G3.job) return;
+    const c = $("gl"), w = Math.max(300, $("stage3d").clientWidth), h = Math.round(Math.min(window.innerHeight * 0.72, Math.max(360, w * 0.56))), pr = G3.renderer.getPixelRatio();
+    if (c.width !== Math.round(w * pr) || c.height !== Math.round(h * pr)) { G3.renderer.setSize(w, h, false); c.style.height = h + "px"; G3.cam.aspect = w / h; }
+    const s = G3.sph, t = G3.tgt, cp = Math.cos(s.ph);
+    G3.cam.position.set(t[0] + s.r * cp * Math.sin(s.th), t[1] + s.r * Math.sin(s.ph), t[2] + s.r * cp * Math.cos(s.th)); G3.cam.lookAt(t[0], t[1], t[2]);
+    G3.cam.near = Math.max(0.3, s.r / 300); G3.cam.far = s.r * 20 + G3.ext * 3; G3.cam.updateProjectionMatrix();
+    G3.scene.fog.near = s.r * 1.5; G3.scene.fog.far = s.r * 6 + G3.ext * 0.5;
+    const rs = Math.min(G3.ext * 0.75, s.r * 1.4 + 60), L = G3.sunDir, sun = G3.sun, sc = sun.shadow.camera;
+    sun.target.position.set(t[0], t[1], t[2]); sun.position.set(t[0] + L.x * rs * 2, t[1] + L.y * rs * 2, t[2] + L.z * rs * 2);
+    sc.left = -rs; sc.right = rs; sc.top = rs; sc.bottom = -rs; sc.near = 1; sc.far = rs * 4 + (G3.yhi - G3.base) * 2; sc.updateProjectionMatrix();
+    sun.shadow.normalBias = 3 * rs / sun.shadow.mapSize.x;
+    G3.marker.scale.setScalar(s.r * 0.005);
     G3.renderer.render(G3.scene, G3.cam);
+  }
+  function pick3D(ev) {   // march the cursor ray over the shown surface heights, then bisect to the crossing
+    const zd = G3.zDisp; if (!zd || !J) return null; const c = $("gl"), rc = c.getBoundingClientRect();
+    const v = new THREE.Vector3(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1, 0.5).unproject(G3.cam);
+    const o = G3.cam.position, d = v.sub(o).normalize(), { nx, ny, cell } = J;
+    const hAt = (x, z) => { const col = Math.round((x + G3.cx) / cell), row = Math.round((G3.cy - z) / cell); return col < 0 || row < 0 || col >= nx || row >= ny ? NaN : zd[row * nx + col]; };
+    if (Math.abs(d.y) < 1e-6) return null; let t0 = (G3.yhi - o.y) / d.y, t1 = (G3.ylo - o.y) / d.y; if (t0 > t1) [t0, t1] = [t1, t0]; t0 = Math.max(t0, 0); if (t1 <= t0) return null;
+    const hor = Math.hypot(d.x, d.z), dt = Math.max(Math.min(cell * 0.5 / Math.max(hor, 1e-3), (t1 - t0) / 8), (t1 - t0) / 20000);
+    let prev = t0;
+    for (let t = t0; t <= t1 + dt; t += dt) { const h = hAt(o.x + d.x * t, o.z + d.z * t);
+      if (!isNaN(h) && o.y + d.y * t <= h) { let a = prev, b = t; for (let i = 0; i < 14; i++) { const m = (a + b) / 2, hm = hAt(o.x + d.x * m, o.z + d.z * m); if (!isNaN(hm) && o.y + d.y * m <= hm) b = m; else a = m; }
+        const X = o.x + d.x * b, Z = o.z + d.z * b, Y = hAt(X, Z); if (isNaN(Y)) return null;
+        return { col: Math.round((X + G3.cx) / cell), row: Math.round((G3.cy - Z) / cell), p: new THREE.Vector3(X, Y, Z) }; }
+      prev = t; }
+    return null;
+  }
+  function hover3D(e) {
+    if (!J || !res || !G3.job) return; const h = pick3D(e), out = $("hud3dread");
+    if (!h) { out.textContent = "Hover the model for grades"; if (G3.marker.visible) { G3.marker.visible = G3.stake.visible = false; draw3D(); } return; }
+    out.textContent = cellText(h.col, h.row);
+    const up = G3.sph.r * 0.035, sp = G3.stake.geometry.attributes.position; sp.setXYZ(0, h.p.x, h.p.y, h.p.z); sp.setXYZ(1, h.p.x, h.p.y + up, h.p.z); sp.needsUpdate = true; G3.stake.geometry.computeBoundingSphere();
+    G3.marker.position.set(h.p.x, h.p.y + up, h.p.z); G3.marker.visible = G3.stake.visible = true; draw3D();
   }
   function update3D() {
     if (!G3.on || !J || !res || !init3D()) return;
     const ex = parseFloat($("ex3d").value); $("ex3dv").textContent = ex + "x";
-    const { nx, ny, cell, reg } = J; const s = Math.max(1, Math.ceil(Math.sqrt(nx * ny / 220000))); const gx = Math.ceil(nx / s), gy = Math.ceil(ny / s);
-    if (G3.job !== J) {   // vertices on a sampled grid, faces only where all four corners are inside the limits
-      G3.job = J; G3.cx = nx * cell / 2; G3.cy = ny * cell / 2; G3.zc = null;
-      const pos = new Float32Array(gx * gy * 3), uv = new Float32Array(gx * gy * 2); const idx = [];
-      for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c, col = Math.min(nx - 1, c * s), row = Math.min(ny - 1, r * s); pos[3 * v] = col * cell - G3.cx; pos[3 * v + 2] = -(row * cell - G3.cy); uv[2 * v] = (col + .5) / nx; uv[2 * v + 1] = (row + .5) / ny; }
-      const inside = (r, c) => reg[Math.min(ny - 1, r * s) * nx + Math.min(nx - 1, c * s)] !== 255;
-      for (let r = 0; r + 1 < gy; r++) for (let c = 0; c + 1 < gx; c++) { if (!(inside(r, c) && inside(r, c + 1) && inside(r + 1, c) && inside(r + 1, c + 1))) continue; const a = r * gx + c, b = a + 1, d = a + gx, e = d + 1; idx.push(a, d, b, b, d, e); }
-      const mk = () => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos.slice(), 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
-      if (G3.mesh) { G3.scene.remove(G3.mesh); G3.scene.remove(G3.ghost); G3.mesh.geometry.dispose(); G3.ghost.geometry.dispose(); G3.tex.dispose(); }
-      G3.tex = new THREE.CanvasTexture(J.fold ? J.fold.flat : canvas); G3.tex.generateMipmaps = true; G3.tex.minFilter = THREE.LinearMipmapLinearFilter; G3.tex.magFilter = THREE.LinearFilter; G3.tex.anisotropy = G3.renderer.capabilities.getMaxAnisotropy();
-      G3.mesh = new THREE.Mesh(mk(), new THREE.MeshLambertMaterial({ map: G3.tex, side: THREE.DoubleSide }));
-      G3.ghost = new THREE.Mesh(mk(), new THREE.MeshLambertMaterial({ color: 0x4fc3f7, side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false }));
-      G3.scene.add(G3.mesh); G3.scene.add(G3.ghost); reset3D();
-    }
-    const setZ = (mesh, which) => { const z = surfZ(which); const p = mesh.geometry.attributes.position;
-      if (G3.zc === null) { let sum = 0, n = 0; for (let k = 0; k < z.length; k++) if (!isNaN(z[k])) { sum += z[k]; n++; } G3.zc = n ? sum / n : 0; }
-      for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c, k = Math.min(ny - 1, r * s) * nx + Math.min(nx - 1, c * s), zz = z[k]; p.array[3 * v + 1] = isNaN(zz) ? 0 : (zz - G3.zc) * ex; }
-      p.needsUpdate = true; mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere(); };
-    setZ(G3.mesh, $("s3d").value);
-    const gsel = $("g3d").value; G3.ghost.visible = !!gsel; if (gsel) { setZ(G3.ghost, gsel); G3.ghost.material.color.set(G3C[gsel]); }
-    const flat = $("t3d").value === "flat"; G3.mesh.material.map = flat ? null : G3.tex; G3.mesh.material.color.set(flat ? G3C[$("s3d").value] : 0xffffff); G3.mesh.material.needsUpdate = true; G3.tex.needsUpdate = true;
-    draw3D();
+    if (G3.job !== J) build3D();
+    const sel = $("s3d").value, gsel = $("g3d").value, n = J.nx * J.ny, zm = surfZ(sel), zg = gsel ? surfZ(gsel) : null;
+    if (G3.zc === null) { let sum = 0, c = 0; for (let k = 0; k < n; k++) if (!isNaN(zm[k])) { sum += zm[k]; c++; } G3.zc = c ? sum / c : 0; }
+    if (G3.ex !== ex && !G3.fresh) { const f = ex / G3.ex; G3.tgt[1] *= f; if (G3.goal) G3.goal.tgt[1] *= f; } G3.ex = ex;
+    let lo = Infinity, hi = -Infinity; const smp = [];
+    for (let k = 0; k < n; k++) { const v = zm[k]; if (!isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; if (k % 11 === 0) smp.push(v); } if (zg) { const w = zg[k]; if (w < lo) lo = w; if (w > hi) hi = w; } }
+    if (!isFinite(lo)) lo = hi = G3.zc;
+    const zc = G3.zc, zd = G3.zDisp && G3.zDisp.length === n ? G3.zDisp : (G3.zDisp = new Float32Array(n));
+    for (let k = 0; k < n; k++) zd[k] = (zm[k] - zc) * ex;
+    G3.ylo = (lo - zc) * ex; G3.yhi = (hi - zc) * ex; G3.base = G3.ylo - Math.max(3, (hi - lo) * ex * 0.12);
+    const put = (mesh, z, elev) => { const p = mesh.geometry.attributes.position.array, el = elev ? mesh.geometry.attributes.elev.array : null, S = G3.samp;
+      for (let v = 0; v < S.length; v++) { const zz = z[S[v]]; p[3 * v + 1] = isNaN(zz) ? G3.base : (zz - zc) * ex; if (el) el[v] = isNaN(zz) ? 0 : zz; }
+      mesh.geometry.attributes.position.needsUpdate = true; if (el) mesh.geometry.attributes.elev.needsUpdate = true; mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere(); };
+    put(G3.mesh, zm, true); G3.ghost.visible = !!zg; if (zg) { put(G3.ghost, zg, false); G3.ghost.material.color.copy(lin3(G3C[gsel])); }
+    { const sp = G3.skirt.geometry.attributes.position.array, p = G3.mesh.geometry.attributes.position.array, src = G3.ssrc;
+      for (let i = 0; i < src.length; i++) sp[3 * i + 1] = i % 4 < 2 ? p[3 * src[i] + 1] : G3.base;
+      G3.skirt.geometry.attributes.position.needsUpdate = true; G3.skirt.geometry.computeVertexNormals(); G3.skirt.geometry.computeBoundingSphere(); }
+    G3.plane.position.y = G3.base - 0.05;
+    smp.sort((a, b) => a - b); const spread = smp.length ? smp[Math.floor(smp.length * 0.98)] - smp[Math.floor(smp.length * 0.02)] : 1;
+    const iv = [0.5, 1, 2, 5, 10, 20, 50].find(v => spread / v <= 45) || 100; G3.uni.uInt.value = iv; G3.uni.uOn.value = $("con3d").checked ? 1 : 0; $("con3dv").textContent = `${iv} ft`;
+    G3.sun.castShadow = $("sh3d").checked;
+    const flat = $("t3d").value === "flat", mm = G3.mesh.material; if (!!mm.map === flat) { mm.map = flat ? null : G3.tex; mm.needsUpdate = true; }
+    mm.color.copy(flat ? lin3(G3C[sel]) : new THREE.Color(0xffffff)); G3.tex.needsUpdate = true;
+    $("hud3dname").textContent = S3NAME[sel];
+    $("hud3dsub").textContent = `${ex}x vertical` + (zg ? ` \u00b7 ghost: ${gsel === "egalt" ? egShort(1 - (J.egSel || 0)) : S3NAME[gsel].toLowerCase()}` : "") + (J.egAll ? ` \u00b7 existing ground in use: ${egShort(J.egSel || 0)}` : "") + (G3.uni.uOn.value ? ` \u00b7 contours ${iv} ft` : "");
+    if (G3.fresh) { G3.fresh = false; view3D("iso", true); } else draw3D();
   }
   document.querySelectorAll("#viewseg button").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("#viewseg button").forEach(x => x.setAttribute("aria-pressed", x === b)); G3.on = b.dataset.view === "3d";
     document.querySelector(".mapscroll").style.display = G3.on ? "none" : ""; $("legend").style.display = G3.on ? "none" : ""; $("view3d").hidden = !G3.on;
-    if (G3.on) { const ok = init3D(); $("gl3dmsg").hidden = ok; $("gl").hidden = !ok; if (!ok) { $("gl3dmsg").textContent = "The 3D view needs WebGL and the three.js library, which this browser could not load."; return; } update3D(); }
+    if (G3.on) { const ok = init3D(); $("gl3dmsg").hidden = ok; $("stage3d").hidden = !ok; if (!ok) { $("gl3dmsg").textContent = "The 3D view needs WebGL and the three.js library, which this browser could not load."; return; } if (res) drawMap(); else update3D(); }
   }));
-  ["s3d", "g3d"].forEach(id => $(id).addEventListener("change", update3D)); $("t3d").addEventListener("change", () => { if (res) drawMap(); }); $("ex3d").addEventListener("input", update3D);
-  $("fit3d").addEventListener("click", () => { if (J) { reset3D(); draw3D(); } }); window.addEventListener("resize", draw3D);
-  canvas.addEventListener("mousemove", (ev) => {
-    if (!J || !res) return; const { nx, ny, eg, fg, reg, cell, x0, y0, zbase } = J;
-    const at = cellAt(ev); if (!at) return; const { col, row } = at;
+  ["s3d", "g3d", "con3d", "sh3d"].forEach(id => $(id).addEventListener("change", update3D)); $("t3d").addEventListener("change", () => { if (res) drawMap(); }); $("ex3d").addEventListener("input", update3D);
+  $("fit3d").addEventListener("click", () => { if (J && G3.job) view3D("iso"); });
+  document.querySelectorAll("#stage3d [data-cam]").forEach(b => b.addEventListener("click", () => { if (J && G3.job) view3D(b.dataset.cam); }));
+  $("along3d").addEventListener("input", () => { if (!J || !G3.job) return; const g = goal3D(), x = alongX(); g.tgt[0] = x; g.tgt[1] = colMean(x); g.tgt[2] = 0; alongText(); kick3D(); });
+  window.addEventListener("resize", draw3D);
+  canvas.addEventListener("mousemove", (ev) => { if (!J || !res) return; const at = cellAt(ev); if (at) $("readout").textContent = cellText(at.col, at.row); });
+  function cellText(col, row) {   // the grades at one cell, for the map and the 3D view
+    const { nx, eg, fg, reg, cell, x0, y0, zbase } = J;
     const k = row * nx + col; const x = x0 + col * cell, y = y0 + row * cell;
     const where = isStationFrame() ? `STA ${staText(x)}  ${fmt(Math.abs(y), 1)} ft ${y > 0.05 ? "left" : y < -0.05 ? "right" : "on CL"}` : `E ${fmt(x, 1)}  N ${fmt(y, 1)}`;
-    if (reg[k] === 255) { $("readout").textContent = `${where}  outside limits`; return; }
+    if (reg[k] === 255) return `${where}  outside limits`;
     const name = (reg[k] === 254 ? (J.regions.length ? "no area" : "site") : J.regions[reg[k]].name) + (res.ob[k] ? " (curb overbuild)" : "") + (J.plan && J.plan.L[k] ? " [line]" : ""); const d = res.depth[k];
     const fgz = fg[k] / 100 + zbase + state.dz, sg = fgz - res.secCell[k];
     const other = J.egAll ? `  [${J.egSel ? "drone" : "engineer"} EG ${fmt(J.egAll[1 - J.egSel][k] / 100 + zbase, 2)}]` : "";
-    $("readout").textContent = `${where}  EG ${fmt(eg[k] / 100 + zbase, 2)}${other}  FG ${fmt(fgz, 2)}  SG ${fmt(sg, 2)} (${fmt(res.secCell[k] * 12, 0)} in below FG)  ${d > 0 ? "fill" : "cut"} ${fmt(Math.abs(d), 2)} ft from stripped EG to SG  \u00b7  ${name}`;
-  });
-  $("egpick").addEventListener("change", () => { if (!J || !J.egAll) return; J.egSel = +$("egpick").value; J.eg = J.egAll[J.egSel]; G3.zc = null; render(); });
+    return `${where}  EG ${fmt(eg[k] / 100 + zbase, 2)}${other}  FG ${fmt(fgz, 2)}  SG ${fmt(sg, 2)} (${fmt(res.secCell[k] * 12, 0)} in below FG)  ${d > 0 ? "fill" : "cut"} ${fmt(Math.abs(d), 2)} ft from stripped EG to SG  \u00b7  ${name}`;
+  }
+  $("egpick").addEventListener("change", () => { if (!J || !J.egAll) return; J.egSel = +$("egpick").value; J.eg = J.egAll[J.egSel]; G3.zc = null; sync3DOptions(); render(); });
   canvas.addEventListener("mouseleave", () => { $("readout").textContent = "Hover the map for grades"; });
   document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { layer = b.dataset.layer; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); if (res) drawMap(); }));
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => res && drawMap());
@@ -2577,6 +2732,7 @@ ${text}`;
     if (J.egAll) J.eg = J.egAll[J.egSel || 0];
     $("egpickrow").hidden = !J.egAll; $("egdlayerbtn").hidden = !J.egAll;
     if (J.egAll) { $("egpick").innerHTML = J.egNames.map((n, i) => `<option value="${i}">${n}</option>`).join(""); $("egpick").value = String(J.egSel || 0); }
+    sync3DOptions();
     if (!J.egAll && layer === "egd") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     state = defaults(); applySaved(job);
     renderUtilities(); $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan"; $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
