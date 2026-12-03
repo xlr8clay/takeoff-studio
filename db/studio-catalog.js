@@ -158,6 +158,22 @@ const STUDIO_JOBS = [
     grading: 'stony_grading.png',
     projectFlags: ['geotechnical report cited on S001 is not in the bid documents', 'the file carries its own equipment, crew and production rates from the HeavyBid cost report 26-1-085 (key bid); they are not loaded into the company rate library'],
   },
+  {
+    // Rudeloff Road Phase 2 (City of Seguin), its own project. The grid is laid out along the road
+    // (x = station, y = offset), so there is no aerial or grading image.
+    key: 'rudeloff',
+    file: 'rudeloff.json',
+    projectId: 'proj-rudeloff-road-p2',
+    projectName: 'Rudeloff Road Phase 2',
+    location: 'City of Seguin, Guadalupe County TX',
+    versionId: 'ew-rudeloff',
+    scenarioKey: 'rudeloff',
+    scenarioRole: 'site',
+    sort: 10,
+    aerial: null,
+    grading: null,
+    projectFlags: ['grid is in road stationing (x = station, y = offset), not state plane', 'earthwork measured to the bottom of the 12 in lime-treated subgrade under pavement, as the plan Summary of Earthwork does', 'utility depths are cover assumptions; culvert layouts and water profiles not read'],
+  },
 ];
 
 module.exports = { STUDIO_JOBS, BUCEES_PROJECT_ID, INNOVATION_REF_FLAG };
