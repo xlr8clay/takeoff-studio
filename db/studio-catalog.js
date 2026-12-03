@@ -160,7 +160,8 @@ const STUDIO_JOBS = [
   },
   {
     // Rudeloff Road Phase 2 (City of Seguin), its own project. The grid is laid out along the road
-    // (x = station, y = offset), so there is no aerial or grading image.
+    // (x = station, y = offset); the aerial and the plan sheets are baked onto that straightened grid.
+    // modelRev 2: drone and engineer existing grounds, 26 in pavement section; replaces a studio-edited grid, keeps the bid.
     key: 'rudeloff',
     file: 'rudeloff.json',
     projectId: 'proj-rudeloff-road-p2',
@@ -170,8 +171,9 @@ const STUDIO_JOBS = [
     scenarioKey: 'rudeloff',
     scenarioRole: 'site',
     sort: 10,
-    aerial: null,
-    grading: null,
+    modelRev: 2,
+    aerial: 'rudeloff_aerial.png',
+    grading: 'rudeloff_plan.png',
     projectFlags: ['grid is in road stationing (x = station, y = offset), not state plane', 'earthwork measured to the bottom of the 12 in lime-treated subgrade under pavement, as the plan Summary of Earthwork does', 'utility depths are cover assumptions; culvert layouts and water profiles not read'],
   },
 ];

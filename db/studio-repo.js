@@ -133,7 +133,14 @@ function addStudioApi({ tx, insertRow, updateRowTx, getRowTx, storeFileTx, handl
       if (existing && !existing.deleted_at && existing.content_sha === sha) {
         return { id: existing.id, projectId: existing.project_id, rev: existing.rev, skipped: true };
       }
-      if (existing && !existing.deleted_at && existing.rev > 1) {
+      // A catalog entry can carry modelRev: a rebuilt model (new surfaces or areas) that replaces the saved grid even
+      // when the job was edited in the studio. The saved bid is kept; saved sections and factors go back to the new
+      // file's defaults because the areas they belong to may have changed.
+      let prevModelRev = 1;
+      try { prevModelRev = (existing && existing.extra && JSON.parse(existing.extra).model_rev) || 1; } catch { prevModelRev = 1; }
+      const modelRev = job.modelRev || 1;
+      const replace = !!(existing && !existing.deleted_at && existing.rev > 1 && modelRev > prevModelRev);
+      if (existing && !existing.deleted_at && existing.rev > 1 && !replace) {
         return { id: existing.id, projectId: existing.project_id, rev: existing.rev, skipped: true, reason: 'user-edited' };
       }
       const doc = JSON.parse(gridBuf.toString('utf8'));
@@ -178,6 +185,7 @@ function addStudioApi({ tx, insertRow, updateRowTx, getRowTx, storeFileTx, handl
           spec_source: facts.spec_source,
           header: facts.header,
           project_flags: job.projectFlags || [],
+          model_rev: modelRev,
         }),
       };
 
@@ -187,13 +195,13 @@ function addStudioApi({ tx, insertRow, updateRowTx, getRowTx, storeFileTx, handl
       } else if (existing.deleted_at) {
         saved = await updateRowTx(t, 'ew_versions', existing.id, { ...values, deleted_at: null, deleted_by: null }, { action: 'restore' });
       } else {
-        saved = await updateRowTx(t, 'ew_versions', existing.id, values);
+        saved = await updateRowTx(t, 'ew_versions', existing.id, replace ? { ...values, rev: existing.rev + 1, editor_json: null } : values);
       }
       await replaceFileChildren(t, saved.id, job.projectId, facts);
       if (aerialId) await linkPlan(t, { projectId: job.projectId, versionId: saved.id, kind: 'aerial', filename: job.aerial, fileId: aerialId, sort: 0 });
       if (gradingId) await linkPlan(t, { projectId: job.projectId, versionId: saved.id, kind: 'grading', filename: job.grading, fileId: gradingId, sort: 1 });
       if (gridFile.id) await linkPlan(t, { projectId: job.projectId, versionId: saved.id, kind: 'grid', filename: job.file, fileId: gridFile.id, sort: 2 });
-      return { id: saved.id, projectId: job.projectId, rev: saved.rev, skipped: false, flags };
+      return { id: saved.id, projectId: job.projectId, rev: saved.rev, skipped: false, flags, ...(replace ? { reason: 'model replaced, bid kept' } : {}) };
     });
   }
 

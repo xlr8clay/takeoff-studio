@@ -36,6 +36,7 @@ header .sub { color: var(--muted); font-size: 13px; min-width: 0 }
 #gate input, #gate select { width: 100%; font: 14px var(--body); text-align: left; padding: 8px; }
 #gate .err { color: var(--err); margin: 0; min-height: 1.2em; }
 #people[hidden], #peoplebtn[hidden] { display: none; }
+#egpickrow[hidden], #egdlayerbtn[hidden], #egcmpbox[hidden] { display: none; }
 #people { position: fixed; inset: 0; z-index: 80; background: rgba(27, 35, 48, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 #people .peoplebox { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; display: grid; gap: 12px; }
 #people .peopletop { display: flex; justify-content: space-between; align-items: center; }
@@ -289,6 +290,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
 <aside class="rail">
   <div class="panel">
     <h2>Grading</h2>
+    <div class="ctl" id="egpickrow" hidden style="grid-template-columns:1fr"><label for="egpick">Existing ground</label><select id="egpick" style="width:100%;font-family:var(--body)"></select></div>
     <div class="ctl"><label for="strip">Strip existing ground</label><span><input type="number" id="strip" min="0" max="24" step="1" value="4"><span class="unit">in</span></span></div>
     <div class="ctl"><label for="overbuild">Curb overbuild behind back of curb</label><span><input type="number" id="overbuild" min="0" max="10" step="0.5" value="1"><span class="unit">ft</span></span></div>
     <p class="hint">Ground this far behind a paving edge is subgraded to the adjacent paving depth so the curb can be formed. Reported as its own row.</p>
@@ -330,6 +332,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
         <button data-layer="eg" aria-pressed="false">Existing</button>
         <button data-layer="fg" aria-pressed="false">Finish</button>
         <button data-layer="sg" aria-pressed="false">Subgrade</button>
+        <button data-layer="egd" aria-pressed="false" id="egdlayerbtn" hidden>EG difference</button>
         <button data-layer="aerial" aria-pressed="false">Aerial</button>
         <button data-layer="grading" aria-pressed="false" id="gradinglayerbtn" hidden>Grading plan</button>
         <button data-layer="plan" aria-pressed="false" id="planlayerbtn" hidden>Plan</button>
@@ -353,7 +356,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
       <div class="ctl3d">
         <label>Surface <select id="s3d"><option value="fg">Finish grade</option><option value="sg">Subgrade</option><option value="strip">Stripped existing</option><option value="eg">Existing ground</option></select></label>
         <label>Also show <select id="g3d"><option value="">nothing</option><option value="eg">existing ground</option><option value="strip">stripped existing</option><option value="sg">subgrade</option><option value="fg">finish grade</option></select></label>
-        <label>Drape <select id="t3d"><option value="map">the map layer above</option><option value="blend">aerial under the map layer</option><option value="grading">grading plan over the map layer</option><option value="both">grading plan over the aerial</option><option value="aerialonly">aerial only</option><option value="flat">shaded only</option></select></label>
+        <label>Drape <select id="t3d"><option value="map">the map layer above</option><option value="blend">aerial under the map layer</option><option value="grading">plan overlay over the map layer</option><option value="both">plan overlay over the aerial</option><option value="aerialonly">aerial only</option><option value="flat">shaded only</option></select></label>
         <label>Vertical exaggeration <input type="range" id="ex3d" min="1" max="10" step="0.5" value="3" style="width:110px"><span id="ex3dv">3x</span></label>
         <button id="fit3d" type="button">Reset view</button>
         <span class="readout">left drag rotates, right drag pans, wheel zooms</span>
@@ -368,6 +371,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
     <thead><tr><th>Area</th><th>SY</th><th>Subgrade below FG in</th><th>Strip CY</th><th>Cut CY</th><th>Fill CY</th><th>Avg cut ft</th><th>Avg fill ft</th><th>Moisture SY</th></tr></thead>
     <tbody></tbody>
   </table></div>
+  <div class="tablebox" id="egcmpbox" hidden style="margin-top:10px"><table id="egcmp"><thead><tr><th>Existing ground compared, to the same subgrade</th><th>Excavation CY</th><th>Embankment CY</th><th>Cut minus fill CY</th><th>Average against the first ft</th></tr></thead><tbody></tbody></table><p class="hint" id="egcmpnote" style="margin:8px 10px"></p></div>
   <div class="tablebox" id="phasebox" hidden style="margin-top:10px"><table id="phasetable"><thead></thead><tbody></tbody></table></div>
   <div class="card" id="utilbox" hidden style="margin-top:10px">
     <h2>Utilities: water, wastewater, storm</h2>
@@ -562,7 +566,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
   function jobFromExport(D) {
     const j = { name: D.name, sub: `${D.frame} \u00b7 ${fmt(D.nx)} \u00d7 ${fmt(D.ny)} cells at ${D.cell} ft`, nx: D.nx, ny: D.ny, x0: D.x0, y0: D.y0, cell: D.cell, zbase: D.zbase,
       eg: b64(D.eg, Int16Array), fg: b64(D.fg, Int16Array), reg: b64(D.reg, Uint8Array), dist10: b64(D.dist10, Uint8Array), near: b64(D.near, Uint8Array),
-      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, utilities: D.utilities || null, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
+      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, utilities: D.utilities || null, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
       defaults: { strip: D.spec.strip_in, shrink: 0, swell: 0, moist: 6, overbuild: 1 },
       basis: D.basis || [
         "Surfaces: existing ground from the C-GRAD-PL survey contours and shots; finish grade from the plan's 3D feature lines, 183 spot grades and contours. Both are constrained TINs sampled on a 1 ft grid, Texas South Central state plane feet.",
@@ -571,6 +575,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
         "Curb overbuild: ground within the set distance behind the paving edge is cut or filled to the adjacent paving subgrade and reported on its own row.",
         "Existing pavement removal is inside the strip, not separated. Existing uncontrolled fill 1 to 4 ft thick is a proof-roll risk, not a quantity.",
         `Plan-grade reference from the WPM Modeler workbook: cut ${fmt(D.reference["Total excavation"])} CY, fill ${fmt(D.reference["Total fill placed"])} CY, strip ${fmt(D.reference["Stripping volume"])} CY.`] };
+    if (D.eg2) { j.egAll = [j.eg, b64(D.eg2, Int16Array)]; j.egNames = D.eg_names || ["Existing ground", "Second existing ground"]; j.egSel = 0; }
     return j;
   }
 
@@ -1998,7 +2003,7 @@ ${text}`;
   }
   function studioDocument(job) {
     const base = job.sourceDoc ? JSON.parse(JSON.stringify(job.sourceDoc)) : { name: job.name, frame: job.sub || "studio", cell: job.cell, nx: job.nx, ny: job.ny, x0: job.x0, y0: job.y0, zbase: job.zbase, limits: job.limitsRings || [], spec: { strip_in: state ? state.strip : 0, shrink_pct: 0, swell_pct: 0 }, basis: job.basis || [], regions: [] };
-    base.eg = bytesB64(job.eg); base.fg = bytesB64(job.fg); base.reg = bytesB64(job.reg); base.dist10 = bytesB64(job.dist10); base.near = bytesB64(job.near);
+    base.eg = bytesB64(job.egAll ? job.egAll[0] : job.eg); base.fg = bytesB64(job.fg); base.reg = bytesB64(job.reg); base.dist10 = bytesB64(job.dist10); base.near = bytesB64(job.near);
     if (job.xsec) base.xsec = bytesB64(job.xsec); if (job.phase) base.phase = bytesB64(job.phase);
     base.regions = job.regions.map((r, i) => ({ name: r.name, type: r.type, section_in: state && state.sec && state.sec[i] != null ? state.sec[i] : r.section_in, rings: r.rings || [], finish_elev: r.finish_elev == null ? null : r.finish_elev, moisture_in: r.moisture_in == null ? null : r.moisture_in }));
     base.limits = job.limitsRings || base.limits || [];
@@ -2251,6 +2256,21 @@ ${text}`;
     return Math.round((lo + hi) / 2 * 100) / 100;
   }
 
+  // Jobs with two existing grounds (a drone flight and the engineer's): the same subgrade measured from each
+  function renderEgCompare() {
+    const box = $("egcmpbox"); box.hidden = !(J && J.egAll); if (box.hidden) return;
+    const keep = J.eg, a = J.cell * J.cell, n = J.nx * J.ny, base = J.egAll[0];
+    const rows = J.egAll.map((g, i) => { J.eg = g; const T = compute(state).T; let sum = 0, cnt = 0, up = 0, dn = 0;
+      if (i) for (let k = 0; k < n; k++) { if (J.reg[k] === 255) continue; const d = (g[k] - base[k]) / 100; sum += d; cnt++; if (d > 0) up += d; else dn -= d; }
+      return { name: J.egNames[i], T, mean: cnt ? sum / cnt : 0, up: up * a / CY, dn: dn * a / CY }; });
+    J.eg = keep;
+    const sgn = (v, d) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + fmt(Math.abs(v), d || 0);
+    $("egcmp").tBodies[0].innerHTML = rows.map((r, i) => `<tr${i === J.egSel ? ' style="font-weight:600"' : ""}><td>${r.name}${i === J.egSel ? " (in use)" : ""}</td><td class="num">${fmt(r.T.cut)}</td><td class="num">${fmt(r.T.fill)}</td><td class="num">${sgn(r.T.balance)}</td><td class="num">${i ? sgn(r.mean, 2) : ""}</td></tr>`).join("") +
+      (rows.length === 2 ? `<tr class="total"><td>Difference, second minus first</td><td class="num">${sgn(rows[1].T.cut - rows[0].T.cut)}</td><td class="num">${sgn(rows[1].T.fill - rows[0].T.fill)}</td><td class="num">${sgn(rows[1].T.balance - rows[0].T.balance)}</td><td></td></tr>` : "");
+    const P = J.sourceDoc && J.sourceDoc.reference;
+    $("egcmpnote").textContent = (rows.length === 2 ? `Inside the limits the second surface is above the first by ${fmt(rows[1].up)} CY and below it by ${fmt(rows[1].dn)} CY. ` : "") +
+      (P && P["Total excavation"] ? `Plan quantities: excavation ${fmt(P["Total excavation"])} CY, embankment ${fmt(P["Total fill placed"])} CY. ` : "") + "Both rows use the finished grade, sections and limits on screen; pick the surface to price in the Grading panel.";
+  }
   function render() {
     res = compute(state); const T = res.T;
     $("t-cut").textContent = fmt(T.cut); $("t-fill").textContent = fmt(T.fill);
@@ -2264,6 +2284,7 @@ ${text}`;
     const tb = $("regtable").tBodies[0]; tb.innerHTML = "";
     const add = (r, cls) => { const tr = document.createElement("tr"); if (cls) tr.className = cls;
       tr.innerHTML = `<td>${r.name}</td><td class="num">${fmt(r.sy)}</td><td class="num">${r.secLabel}</td><td class="num">${fmt(r.strip)}</td><td class="num">${fmt(r.cut)}</td><td class="num">${fmt(r.fill)}</td><td class="num">${isNaN(r.avgcut) ? "" : fmt(r.avgcut, 2)}</td><td class="num">${isNaN(r.avgfill) ? "" : fmt(r.avgfill, 2)}</td><td class="num">${fmt(r.moist)}</td>`; tb.appendChild(tr); };
+    renderEgCompare();
     res.rows.forEach(r => add(r));
     add({ name: "Total", sy: T.area, secLabel: "", strip: T.strip, cut: T.cut, fill: T.fill, avgcut: NaN, avgfill: NaN, moist: T.moistSY }, "total");
     const pill = even ? `<span class="pill even">balanced</span>` : imp ? `<span class="pill import">import ${fmt(-b)} CY bank</span>` : `<span class="pill export">export ${fmt(b)} CY bank</span>`;
@@ -2292,14 +2313,15 @@ ${text}`;
   let ctx = mainCtx, img, zmin, zmax;
   // Long strip grids (a road laid out along its stationing) are drawn folded: the map is drawn on a flat canvas,
   // then cut into panels about as long as the stack is tall and stacked top to bottom, each with a station label.
-  const FOLD_GAP = 16;     // canvas px above each panel for its label
+  const FOLD_GAP = 16;     // grid cells of height above each panel for its label
   function setupFold(job) {
-    const { nx, ny } = job, DS = job.DS || 1;
-    if (nx / ny <= 8) { job.fold = null; canvas.width = nx * DS; canvas.height = ny * DS; return; }
+    const { nx, ny } = job;
+    if (nx / ny <= 8) { job.fold = null; const DS = job.DS || 1; canvas.width = nx * DS; canvas.height = ny * DS; return; }
     const P = Math.ceil(Math.sqrt(nx * (ny + FOLD_GAP)) / 50) * 50, K = Math.ceil(nx / P);
+    const DS = job.DS = Math.max(1, Math.min(4, Math.round(2250 / P)));     // panels are short, so they can carry more pixels per cell
     const flat = document.createElement("canvas"); flat.width = nx * DS; flat.height = ny * DS;
-    job.fold = { P, K, flat, fctx: flat.getContext("2d") };
-    canvas.width = P * DS; canvas.height = K * (ny * DS + FOLD_GAP);
+    job.fold = { P, K, flat, fctx: flat.getContext("2d"), gap: FOLD_GAP * DS };
+    canvas.width = P * DS; canvas.height = K * (ny * DS + FOLD_GAP * DS);
   }
   const isStationFrame = () => !!J && /station/i.test((J.sourceDoc && J.sourceDoc.frame) || J.sub || "");
   const staText = (s) => { const v = Math.round(s); return `${Math.floor(v / 100)}+${String(Math.abs(v % 100)).padStart(2, "0")}`; };
@@ -2309,7 +2331,7 @@ ${text}`;
     const cx = (ev.clientX - r.left) / r.width * canvas.width, cy = (ev.clientY - r.top) / r.height * canvas.height;
     let col, rowTop;
     if (J.fold) {
-      const band = ny * DS + FOLD_GAP, p = Math.floor(cy / band), yIn = cy - p * band - FOLD_GAP;
+      const gap = J.fold.gap, band = ny * DS + gap, p = Math.floor(cy / band), yIn = cy - p * band - gap;
       if (p < 0 || p >= J.fold.K || yIn < 0) return null;
       col = Math.floor((p * J.fold.P * DS + cx) / DS); rowTop = Math.floor(yIn / DS);
     } else { col = Math.floor(cx / DS); rowTop = Math.floor(cy / DS); }
@@ -2317,15 +2339,15 @@ ${text}`;
     return col < 0 || col >= nx || row < 0 || row >= ny ? null : { col, row };
   }
   function blitFold() {
-    const { nx, ny } = J, DS = J.DS || 1, { P, K, flat } = J.fold, band = ny * DS + FOLD_GAP;
+    const { nx, ny } = J, DS = J.DS || 1, { P, K, flat, gap } = J.fold, band = ny * DS + gap;
     mainCtx.fillStyle = cssVar("--panel"); mainCtx.fillRect(0, 0, canvas.width, canvas.height);
     mainCtx.imageSmoothingEnabled = false;
     for (let p = 0; p < K; p++) {
-      const c0 = p * P, w = Math.min(P, nx - c0), y = p * band + FOLD_GAP;
+      const c0 = p * P, w = Math.min(P, nx - c0), y = p * band + gap;
       mainCtx.drawImage(flat, c0 * DS, 0, w * DS, ny * DS, 0, y, w * DS, ny * DS);
       const a = J.x0 + c0 * J.cell, b = J.x0 + (c0 + w) * J.cell;
-      mainCtx.fillStyle = cssVar("--muted"); mainCtx.font = `600 ${FOLD_GAP - 4}px ${cssVar("--body") || "sans-serif"}`; mainCtx.textBaseline = "bottom";
-      mainCtx.fillText(isStationFrame() ? `STA ${staText(a)} to ${staText(b)}` : `x ${fmt(a)} to ${fmt(b)}`, 2, y - 2);
+      mainCtx.fillStyle = cssVar("--muted"); mainCtx.font = `600 ${Math.round(gap * 0.72)}px ${cssVar("--body") || "sans-serif"}`; mainCtx.textBaseline = "bottom";
+      mainCtx.fillText(isStationFrame() ? `STA ${staText(a)} to ${staText(b)}` : `x ${fmt(a)} to ${fmt(b)}`, 2 * DS, y - 2 * DS);
     }
   }
   function hexToRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
@@ -2344,6 +2366,7 @@ ${text}`;
       const k = row * nx + col, px = ((ny - 1 - row) * nx + col) * 4; let c;
       if (reg[k] === 255) c = mid;
       else if (layer === "cf") { const v = res.depth[k]; const t = Math.min(1, Math.abs(v) / span); c = v > 0 ? mix(mid, fill, t) : mix(mid, cut, t); }
+      else if (layer === "egd" && J.egAll) { const v = (J.egAll[1][k] - J.egAll[0][k]) / 100, t = Math.min(1, Math.abs(v) / 1.0); c = v > 0 ? mix(mid, fill, t) : mix(mid, cut, t); }
       else if (layer === "reg") { const r = reg[k]; c = r === 254 ? hexToRgb(colors.other) : hexToRgb(colors[J.regions[r].type] || colors.other); if (res.ob[k]) c = mix(hexToRgb(colors[J.regions[near[k]].type] || colors.other), [20, 20, 20], 0.45); }
       else { const z = (layer === "eg" ? eg[k] : layer === "fg" ? fg[k] : fg[k] - res.secCell[k] * 100) / 100 + zbase + (layer === "eg" ? 0 : state.dz); const t = (z - zmin) / (zmax - zmin || 1); c = [40 + 200 * t, 60 + 150 * (1 - Math.abs(t - .5) * 2), 180 - 160 * t]; }
       d[px] = c[0]; d[px + 1] = c[1]; d[px + 2] = c[2]; d[px + 3] = 255;
@@ -2374,9 +2397,10 @@ ${text}`;
     ctx.globalAlpha = 0.9; path(J.limitsRings); ctx.globalAlpha = 0.6; J.regions.forEach(r => path(r.rings)); ctx.globalAlpha = 1;
     if (tool.trace.length) { ctx.strokeStyle = cssVar("--accent"); ctx.lineWidth = 2; ctx.beginPath(); tool.trace.forEach(([c, r], i) => { const X = (c + .5) * DS, Y = (ny - 1 - r + .5) * DS; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); tool.trace.forEach(([c, r]) => { ctx.fillStyle = cssVar("--accent"); ctx.fillRect((c + .5) * DS - 2, (ny - 1 - r + .5) * DS - 2, 4, 4); }); }
     const lg = $("legend");
-    if (layer === "grading") lg.innerHTML = J.grading ? `<span>Overall grading plan (1" = 60') registered to the job by the building outlines; linework only, drawn over the map.</span>` : `<span class="${J.gradingErr ? "err" : ""}">${J.gradingErr || "Loading grading plan\u2026"}</span>`;
+    if (layer === "grading") lg.innerHTML = J.grading ? `<span>${J.gradingNote || "Overall grading plan (1\" = 60') registered to the job by the building outlines"}; linework only, drawn over the map.</span>` : `<span class="${J.gradingErr ? "err" : ""}">${J.gradingErr || "Loading grading plan\u2026"}</span>`;
     else if (layer === "aerial") lg.innerHTML = J.aerial ? `<span>${AERIAL_CREDIT}. ${J.crsName || "custom projection"}, ${J.aerialInfo}; areas tinted, grey = outside limits.</span>` : `<span class="${J.aerialErr ? "err" : ""}">${J.aerialErr || "Loading imagery\u2026"}</span>`;
     else if (layer === "plan") lg.innerHTML = `<span>Reference sheet with areas tinted; grey = outside limits. Tools: fill clicks an enclosed region, trace clicks corners then Finish, limits trims to a filled or traced shape.</span>`;
+    else if (layer === "egd" && J.egAll) lg.innerHTML = `<span>${J.egNames[1]} below</span><span class="ramp"></span><span>above ${J.egNames[0]}, 1 ft full colour</span>`;
     else if (layer === "cf") lg.innerHTML = `<span>cut ${span} ft</span><span class="ramp"></span><span>fill ${span} ft</span><span style="margin-left:12px">finish grade ${state.dz ? (state.dz > 0 ? "+" : "") + fmt(state.dz, 2) + " ft" : "as drawn"}, strip ${state.strip} in</span>`;
     else if (layer === "reg") lg.innerHTML = (J.regions.length ? J.regions.map((r, i) => `<span><span class="sw" style="background:${colors[r.type] || colors.other}"></span>${r.name}, subgrade ${state.sec[i]} in</span>`).join("") : `<span><span class="sw" style="background:${colors.other}"></span>whole site, one area</span>`) + (state.overbuild > 0 ? `<span><span class="sw" style="background:#555"></span>curb overbuild ${state.overbuild} ft (darker)</span>` : "");
     else lg.innerHTML = `<span>${layer === "eg" ? "Existing ground" : layer === "fg" ? "Finish grade" : "Subgrade (finish grade minus section)"} ${fmt(zmin, 1)} to ${fmt(zmax, 1)} ft, low = blue, high = red</span>`;
@@ -2479,7 +2503,7 @@ ${text}`;
       for (let r = 0; r + 1 < gy; r++) for (let c = 0; c + 1 < gx; c++) { if (!(inside(r, c) && inside(r, c + 1) && inside(r + 1, c) && inside(r + 1, c + 1))) continue; const a = r * gx + c, b = a + 1, d = a + gx, e = d + 1; idx.push(a, d, b, b, d, e); }
       const mk = () => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos.slice(), 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
       if (G3.mesh) { G3.scene.remove(G3.mesh); G3.scene.remove(G3.ghost); G3.mesh.geometry.dispose(); G3.ghost.geometry.dispose(); G3.tex.dispose(); }
-      G3.tex = new THREE.CanvasTexture(canvas); G3.tex.generateMipmaps = true; G3.tex.minFilter = THREE.LinearMipmapLinearFilter; G3.tex.magFilter = THREE.LinearFilter; G3.tex.anisotropy = G3.renderer.capabilities.getMaxAnisotropy();
+      G3.tex = new THREE.CanvasTexture(J.fold ? J.fold.flat : canvas); G3.tex.generateMipmaps = true; G3.tex.minFilter = THREE.LinearMipmapLinearFilter; G3.tex.magFilter = THREE.LinearFilter; G3.tex.anisotropy = G3.renderer.capabilities.getMaxAnisotropy();
       G3.mesh = new THREE.Mesh(mk(), new THREE.MeshLambertMaterial({ map: G3.tex, side: THREE.DoubleSide }));
       G3.ghost = new THREE.Mesh(mk(), new THREE.MeshLambertMaterial({ color: 0x4fc3f7, side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false }));
       G3.scene.add(G3.mesh); G3.scene.add(G3.ghost); reset3D();
@@ -2508,8 +2532,10 @@ ${text}`;
     if (reg[k] === 255) { $("readout").textContent = `${where}  outside limits`; return; }
     const name = (reg[k] === 254 ? (J.regions.length ? "no area" : "site") : J.regions[reg[k]].name) + (res.ob[k] ? " (curb overbuild)" : "") + (J.plan && J.plan.L[k] ? " [line]" : ""); const d = res.depth[k];
     const fgz = fg[k] / 100 + zbase + state.dz, sg = fgz - res.secCell[k];
-    $("readout").textContent = `${where}  EG ${fmt(eg[k] / 100 + zbase, 2)}  FG ${fmt(fgz, 2)}  SG ${fmt(sg, 2)} (${fmt(res.secCell[k] * 12, 0)} in below FG)  ${d > 0 ? "fill" : "cut"} ${fmt(Math.abs(d), 2)} ft from stripped EG to SG  \u00b7  ${name}`;
+    const other = J.egAll ? `  [${J.egSel ? "drone" : "engineer"} EG ${fmt(J.egAll[1 - J.egSel][k] / 100 + zbase, 2)}]` : "";
+    $("readout").textContent = `${where}  EG ${fmt(eg[k] / 100 + zbase, 2)}${other}  FG ${fmt(fgz, 2)}  SG ${fmt(sg, 2)} (${fmt(res.secCell[k] * 12, 0)} in below FG)  ${d > 0 ? "fill" : "cut"} ${fmt(Math.abs(d), 2)} ft from stripped EG to SG  \u00b7  ${name}`;
   });
+  $("egpick").addEventListener("change", () => { if (!J || !J.egAll) return; J.egSel = +$("egpick").value; J.eg = J.egAll[J.egSel]; G3.zc = null; render(); });
   canvas.addEventListener("mouseleave", () => { $("readout").textContent = "Hover the map for grades"; });
   document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { layer = b.dataset.layer; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); if (res) drawMap(); }));
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => res && drawMap());
@@ -2548,8 +2574,12 @@ ${text}`;
     zmin = Infinity; zmax = -Infinity;
     { const vals = []; for (let k = 0; k < nx * ny; k += 7) if (reg[k] !== 255) { vals.push(eg[k], fg[k]); } vals.sort((a, b) => a - b); if (vals.length) { zmin = vals[Math.floor(vals.length * 0.02)] / 100 + zbase; zmax = vals[Math.floor(vals.length * 0.98)] / 100 + zbase; } }
     setupFold(J); img = mainCtx.createImageData(nx, ny);
+    if (J.egAll) J.eg = J.egAll[J.egSel || 0];
+    $("egpickrow").hidden = !J.egAll; $("egdlayerbtn").hidden = !J.egAll;
+    if (J.egAll) { $("egpick").innerHTML = J.egNames.map((n, i) => `<option value="${i}">${n}</option>`).join(""); $("egpick").value = String(J.egSel || 0); }
+    if (!J.egAll && layer === "egd") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     state = defaults(); applySaved(job);
-    renderUtilities(); $("gradinglayerbtn").hidden = !J.gradingUrl; $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
+    renderUtilities(); $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan"; $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     tool.trace = [];
     $("jobtitle").textContent = J.name; $("jobsub").textContent = J.sub; $("jobinfo").textContent = `${J.regions.length} areas`;
     $("basis").innerHTML = J.basis.map(b => `<li>${b}</li>`).join("");

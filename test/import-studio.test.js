@@ -73,3 +73,27 @@ test('import is idempotent and does not move the Buc-ee\'s sample tie-out', { ti
     await repo.close();
   }
 });
+
+test('a catalog modelRev bump replaces a studio-edited grid; without it the edit is kept', { timeout: 300000 }, async () => {
+  const repo = await freshRepo({ withSeed: true });
+  try {
+    const fs = require('node:fs');
+    const bytes = fs.readFileSync(path.join(root, 'data.json'));
+    const job = { ...STUDIO_JOBS.find((j) => j.key === 'brooks'), aerial: null, grading: null };
+    await runWithContext({ request_id: 'mr-1' }, () => repo.importStudioVersion(job, { gridBytes: bytes }));
+    await repo.handle.query(`update ew_versions set rev = 2, editor_json = '{"sec":[1]}' where id = '${job.versionId}'`);
+    const changed = Buffer.concat([bytes, Buffer.from('\n')]);
+    const kept = await runWithContext({ request_id: 'mr-2' }, () => repo.importStudioVersion(job, { gridBytes: changed }));
+    assert.equal(kept.reason, 'user-edited');
+    const replaced = await runWithContext({ request_id: 'mr-3' }, () => repo.importStudioVersion({ ...job, modelRev: 2 }, { gridBytes: changed }));
+    assert.equal(replaced.reason, 'model replaced, bid kept');
+    assert.equal(replaced.rev, 3);
+    const [row] = await repo.handle.query(`select editor_json, extra from ew_versions where id = '${job.versionId}'`);
+    assert.equal(row.editor_json, null);
+    assert.equal(JSON.parse(row.extra).model_rev, 2);
+    const again = await runWithContext({ request_id: 'mr-4' }, () => repo.importStudioVersion({ ...job, modelRev: 2 }, { gridBytes: changed }));
+    assert.equal(again.skipped, true);
+  } finally {
+    await repo.close();
+  }
+});
