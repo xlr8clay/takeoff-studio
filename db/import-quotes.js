@@ -1,9 +1,11 @@
 'use strict';
 /**
  * Load supplier quotes from db/seed-data/quotes/*.json into the quote library and apply their prices to a
- * project's studio jobs. Each file: { quote, projectId, apply: [{ line, pipe?: sys, struct?: { sys, match } }] }.
+ * project's studio jobs. Each file: { quote, projectId, apply: [{ line, pipe?: sys, struct?: { sys, match }, item?, custom? }] }.
  *   pipe: every pipe bid item of that system ("pipe:<sys> ...") takes the line's unit price.
  *   struct: every structure bid item of that system whose type matches the regex takes it.
+ *   item: the bid items with exactly these keys take it (a key or a list, e.g. 'pipe:Storm 18" HDPE', 'uagg').
+ *   custom: a bid line of its own (desc, unit, qty) priced by it.
  * The quote is written when it is new or its content changed. Prices are applied once per quote (marker
  * quote.applied.<id> in app_settings), so later edits in the studio are never overwritten by a deploy.
  *   npm run db:import-quotes
@@ -64,12 +66,14 @@ async function importQuotes(repo, { dir = DIR } = {}) {
           const matQuote = { id: q.id, line: l.id, vendor: q.vendor, quoteNo: q.quoteNo || '' };
           if (a.pipe) for (const [k, sys] of pipes) if (sys === a.pipe) prices[k] = { mat: l.unitPrice, matQuote };
           if (a.struct) { const re = new RegExp(a.struct.match, 'i'); for (const [k, s] of structs) if (s.sys === a.struct.sys && re.test(s.type)) prices[k] = { mat: l.unitPrice, matQuote }; }
+          if (a.item) for (const k of [].concat(a.item)) prices[k] = { mat: l.unitPrice, matQuote };
           if (a.custom) { const key = `q:${q.id}:${l.id}`; customs.push({ key, desc: a.custom.desc || l.description, unit: a.custom.unit || l.unit, qty: a.custom.qty != null ? a.custom.qty : l.qty }); prices[key] = { mat: l.unitPrice, matQuote }; }
         }
         if (Object.keys(prices).length) { await repo.applyBidPrices(job.versionId, prices, customs); applied.push(`${job.key}: ${Object.keys(prices).length} items`); }
       }
+      // no studio jobs for the project yet: leave the marker unset so the prices go in once the jobs are imported
       const rev = Math.max(doneRev, ...todo.map((a) => a.rev || 1));
-      await repo.setSetting(marker, { rev, at: new Date().toISOString(), jobs: applied, earlier: done || null });
+      if (jobs.length) await repo.setSetting(marker, { rev, at: new Date().toISOString(), jobs: applied, earlier: done || null });
     }
     out.push({ file: f, quote: q.id, wrote, applied: !todo.length ? 'already applied' : applied.join('; ') || 'nothing matched' });
   }

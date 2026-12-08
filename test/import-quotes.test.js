@@ -71,6 +71,30 @@ test('Core & Main quote prices the Innovation jobs once', async () => {
   assert.equal(last.bid.custom.length, 2, 'custom lines are not added twice');
 });
 
+test('Thomas budget prices go in by exact bid key, per job, after the jobs exist', { timeout: 300000 }, async () => {
+  const repo = await freshRepo({ withSeed: true });
+  const root = path.join(__dirname, '..');
+  const jobs = STUDIO_JOBS.filter((j) => j.projectId === 'proj-thomas-westpointe');
+  assert.equal(jobs.length, 4);
+  // quotes before the jobs: nothing to price, and the marker stays unset
+  const early = (await runWithContext({ request_id: 't' }, () => importQuotes(repo))).find((r) => r.quote === 'q-thomas-budget-2026-12');
+  assert.equal(early.applied, 'nothing matched');
+  await runWithContext({ request_id: 't' }, () => importStudio(repo, { root, jobs }));
+  const r = (await runWithContext({ request_id: 't' }, () => importQuotes(repo))).find((x) => x.quote === 'q-thomas-budget-2026-12');
+  assert.match(r.applied, /project-site: \d+ items/);
+  const byVer = Object.fromEntries((await repo.listStudioJobs()).filter((j) => j.projectId === 'proj-thomas-westpointe').map((j) => [j.versionId, j]));
+  const site = byVer['ew-thomas-site'].bid, sewer = byVer['ew-thomas-sewer'].bid;
+  assert.equal(site.items['st:Storm 4x4 ft area inlet'].mat, 2900);
+  assert.equal(site.items['st:Wastewater cleanout'].mat, 411.32);
+  assert.equal(site.items.uagg.mat, 18);
+  assert.equal(sewer.items['st:Storm 4x4 ft area inlet'], undefined, 'site-only lines stay off the sewer job');
+  const sel = site.custom.find((c) => /select fill/.test(c.desc));
+  assert.equal(sel.qty, 16923);
+  assert.equal(site.items[sel.key].mat, 27.5);
+  const again = (await runWithContext({ request_id: 't' }, () => importQuotes(repo))).find((x) => x.quote === 'q-thomas-budget-2026-12');
+  assert.equal(again.applied, 'already applied');
+});
+
 test('quotes.json (the copy for pages without a server) matches db/seed-data/quotes', () => {
   const { build } = require('../db/build-quotes-json');
   const shipped = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'quotes.json'), 'utf8'));

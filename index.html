@@ -1910,7 +1910,7 @@ ${text}`;
   // taken for, grouped by scope to compare, and carried into a bid item's material price from the bid table.
   let QUOTES = [], qEditing = null, QSPECS = [];
   // A job opened for the first time in a browser with no saved bid takes the prices of the quotes shipped with
-  // the page (same matching as db/import-quotes.js: pipes by system, structures by system and type, custom lines).
+  // the page (same matching as db/import-quotes.js: pipes by system, structures by system and type, exact item keys, custom lines).
   function seedBidFromQuotes(job, bid) {
     const U = job.utilities || {};
     QSPECS.forEach(s => {
@@ -1921,6 +1921,7 @@ ${text}`;
         const p = { mat: l.unitPrice, matQuote: { id: q.id, line: l.id, vendor: q.vendor, quoteNo: q.quoteNo || "" } };
         if (a.pipe) (U.pipes || []).forEach(x => { if (x.sys === a.pipe) bid.items[`pipe:${x.sys} ${x.size}" ${x.mat}`] = Object.assign({}, p); });
         if (a.struct) { const re = new RegExp(a.struct.match, "i"); (U.structs || []).forEach(x => { if (x.sys === a.struct.sys && re.test(x.type)) bid.items[`st:${x.sys} ${x.type}`] = Object.assign({}, p); }); }
+        if (a.item) [].concat(a.item).forEach(k => { bid.items[k] = Object.assign({}, p); });
         if (a.custom) { const key = `q:${q.id}:${l.id}`; if (!bid.custom.some(c => c.key === key)) bid.custom.push({ key, desc: a.custom.desc || l.description, unit: a.custom.unit || l.unit, qty: a.custom.qty != null ? a.custom.qty : l.qty }); bid.items[key] = Object.assign({}, p); }
       });
     });
@@ -2763,7 +2764,7 @@ ${text}`;
     try { const v = localStorage.getItem(BKEY); if (v) { const o = JSON.parse(v); if (o && o.equip && o.crews) B = o; } } catch (e) {}
     // quotes that ship with the page (db/build-quotes-json.js); read before any job opens so their prices can seed a new bid
     try { const r = await fetch("quotes.json"); if (r.ok) QSPECS = await r.json(); } catch (e) { QSPECS = []; }
-    for (const f of ["data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json"]) {
+    for (const f of ["data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json", "thomas.json", "thomas_sewer.json", "thomas_tillman.json", "thomas_cottonwood.json"]) {
       try { const D = await (await fetch(f)).json(); const job = jobFromExport(D); job.file = f; jobs.push(job); addJobOption(job); if (jobs.length === 1) { $("jobpick").value = "0"; openJob(job); } }
       catch (e) { $("status").textContent = `${f} could not load; upload a job above. ${e}`; }
     }

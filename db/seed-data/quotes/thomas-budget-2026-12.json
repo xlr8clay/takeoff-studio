@@ -1,0 +1,1379 @@
+{
+ "projectId": "proj-thomas-westpointe",
+ "quote": {
+  "id": "q-thomas-budget-2026-12",
+  "vendor": "WPM estimator budget prices (not a vendor quote)",
+  "quoteNo": "THOMAS-BUDGET-2026-12",
+  "date": "2026-12-08",
+  "expires": "2027-01-08",
+  "type": "material",
+  "scope": "The Thomas at Westpointe: utility, erosion control, select fill and rock material budget prices",
+  "notes": "Budget unit prices for pricing the takeoff before supplier quotes arrive. Where Core & Main quote 5350952 (Nov 2026, Innovation Building #2) has the item its price is used; other sizes are scaled from it; the rest are estimator budget figures. Replace with supplier quotes (Core & Main, Ferguson, Rinker, Forterra, marl/flex pits) before the bid. Tax not included. Each line's basis says where its price comes from.",
+  "source": "projects/thomas_westpointe/export_app_data.py (PRICES)",
+  "items": [
+   {
+    "id": "st4pvc",
+    "description": "4 in PVC SDR 35 / perforated HDPE roof and area drain pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 2.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "st12",
+    "description": "12 in ADS N-12 HDPE storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 7.5,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952 (24 in N-12 at $20.93 with bends)"
+   },
+   {
+    "id": "st18",
+    "description": "18 in ADS N-12 HDPE storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 13.5,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "st24",
+    "description": "24 in ADS N-12 HDPE storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 20.93,
+    "ext": null,
+    "basis": "Core & Main 5350952, 24 in N-12 with one 45 bend per 20 ft (Nov 2026)"
+   },
+   {
+    "id": "st30",
+    "description": "30 in ADS N-12 HDPE storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 31.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "st36",
+    "description": "36 in ADS N-12 HDPE storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 40.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "st42",
+    "description": "42 in ADS N-12 HDPE storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 55.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "st48",
+    "description": "48 in ADS N-12 HDPE storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 66.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "st54",
+    "description": "54 in ADS N-12 HDPE storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 88.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "st42rcp",
+    "description": "42 in RCP Class III storm pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 95.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "ss6",
+    "description": "6 in PVC SDR 26 sewer service pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 5.25,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952 (8 in SDR 26 at $8.78)"
+   },
+   {
+    "id": "ss8",
+    "description": "8 in PVC SDR 26 sewer pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 8.78,
+    "ext": null,
+    "basis": "Core & Main 5350952 (Nov 2026)"
+   },
+   {
+    "id": "ss12",
+    "description": "12 in PVC SDR 26 sewer pipe (SAWS)",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 19.5,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "ss15",
+    "description": "15 in PVC SDR 26 sewer pipe (SAWS)",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 30.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "w2",
+    "description": "2 in PVC Sch 40 / HDPE water service pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 2.25,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "w6",
+    "description": "6 in PVC C900 DR18 water pipe with restraints",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 9.75,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952 (8 in C900 at $14.04 with restraints)"
+   },
+   {
+    "id": "w8",
+    "description": "8 in PVC C900 DR18 water pipe with restraints",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 14.04,
+    "ext": null,
+    "basis": "Core & Main 5350952 (Nov 2026)"
+   },
+   {
+    "id": "w10",
+    "description": "10 in PVC C900 DR18 water pipe with restraints",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 20.5,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "w12",
+    "description": "12 in PVC C900 DR18 water main with restraints (SAWS)",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 27.5,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "w12dip",
+    "description": "12 in ductile iron water pipe",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 62.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "agg",
+    "description": "Pipe embedment and structure base aggregate, pit price (trucking in the trucking table)",
+    "unit": "TON",
+    "qty": null,
+    "unitPrice": 18.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "jb3",
+    "description": "3x3 ft junction box, precast or cast in place, with cover",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 2000.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952 (4x4 structure at $2,560.71)"
+   },
+   {
+    "id": "jb4",
+    "description": "4x4 ft junction box with ring and cover",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 2560.71,
+    "ext": null,
+    "basis": "Core & Main 5350952, 4x4x4.5 ft structure (Nov 2026)"
+   },
+   {
+    "id": "jb5",
+    "description": "5x5 ft junction box with ring and cover",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 4600.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "ai2",
+    "description": "2x2 ft area inlet with grate",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 1500.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "ai4",
+    "description": "4x4 ft area inlet with grate",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 2900.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "gi2",
+    "description": "2x2 ft grate inlet",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 1600.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "gi3",
+    "description": "3x3 ft grate inlet",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 2200.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "gi4",
+    "description": "4x4 ft grate inlet",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 3000.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "gi5",
+    "description": "5x5 ft grate inlet",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 5000.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "ci5",
+    "description": "5 ft curb inlet (5x4 ft box), throat and top",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 4200.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "ci10",
+    "description": "10 ft curb inlet (10x4 ft box), throat and top",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 6800.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "mh48",
+    "description": "48 in sanitary manhole to 10 ft, ring and cover, boots, wrap",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 2926.18,
+    "ext": null,
+    "basis": "Core & Main 5350952, 48 in manhole (Nov 2026)"
+   },
+   {
+    "id": "mh48d",
+    "description": "48 in sanitary manhole 10-17 ft (SAWS), extra risers, ring and cover",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 4200.0,
+    "ext": null,
+    "basis": "scaled from Core & Main 5350952"
+   },
+   {
+    "id": "mhdrop",
+    "description": "48 in sanitary manhole with external drop assembly (SAWS)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 6000.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "co",
+    "description": "8 in / 6 in sewer cleanout complete",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 411.32,
+    "ext": null,
+    "basis": "Core & Main 5350952 (Nov 2026)"
+   },
+   {
+    "id": "gv6",
+    "description": "6 in MJ gate valve with box",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 1250.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "gv8",
+    "description": "8 in MJ gate valve with box",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 1800.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "gv10",
+    "description": "10 in MJ gate valve with box",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 2850.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "gv12",
+    "description": "12 in MJ gate valve with box (SAWS)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 3600.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "gv2",
+    "description": "2 in gate valve with box",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 180.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "tee_s",
+    "description": "MJ anchor tee 6-8 in (8x6, 8 in)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 430.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "tee_m",
+    "description": "MJ anchor tee 10 in (10x6, 10x8, 10 in)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 570.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "tee_l",
+    "description": "MJ tee 12 in (12x12, 12 in anchor)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 780.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "bend2",
+    "description": "2 in bend",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 25.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "bend6",
+    "description": "6 in MJ bend with restraint",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 180.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "bend8",
+    "description": "8 in MJ bend with restraint",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 240.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "bend10",
+    "description": "10 in MJ bend with restraint",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 340.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "bend12",
+    "description": "12 in MJ bend with restraint",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 420.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "red",
+    "description": "MJ reducer (8x2, 10x8, 12x10)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 300.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "sleeve12",
+    "description": "12 in MJ solid sleeve",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 380.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "cap12",
+    "description": "12 in MJ cap",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 250.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "fh",
+    "description": "Fire hydrant assembly with lead and valve",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 5500.0,
+    "ext": null,
+    "basis": "Core & Main 5350952 line per Clay Deering (Nov 2026)"
+   },
+   {
+    "id": "bo2p",
+    "description": "2 in permanent blowoff (SAWS)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 650.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "bo2t",
+    "description": "2 in temporary blowoff",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 350.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "vault",
+    "description": "4x8x4 ft precast meter vault with piping (12x10 turbine meter by SAWS)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 9500.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "casing24",
+    "description": "24 in x 0.375 in steel casing pipe with spacers and end seals",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 110.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "c900_20",
+    "description": "Pressure-rated PVC (160 psi) sewer pipe at the water crossing",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 20.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "mhconn",
+    "description": "Connection to existing manhole: core, boot, grout",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 500.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "select",
+    "description": "Select fill for building pads: flex base or processed marl, delivered, per compacted CY",
+    "unit": "CY",
+    "qty": null,
+    "unitPrice": 27.5,
+    "ext": null,
+    "basis": "budget ($22 per loose CY delivered x 1.25)"
+   },
+   {
+    "id": "rubble",
+    "description": "Rock rubble riprap, 12-18 in, delivered",
+    "unit": "TON",
+    "qty": null,
+    "unitPrice": 48.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "silt",
+    "description": "Silt fence, materials",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 1.25,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "cent",
+    "description": "Stabilized construction entrance: 50 tons of 3-5 in rock and fabric",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 1950.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "inletp",
+    "description": "Inlet protection, materials",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 45.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "logs",
+    "description": "Biodegradable erosion control log 8 in",
+    "unit": "LF",
+    "qty": null,
+    "unitPrice": 3.5,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "cexit",
+    "description": "Construction exit rock and fabric, per SY",
+    "unit": "SY",
+    "qty": null,
+    "unitPrice": 13.7,
+    "ext": null,
+    "basis": "budget (8 in of 3-5 in rock)"
+   },
+   {
+    "id": "flex",
+    "description": "Flexible base Type A Gr 1-2, delivered",
+    "unit": "CY",
+    "qty": null,
+    "unitPrice": 45.0,
+    "ext": null,
+    "basis": "budget"
+   },
+   {
+    "id": "sod",
+    "description": "Block sod (St. Augustine/Bermuda)",
+    "unit": "SY",
+    "qty": null,
+    "unitPrice": 4.5,
+    "ext": null,
+    "basis": "budget"
+   }
+  ]
+ },
+ "apply": [
+  {
+   "line": "ai2",
+   "item": [
+    "st:Storm 2x2 ft area inlet"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "ai4",
+   "item": [
+    "st:Storm 4x4 ft area inlet"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "ci10",
+   "item": [
+    "st:Storm 10 ft curb inlet (10x4 ft box)"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "ci5",
+   "item": [
+    "st:Storm 5 ft curb inlet (5x4 ft box)"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "co",
+   "item": [
+    "st:Wastewater cleanout"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gi2",
+   "item": [
+    "st:Storm 2x2 ft grate inlet"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gi3",
+   "item": [
+    "st:Storm 3x3 ft grate inlet"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gi4",
+   "item": [
+    "st:Storm 4x4 ft grate inlet"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gi5",
+   "item": [
+    "st:Storm 5x5 ft grate inlet"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "jb3",
+   "item": [
+    "st:Storm 3x3 ft junction box"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "jb4",
+   "item": [
+    "st:Storm 4x4 ft junction box"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "jb5",
+   "item": [
+    "st:Storm 5x5 ft junction box"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "mh48",
+   "item": [
+    "st:Wastewater 48 in manhole, private (AA1-AA7, BB1, CC1, CC2)"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "ss6",
+   "item": [
+    "pipe:Wastewater 6\" PVC SDR 26"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "ss8",
+   "item": [
+    "pipe:Wastewater 8\" PVC SDR 26"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st12",
+   "item": [
+    "pipe:Storm 12\" HDPE"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st18",
+   "item": [
+    "pipe:Storm 18\" HDPE"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st24",
+   "item": [
+    "pipe:Storm 24\" HDPE"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st30",
+   "item": [
+    "pipe:Storm 30\" HDPE"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st36",
+   "item": [
+    "pipe:Storm 36\" HDPE"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st42",
+   "item": [
+    "pipe:Storm 42\" HDPE"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st42rcp",
+   "item": [
+    "pipe:Storm 42\" RCP"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st48",
+   "item": [
+    "pipe:Storm 48\" HDPE"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st4pvc",
+   "item": [
+    "pipe:Storm 4\" HDPE",
+    "pipe:Storm 4\" PVC"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "st54",
+   "item": [
+    "pipe:Storm 54\" HDPE"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "vault",
+   "item": [
+    "st:Water 4x8x4 ft precast meter vault"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "w10",
+   "item": [
+    "pipe:Water 10\" C900 DR18"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "w12",
+   "item": [
+    "pipe:Water 12\" C900 DR18"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "w12dip",
+   "item": [
+    "pipe:Water 12\" DIP"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "w2",
+   "item": [
+    "pipe:Water 2\" HDPE",
+    "pipe:Water 2\" PVC Sch 40"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "w6",
+   "item": [
+    "pipe:Water 6\" C900 DR18"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "w8",
+   "item": [
+    "pipe:Water 8\" C900 DR18"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "agg",
+   "item": [
+    "uagg"
+   ],
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "mh48d",
+   "item": [
+    "st:Wastewater 48 in manhole 8-17 ft (SAWS)"
+   ],
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "mhdrop",
+   "item": [
+    "st:Wastewater 48 in manhole with external drop (A11 5.00 ft, A12 8.00 ft)"
+   ],
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "ss12",
+   "item": [
+    "pipe:Wastewater 12\" PVC SDR 26"
+   ],
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "ss15",
+   "item": [
+    "pipe:Wastewater 15\" PVC SDR 26"
+   ],
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "ss8",
+   "item": [
+    "pipe:Wastewater 8\" PVC SDR 26"
+   ],
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "agg",
+   "item": [
+    "uagg"
+   ],
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "select",
+   "custom": {
+    "desc": "Onsite: select fill (flex base or processed marl) in building pads + 3 ft, furnish, place and compact (UES 5.2; pad fill below PG)",
+    "unit": "CY",
+    "qty": 16923
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "fh",
+   "custom": {
+    "desc": "Onsite: fire hydrant assembly (C7.30-C7.33)",
+    "unit": "EA",
+    "qty": 5
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gv6",
+   "custom": {
+    "desc": "Onsite: 6 in gate valve with box (fire lines and hydrants)",
+    "unit": "EA",
+    "qty": 17
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gv8",
+   "custom": {
+    "desc": "Onsite: 8 in gate valve with box",
+    "unit": "EA",
+    "qty": 6
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gv10",
+   "custom": {
+    "desc": "Onsite: 10 in gate valve with box",
+    "unit": "EA",
+    "qty": 9
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gv2",
+   "custom": {
+    "desc": "Onsite: 2 in gate valve",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "tee_s",
+   "custom": {
+    "desc": "Onsite: MJ anchor tees 8x6 and 8 in",
+    "unit": "EA",
+    "qty": 14
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "tee_m",
+   "custom": {
+    "desc": "Onsite: MJ anchor tees 10x6, 10x8 and 10 in",
+    "unit": "EA",
+    "qty": 10
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "tee_l",
+   "custom": {
+    "desc": "Onsite: 12 in MJ anchor tee",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "bend6",
+   "custom": {
+    "desc": "Onsite: 6 in MJ bends",
+    "unit": "EA",
+    "qty": 14
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "bend8",
+   "custom": {
+    "desc": "Onsite: 8 in MJ bends",
+    "unit": "EA",
+    "qty": 7
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "bend10",
+   "custom": {
+    "desc": "Onsite: 10 in MJ bends",
+    "unit": "EA",
+    "qty": 4
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "bend2",
+   "custom": {
+    "desc": "Onsite: 2 in bends",
+    "unit": "EA",
+    "qty": 2
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "red",
+   "custom": {
+    "desc": "Onsite: MJ reducers 12x10, 10x8, 8x2",
+    "unit": "EA",
+    "qty": 4
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "rubble",
+   "custom": {
+    "desc": "Onsite: rock rubble and rock riprap, detention basins A and B and outfalls (11,390 SF x 18 in, 1.6 TON/CY)",
+    "unit": "TON",
+    "qty": 1012
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "silt",
+   "custom": {
+    "desc": "Onsite and offsite: silt fence on the grading limit (5,428 LF)",
+    "unit": "LF",
+    "qty": 5428
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "cent",
+   "custom": {
+    "desc": "Stabilized construction entrances (C13.00)",
+    "unit": "EA",
+    "qty": 2
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "inletp",
+   "custom": {
+    "desc": "Inlet protection at the 31 new inlets",
+    "unit": "EA",
+    "qty": 31
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "gv12",
+   "custom": {
+    "desc": "Public water (C8.11): 12 in gate valve with box",
+    "unit": "EA",
+    "qty": 7
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "tee_l",
+   "custom": {
+    "desc": "Public water (C8.11): 12x12 MJ tee",
+    "unit": "EA",
+    "qty": 2
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "bend12",
+   "custom": {
+    "desc": "Public water (C8.11): 12 in MJ bends",
+    "unit": "EA",
+    "qty": 5
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "sleeve12",
+   "custom": {
+    "desc": "Public water (C8.11): 12 in solid sleeve at the tie-in",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "cap12",
+   "custom": {
+    "desc": "Public water (C8.11): 12 in cap",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "bo2p",
+   "custom": {
+    "desc": "Public water (C8.11): 2 in permanent blowoff",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "bo2t",
+   "custom": {
+    "desc": "Public water (C8.11): 2 in temporary blowoff",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "casing24",
+   "custom": {
+    "desc": "Offsite Wiseman: 24 in steel casing for the 12 in water main, bored (C8.11, 71 LF; 40x20 ft bore pit, 20x10 ft receiving pit)",
+    "unit": "LF",
+    "qty": 71
+   },
+   "versions": [
+    "ew-thomas-site"
+   ]
+  },
+  {
+   "line": "casing24",
+   "custom": {
+    "desc": "24 in steel casing under Wiseman Blvd between A8 and A9, bored (C8.03, about 173 LF)",
+    "unit": "LF",
+    "qty": 173
+   },
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "c900_20",
+   "custom": {
+    "desc": "Pressure-rated PVC sewer pipe at the 12 in water crossing (20 LF)",
+    "unit": "LF",
+    "qty": 20
+   },
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "mhconn",
+   "custom": {
+    "desc": "Connect to existing manhole B5",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "silt",
+   "custom": {
+    "desc": "Silt fence along the sewer easement (one side)",
+    "unit": "LF",
+    "qty": 3222
+   },
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "cent",
+   "custom": {
+    "desc": "Stabilized construction entrance",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-sewer"
+   ]
+  },
+  {
+   "line": "inletp",
+   "custom": {
+    "desc": "Inlet protection",
+    "unit": "EA",
+    "qty": 2
+   },
+   "versions": [
+    "ew-thomas-tillman"
+   ]
+  },
+  {
+   "line": "flex",
+   "custom": {
+    "desc": "Flexible base Type A Gr 1-2, compacted in place, final position (0247-7176)",
+    "unit": "CY",
+    "qty": 10
+   },
+   "versions": [
+    "ew-thomas-cottonwood"
+   ]
+  },
+  {
+   "line": "cexit",
+   "custom": {
+    "desc": "Construction exits, install, Type 1 (0506-7020)",
+    "unit": "SY",
+    "qty": 222
+   },
+   "versions": [
+    "ew-thomas-cottonwood"
+   ]
+  },
+  {
+   "line": "logs",
+   "custom": {
+    "desc": "Biodegradable erosion control logs 8 in, install (0506-7043)",
+    "unit": "LF",
+    "qty": 50
+   },
+   "versions": [
+    "ew-thomas-cottonwood"
+   ]
+  },
+  {
+   "line": "sod",
+   "custom": {
+    "desc": "Block sodding (0162-7002)",
+    "unit": "SY",
+    "qty": 47
+   },
+   "versions": [
+    "ew-thomas-cottonwood"
+   ]
+  }
+ ]
+}
