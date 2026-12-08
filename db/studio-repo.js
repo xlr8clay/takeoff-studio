@@ -466,15 +466,23 @@ function addStudioApi({ tx, insertRow, updateRowTx, getRowTx, storeFileTx, handl
    */
   // customs: [{ key, desc, unit, qty }] bid lines to add to the job's custom items when that key is not there yet
   // (their prices come in through prices[key] like any other item).
-  function applyBidPrices(versionId, prices, customs = []) {
+  // fees: { taxPct, ... } merged into the bid's fees (items.__fees, as the page keeps them), or null.
+  function applyBidPrices(versionId, prices, customs = [], fees = null) {
     return tx(async (t) => {
       const cur = await getRowTx(t, 'ew_versions', versionId, { forUpdate: true });
       if (!cur || cur.deleted_at) throw notFound('ew_versions', versionId);
       const [bid] = await t.select().from(S.studio_bids).where(eq(S.studio_bids.version_id, versionId));
       const items = bid && bid.items_json ? JSON.parse(bid.items_json) : {};
       const custom = bid && bid.custom_json ? JSON.parse(bid.custom_json) : [];
-      for (const c of customs || []) if (c && c.key && !custom.some((x) => x.key === c.key)) custom.push({ key: c.key, desc: String(c.desc || ''), unit: String(c.unit || 'EA'), qty: n4(c.qty) || 0 });
+      // a custom line already in the bid takes the new description and quantity (a newer rev of its rule was applied)
+      for (const c of customs || []) {
+        if (!c || !c.key) continue;
+        const row = { key: c.key, desc: String(c.desc || ''), unit: String(c.unit || 'EA'), qty: n4(c.qty) || 0 };
+        const i = custom.findIndex((x) => x.key === c.key);
+        if (i < 0) custom.push(row); else custom[i] = { ...custom[i], ...row };
+      }
       for (const [key, p] of Object.entries(prices || {})) items[key] = { ...(items[key] || {}), mat: n4(p.mat), ...(p.matQuote ? { matQuote: p.matQuote } : {}) };
+      if (fees) items.__fees = { bondPct: 0, insPct: 0, taxPct: 0, permits: 0, permitNote: '', ...(items.__fees || {}), ...fees };
       const vals = { items_json: JSON.stringify(items), custom_json: JSON.stringify(custom) };
       if (!bid) await insertRow(t, 'studio_bids', { project_id: cur.project_id, version_id: versionId, rev: 1, ...vals, trucks_json: null, touched: false });
       else await updateRowTx(t, 'studio_bids', bid.id, { ...vals, rev: bid.rev + 1 });

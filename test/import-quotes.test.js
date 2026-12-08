@@ -89,10 +89,29 @@ test('Thomas budget prices go in by exact bid key, per job, after the jobs exist
   assert.equal(site.items.uagg.mat, 18);
   assert.equal(sewer.items['st:Storm 4x4 ft area inlet'], undefined, 'site-only lines stay off the sewer job');
   const sel = site.custom.find((c) => /select fill/.test(c.desc));
-  assert.equal(sel.qty, 16923);
+  assert.equal(sel.qty, 16299);
   assert.equal(site.items[sel.key].mat, 27.5);
+  // pipe by depth class: every class row of a size takes that size's price
+  assert.equal(site.items['pipe:Storm 24" HDPE, 10-12 ft deep'].mat, 20.93);
+  assert.equal(sewer.items['pipe:Wastewater 12" PVC SDR 26, 8-10 ft deep'].mat, 19.5);
+  assert.equal(sewer.items['pipe:Wastewater 12" PVC SDR 26, in bored casing'].mat, 19.5);
+  // sales tax 8.25% on all four jobs
+  for (const j of Object.values(byVer)) assert.equal(j.bid.items.__fees.taxPct, 8.25, j.versionId);
   const again = (await runWithContext({ request_id: 't' }, () => importQuotes(repo))).find((x) => x.quote === 'q-thomas-budget-2026-12');
   assert.equal(again.applied, 'already applied');
+
+  // a database that took rev 1 (the first Thomas prices) gets only the rev 2 rules: the depth-class pipe lines, the
+  // changed custom lines (updated in place) and the tax; an edited rev 1 price stays as the user left it
+  await repo.setSetting('quote.applied.q-thomas-budget-2026-12', { at: 'earlier' });
+  await repo.applyBidPrices('ew-thomas-site', { 'st:Storm 4x4 ft area inlet': { mat: 3100 } }, [{ key: sel.key, desc: sel.desc, unit: 'CY', qty: 16923 }], { taxPct: 0 });
+  const r2 = (await runWithContext({ request_id: 't' }, () => importQuotes(repo))).find((x) => x.quote === 'q-thomas-budget-2026-12');
+  assert.match(r2.applied, /project-site: \d+ items, fees/);
+  assert.match(r2.applied, /wiseman-tillman: 0 items, fees/);
+  const site2 = (await repo.listStudioJobs()).find((j) => j.versionId === 'ew-thomas-site').bid;
+  assert.equal(site2.items['st:Storm 4x4 ft area inlet'].mat, 3100, 'rev 1 lines are not put back');
+  assert.equal(site2.items.__fees.taxPct, 8.25);
+  assert.equal(site2.custom.filter((c) => /select fill/.test(c.desc)).length, 1, 'custom line updated, not added twice');
+  assert.equal(site2.custom.find((c) => /select fill/.test(c.desc)).qty, 16299);
 });
 
 test('quotes.json (the copy for pages without a server) matches db/seed-data/quotes', () => {

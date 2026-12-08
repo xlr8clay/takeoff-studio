@@ -6,6 +6,7 @@
  *   struct: every structure bid item of that system whose type matches the regex takes it.
  *   item: the bid items with exactly these keys take it (a key or a list, e.g. 'pipe:Storm 18" HDPE', 'uagg').
  *   custom: a bid line of its own (desc, unit, qty) priced by it.
+ *   fees: { taxPct, bondPct, ... } merged into the job's bid fees (bid item __fees); no line needed.
  * The quote is written when it is new or its content changed. Prices are applied once per quote (marker
  * quote.applied.<id> in app_settings), so later edits in the studio are never overwritten by a deploy.
  *   npm run db:import-quotes
@@ -59,17 +60,22 @@ async function importQuotes(repo, { dir = DIR } = {}) {
         const utilities = (job.editor && job.editor.utilities) || (await repo.getStudioDocument(job.versionId)).utilities;
         const { pipes, structs } = bidKeys(utilities);
         const prices = {}, customs = [];
+        let fees = null;
         for (const a of todo) {
+          if (a.versions && !a.versions.includes(job.versionId)) continue;
+          if (a.fees) fees = { ...(fees || {}), ...a.fees };
           const l = lines.get(a.line);
           if (!l || l.unitPrice == null) continue;
-          if (a.versions && !a.versions.includes(job.versionId)) continue;
           const matQuote = { id: q.id, line: l.id, vendor: q.vendor, quoteNo: q.quoteNo || '' };
           if (a.pipe) for (const [k, sys] of pipes) if (sys === a.pipe) prices[k] = { mat: l.unitPrice, matQuote };
           if (a.struct) { const re = new RegExp(a.struct.match, 'i'); for (const [k, s] of structs) if (s.sys === a.struct.sys && re.test(s.type)) prices[k] = { mat: l.unitPrice, matQuote }; }
           if (a.item) for (const k of [].concat(a.item)) prices[k] = { mat: l.unitPrice, matQuote };
           if (a.custom) { const key = `q:${q.id}:${l.id}`; customs.push({ key, desc: a.custom.desc || l.description, unit: a.custom.unit || l.unit, qty: a.custom.qty != null ? a.custom.qty : l.qty }); prices[key] = { mat: l.unitPrice, matQuote }; }
         }
-        if (Object.keys(prices).length) { await repo.applyBidPrices(job.versionId, prices, customs); applied.push(`${job.key}: ${Object.keys(prices).length} items`); }
+        if (Object.keys(prices).length || fees) {
+          await repo.applyBidPrices(job.versionId, prices, customs, fees);
+          applied.push(`${job.key}: ${Object.keys(prices).length} items${fees ? ', fees' : ''}`);
+        }
       }
       // no studio jobs for the project yet: leave the marker unset so the prices go in once the jobs are imported
       const rev = Math.max(doneRev, ...todo.map((a) => a.rev || 1));

@@ -1910,14 +1910,16 @@ ${text}`;
   // taken for, grouped by scope to compare, and carried into a bid item's material price from the bid table.
   let QUOTES = [], qEditing = null, QSPECS = [];
   // A job opened for the first time in a browser with no saved bid takes the prices of the quotes shipped with
-  // the page (same matching as db/import-quotes.js: pipes by system, structures by system and type, exact item keys, custom lines).
+  // the page (same matching as db/import-quotes.js: pipes by system, structures by system and type, exact item keys, custom lines, bid fees).
   function seedBidFromQuotes(job, bid) {
     const U = job.utilities || {};
     QSPECS.forEach(s => {
       if (!(s.files || []).includes(job.file)) return;
       const q = s.quote, lines = new Map((q.items || []).map(l => [l.id, l]));
       (s.apply || []).forEach(a => {
-        const l = lines.get(a.line); if (!l || l.unitPrice == null || (a.files && !a.files.includes(job.file))) return;
+        if (a.files && !a.files.includes(job.file)) return;
+        if (a.fees) bid.items.__fees = Object.assign({ bondPct: 0, insPct: 0, taxPct: 0, permits: 0, permitNote: "" }, bid.items.__fees, a.fees);
+        const l = lines.get(a.line); if (!l || l.unitPrice == null) return;
         const p = { mat: l.unitPrice, matQuote: { id: q.id, line: l.id, vendor: q.vendor, quoteNo: q.quoteNo || "" } };
         if (a.pipe) (U.pipes || []).forEach(x => { if (x.sys === a.pipe) bid.items[`pipe:${x.sys} ${x.size}" ${x.mat}`] = Object.assign({}, p); });
         if (a.struct) { const re = new RegExp(a.struct.match, "i"); (U.structs || []).forEach(x => { if (x.sys === a.struct.sys && re.test(x.type)) bid.items[`st:${x.sys} ${x.type}`] = Object.assign({}, p); }); }

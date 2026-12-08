@@ -181,6 +181,8 @@ const STUDIO_JOBS = [
     // The Thomas at Westpointe (Weis Builders bid, 11.16.2026), its own project with the bid form's four sections.
     // thomas.json is the Project Site: phase 0 = Lot 1 Block 49 (onsite), phases 1 and 2 = the offsite access drive and
     // roundabout and the Wiseman Blvd frontage. The three breakouts are small grids around their work.
+    // modelRev 2 (all four, 2026-12-08): storm and sewer pipe split by depth class, 4 in stripping, grading limit holes
+    // filled, map placed in surface coordinates (Bexar 1.00017); replaces the model, keeps the bid (prices, tax 8.25%).
     key: 'thomas',
     file: 'thomas.json',
     projectId: 'proj-thomas-westpointe',
@@ -190,9 +192,10 @@ const STUDIO_JOBS = [
     scenarioKey: 'project-site',
     scenarioRole: 'site',
     sort: 11,
+    modelRev: 2,
     aerial: null,
     grading: null,
-    projectFlags: ['the files carry their own equipment, crew and production rates (HeavyBid cost report 26-1-085 plus estimator rates); they are not loaded into the company rate library', 'material prices are estimator budget prices (quote THOMAS-BUDGET-2026-12), not vendor quotes, except the lines taken from Core & Main 5350952', 'scope is earthwork and utilities only: paving, curb, flatwork, walls, signals, striping and landscape are by others', 'sales tax 8.25% on materials is not in the app default; set it in the bid fees'],
+    projectFlags: ['the files carry their own equipment, crew and production rates (HeavyBid cost report 26-1-085 plus estimator rates); they are not loaded into the company rate library', 'material prices are estimator budget prices (quote THOMAS-BUDGET-2026-12), not vendor quotes, except the lines taken from Core & Main 5350952', 'scope is earthwork and utilities only: paving, curb, flatwork, walls, signals, striping and landscape are by others', 'sales tax 8.25% on materials is set in the bid fees of all four jobs (quote rule rev 2)', 'storm and sewer pipe are split by depth class (0-6, 6-8, 8-10 ft ...): ground to invert from the structure rims and inverts on the plans and the sewer extension profiles'],
     extraFlags: ['onsite = phase 0 (Lot 1 Block 49); offsite = phases 1 and 2 (access easement, Wiseman frontage)', 'building pad fill is select fill (geotech), carried as a priced line; the general fill excludes it'],
   },
   {
@@ -203,9 +206,10 @@ const STUDIO_JOBS = [
     scenarioKey: 'sewer-extension',
     scenarioRole: 'alternate',
     sort: 12,
+    modelRev: 2,
     aerial: null,
     grading: null,
-    extraFlags: ['bid form breakout: Sitework - Sewer Extension (offsite public sewer)', 'grid is a 30 ft corridor along the sewer route; depths from the profile manhole tops and inverts'],
+    extraFlags: ['bid form breakout: Sitework - Sewer Extension (offsite public sewer)', 'grid is a 30 ft corridor along the sewer route; pipe split by depth class from the profile ground and invert lines (C8.02-C8.04); the 173 LF in the bored casing is a separate row'],
   },
   {
     key: 'thomas-tillman',
@@ -215,6 +219,7 @@ const STUDIO_JOBS = [
     scenarioKey: 'wiseman-tillman',
     scenarioRole: 'alternate',
     sort: 13,
+    modelRev: 2,
     aerial: null,
     grading: null,
     extraFlags: ['bid form breakout: Sitework - Wiseman and Tillman (curb ramps)', 'map is a 50 ft circle near the work; quantities are extras, not grid cells'],
@@ -227,6 +232,7 @@ const STUDIO_JOBS = [
     scenarioKey: 'cottonwood-wiseman',
     scenarioRole: 'alternate',
     sort: 14,
+    modelRev: 2,
     aerial: null,
     grading: null,
     extraFlags: ['bid form breakout: Sitework - Cottonwood and Wiseman (median conversion)', 'map location is a placeholder; quantities are extras from the TxDOT item list, not grid cells'],

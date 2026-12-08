@@ -915,7 +915,10 @@
    {
     "line": "ss6",
     "item": [
-     "pipe:Wastewater 6\" PVC SDR 26"
+     "pipe:Wastewater 6\" PVC SDR 26, 0-6 ft deep",
+     "pipe:Wastewater 6\" PVC SDR 26, 10-12 ft deep",
+     "pipe:Wastewater 6\" PVC SDR 26, 6-8 ft deep",
+     "pipe:Wastewater 6\" PVC SDR 26, 8-10 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -924,7 +927,11 @@
    {
     "line": "ss8",
     "item": [
-     "pipe:Wastewater 8\" PVC SDR 26"
+     "pipe:Wastewater 8\" PVC SDR 26, 0-6 ft deep",
+     "pipe:Wastewater 8\" PVC SDR 26, 10-12 ft deep",
+     "pipe:Wastewater 8\" PVC SDR 26, 12-14 ft deep",
+     "pipe:Wastewater 8\" PVC SDR 26, 6-8 ft deep",
+     "pipe:Wastewater 8\" PVC SDR 26, 8-10 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -933,7 +940,9 @@
    {
     "line": "st12",
     "item": [
-     "pipe:Storm 12\" HDPE"
+     "pipe:Storm 12\" HDPE, 0-6 ft deep",
+     "pipe:Storm 12\" HDPE, 6-8 ft deep",
+     "pipe:Storm 12\" HDPE, 8-10 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -942,7 +951,10 @@
    {
     "line": "st18",
     "item": [
-     "pipe:Storm 18\" HDPE"
+     "pipe:Storm 18\" HDPE, 0-6 ft deep",
+     "pipe:Storm 18\" HDPE, 10-12 ft deep",
+     "pipe:Storm 18\" HDPE, 6-8 ft deep",
+     "pipe:Storm 18\" HDPE, 8-10 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -951,7 +963,13 @@
    {
     "line": "st24",
     "item": [
-     "pipe:Storm 24\" HDPE"
+     "pipe:Storm 24\" HDPE, 0-6 ft deep",
+     "pipe:Storm 24\" HDPE, 10-12 ft deep",
+     "pipe:Storm 24\" HDPE, 12-14 ft deep",
+     "pipe:Storm 24\" HDPE, 14-16 ft deep",
+     "pipe:Storm 24\" HDPE, 16-18 ft deep",
+     "pipe:Storm 24\" HDPE, 6-8 ft deep",
+     "pipe:Storm 24\" HDPE, 8-10 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -960,7 +978,10 @@
    {
     "line": "st30",
     "item": [
-     "pipe:Storm 30\" HDPE"
+     "pipe:Storm 30\" HDPE, 0-6 ft deep",
+     "pipe:Storm 30\" HDPE, 12-14 ft deep",
+     "pipe:Storm 30\" HDPE, 6-8 ft deep",
+     "pipe:Storm 30\" HDPE, 8-10 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -969,7 +990,9 @@
    {
     "line": "st36",
     "item": [
-     "pipe:Storm 36\" HDPE"
+     "pipe:Storm 36\" HDPE, 10-12 ft deep",
+     "pipe:Storm 36\" HDPE, 12-14 ft deep",
+     "pipe:Storm 36\" HDPE, 8-10 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -978,7 +1001,7 @@
    {
     "line": "st42",
     "item": [
-     "pipe:Storm 42\" HDPE"
+     "pipe:Storm 42\" HDPE, 16-18 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -987,7 +1010,8 @@
    {
     "line": "st42rcp",
     "item": [
-     "pipe:Storm 42\" RCP"
+     "pipe:Storm 42\" RCP, 10-12 ft deep",
+     "pipe:Storm 42\" RCP, 8-10 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -996,7 +1020,8 @@
    {
     "line": "st48",
     "item": [
-     "pipe:Storm 48\" HDPE"
+     "pipe:Storm 48\" HDPE, 14-16 ft deep",
+     "pipe:Storm 48\" HDPE, 16-18 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -1005,8 +1030,8 @@
    {
     "line": "st4pvc",
     "item": [
-     "pipe:Storm 4\" HDPE",
-     "pipe:Storm 4\" PVC"
+     "pipe:Storm 4\" HDPE, 0-6 ft deep",
+     "pipe:Storm 4\" PVC, 0-6 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -1015,7 +1040,7 @@
    {
     "line": "st54",
     "item": [
-     "pipe:Storm 54\" HDPE"
+     "pipe:Storm 54\" HDPE, 14-16 ft deep"
     ],
     "files": [
      "thomas.json"
@@ -1115,7 +1140,15 @@
    {
     "line": "ss12",
     "item": [
-     "pipe:Wastewater 12\" PVC SDR 26"
+     "pipe:Wastewater 12\" PVC SDR 26, 0-6 ft deep",
+     "pipe:Wastewater 12\" PVC SDR 26, 10-12 ft deep",
+     "pipe:Wastewater 12\" PVC SDR 26, 12-14 ft deep",
+     "pipe:Wastewater 12\" PVC SDR 26, 14-16 ft deep",
+     "pipe:Wastewater 12\" PVC SDR 26, 16-18 ft deep",
+     "pipe:Wastewater 12\" PVC SDR 26, 18-20 ft deep",
+     "pipe:Wastewater 12\" PVC SDR 26, 6-8 ft deep",
+     "pipe:Wastewater 12\" PVC SDR 26, 8-10 ft deep",
+     "pipe:Wastewater 12\" PVC SDR 26, in bored casing"
     ],
     "files": [
      "thomas_sewer.json"
@@ -1124,7 +1157,8 @@
    {
     "line": "ss15",
     "item": [
-     "pipe:Wastewater 15\" PVC SDR 26"
+     "pipe:Wastewater 15\" PVC SDR 26, 10-12 ft deep",
+     "pipe:Wastewater 15\" PVC SDR 26, 12-14 ft deep"
     ],
     "files": [
      "thomas_sewer.json"
@@ -1133,7 +1167,7 @@
    {
     "line": "ss8",
     "item": [
-     "pipe:Wastewater 8\" PVC SDR 26"
+     "pipe:Wastewater 8\" PVC SDR 26, 14-16 ft deep"
     ],
     "files": [
      "thomas_sewer.json"
@@ -1153,7 +1187,7 @@
     "custom": {
      "desc": "Onsite: select fill (flex base or processed marl) in building pads + 3 ft, furnish, place and compact (UES 5.2; pad fill below PG)",
      "unit": "CY",
-     "qty": 16923
+     "qty": 16299
     },
     "files": [
      "thomas.json"
@@ -1316,9 +1350,9 @@
    {
     "line": "silt",
     "custom": {
-     "desc": "Onsite and offsite: silt fence on the grading limit (5,428 LF)",
+     "desc": "Onsite and offsite: silt fence on the grading limit (4,818 LF)",
      "unit": "LF",
-     "qty": 5428
+     "qty": 4818
     },
     "files": [
      "thomas.json"
@@ -1541,6 +1575,17 @@
      "qty": 47
     },
     "files": [
+     "thomas_cottonwood.json"
+    ]
+   },
+   {
+    "fees": {
+     "taxPct": 8.25
+    },
+    "files": [
+     "thomas.json",
+     "thomas_sewer.json",
+     "thomas_tillman.json",
      "thomas_cottonwood.json"
     ]
    }
