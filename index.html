@@ -422,7 +422,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
         <table id="clashtable"><thead><tr><th>#</th><th>Status</th><th>Where</th><th>Pipes</th><th>Clear ft</th><th>Upper pipe cover ft</th><th>E / N</th><th>Note</th></tr></thead><tbody></tbody></table>
         <p class="hint" id="clashnote" style="margin:8px 10px"></p></div>
       <div class="tablebox seqbox" id="seqbox" hidden>
-        <div class="seqctl"><b>Job sequence</b><label>Haul trucks <input type="number" id="seqtrucks" value="4" min="1" max="16" step="1" style="width:56px"></label><label>Equipment size <select id="seqscale"><option value="1">true size</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label><label class="chk"><input type="checkbox" id="seqcine" checked>Cinematic camera</label><label class="chk"><input type="checkbox" id="seqroutes">All haul routes</label><button type="button" id="seqpick">Pick site entrance</button><button type="button" id="seqcsv">Download haul plan CSV</button><button type="button" id="seqexit">Exit</button></div>
+        <div class="seqctl"><b>Job sequence</b><label>Haul trucks <input type="number" id="seqtrucks" value="4" min="1" max="16" step="1" style="width:56px"></label><label>Pipe crews <select id="seqcrews"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Equipment size <select id="seqscale"><option value="1">true size</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label><label class="chk"><input type="checkbox" id="seqcine" checked>Cinematic camera</label><label class="chk"><input type="checkbox" id="seqroutes">All haul routes</label><button type="button" id="seqpick">Pick site entrance</button><button type="button" id="seqcsv">Download haul plan CSV</button><button type="button" id="seqexit">Exit</button></div>
         <div class="seqsum" id="seqsum"></div>
         <table id="seqtable"><thead><tr><th>Phase</th><th>Work</th><th>Days</th><th>Day</th><th>Equipment</th></tr></thead><tbody></tbody></table>
         <details style="margin:8px 10px"><summary id="seqmovesn">Haul moves</summary><table id="seqmoves"><thead><tr><th>#</th><th>Cut from</th><th>Fill to</th><th>BCY</th><th>Haul ft</th><th>Start day</th></tr></thead><tbody></tbody></table></details>
@@ -2941,7 +2941,7 @@ ${text}`;
       blk.forEach((o, b) => { if (o && s[b] > 1.5) { s[b] = 0; e[b] = 0; } });
       return { ord, dir, s, e }; }
     const swS = sweep(false), swF = sweep(false), swX = sweep(true), swG = sweep(false);
-    const util = seqPipes(ent);
+    const util = seqPipes(ent, Math.max(1, Math.min(3, Math.round(+$("seqcrews").value || 2))));
     const SY = cells * cell * cell / 9, stripCY = cells * cell * cell * stripFt / 27, landSY = landCells * cell * cell / 9;
     const earth = onsiteCut + onsiteFill > 50 || nr > 0;
     const ph = [["mob", 3], ["strip", cells && stripCY > 10 ? Math.max(1, SY / 7000) : 0], ["grade", gradeDays], ["fine", cells && earth ? Math.max(1, SY / 9000) : 0], ["util", util.days], ["finish", cells ? 2 + landSY / 6000 : 0]].filter(p => p[1] > 0);
@@ -2952,7 +2952,7 @@ ${text}`;
       onsite: onsiteMoved, local, exp, imp, cyTot: cyc, avgHaul: onsiteMoved ? moves.filter(m => m.kind === "site").reduce((a, m) => a + m.cy * m.L, 0) / onsiteMoved : 0,
       trucks, SY, stripCY, landSY, util, phases, T: t0, D: d0, stripFt, shrink, earth };
   }
-  function seqPipes(ent) {   // lay order: gravity systems from the outfall upstream, deepest system first; water from the end nearest the entrance; each crew in turn
+  function seqPipes(ent, crews) {   // lay order: gravity systems from the outfall upstream, deepest system first; water from the end nearest the entrance; split across the pipe crews
     const U = J.util3d; if (!U || !(U.pipes || []).length) return { runs: [], segs: [], structs: [], lf: 0, days: 0, starts: [] };
     const cell = J.cell, tol = 8 / cell, last = (o) => o.p[o.p.length - 1], dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * cell;
     const fgAt = (x, y) => { const c = Math.round(x), r = Math.round(y); if (c < 0 || r < 0 || c >= J.nx || r >= J.ny) return NaN; const k = r * J.nx + c; return J.reg[k] === 255 ? NaN : J.zbase + J.fg[k] / 100 + state.dz; };
@@ -2979,17 +2979,24 @@ ${text}`;
           if (flip) s.p.reverse(); left.delete(s); const qu = [s];
           while (qu.length) { const o = qu.shift(); runs.push(o);
             left.forEach(q => { const d0 = near(q.p[0], o)[0], d1 = near(last(q), o)[0], e0 = near(o.p[0], q)[0], e1 = near(last(o), q)[0]; if (Math.min(d0, d1, e0, e1) > tol) return;
-              if (d1 < d0) q.p.reverse(); left.delete(q); qu.push(q); }); } }
+              if (d1 < d0) q.p.reverse(); q.wp = o; left.delete(q); qu.push(q); }); } }
       }
       const r0 = runs[first]; if (r0) starts.push({ sys, p: r0.p[0], z: r0.p[0][2], d: r0.d });
     });
-    let day = 0, cum = 0; const segs = [];
-    runs.forEach(o => { const lfDay = o.sys === "water" ? 450 : 240 / (1 + Math.max(0, o.dep - 5) / 5) * (o.d >= 30 ? 0.6 : o.d >= 18 ? 0.8 : 1);
-      o.days = o.lf / lfDay + 0.15; o.a = day; day += o.days; o.b = day; o.c0 = cum;
-      for (let i = 0; i + 1 < o.p.length; i++) { const L = dist(o.p[i], o.p[i + 1]); segs.push({ a: o.p[i], b: o.p[i + 1], sys: o.sys, d: o.d, c0: cum, c1: cum + L, faint: /assumed|no label/.test(o.how) }); cum += L; } });
-    const structs = (U.structs || []).map(s => { let bd = Infinity, at = 0; runs.forEach(o => { if (o.sys !== s.sys) return; const [d, a] = near([s.x, s.y], o); if (d < bd) { bd = d; at = o.c0 + a; } });
-      if (bd === Infinity) runs.forEach(o => { const [d, a] = near([s.x, s.y], o); if (d < bd) { bd = d; at = o.c0 + a; } }); return { ...s, at: bd === Infinity ? 0 : at }; }).sort((a, b) => a.at - b.at);
-    return { runs, segs, structs, lf: cum, days: day, starts, sysOrder };
+    // crews: whichever crew frees up first takes the next run in lay order that is ready (its main laid; water once storm and sewer are in);
+    // when none is ready it waits for the soonest one. One crew gives the plain lay order end to end.
+    const nc = Math.max(1, crews || 1), free = new Array(nc).fill(0), done = new Set(), grav = runs.filter(o => o.sys !== "water"); let gEnd = 0, cum = 0;
+    runs.forEach(o => { const lfDay = o.sys === "water" ? 450 : 240 / (1 + Math.max(0, o.dep - 5) / 5) * (o.d >= 30 ? 0.6 : o.d >= 18 ? 0.8 : 1); o.days = o.lf / lfDay + 0.15; });
+    const depEnd = (o) => { const p = o.par || o.wp; if (p) return done.has(p) ? p.b : null; if (o.sys === "water" && grav.length) return grav.every(g => done.has(g)) ? gEnd : null; return 0; };
+    while (done.size < runs.length) { let k = 0; for (let i = 1; i < nc; i++) if (free[i] < free[k] - 1e-9) k = i;
+      let pick = null, ps = Infinity; for (const o of runs) { if (done.has(o)) continue; const de = depEnd(o); if (de === null) continue; const s = Math.max(free[k], de); if (s < ps - 1e-9) { ps = s; pick = o; } if (s <= free[k] + 1e-9) break; }
+      if (!pick) break; pick.a = ps; pick.b = ps + pick.days; pick.crew = k; free[k] = pick.b; done.add(pick); if (pick.sys !== "water") gEnd = Math.max(gEnd, pick.b); }
+    const day = Math.max(0, ...runs.map(o => o.b || 0)), segs = [];
+    runs.forEach(o => { o.c0 = cum; let acc = 0; const span = o.b - o.a;
+      for (let i = 0; i + 1 < o.p.length; i++) { const L = dist(o.p[i], o.p[i + 1]); segs.push({ a: o.p[i], b: o.p[i + 1], sys: o.sys, d: o.d, c0: cum, c1: cum + L, ta: o.a + span * acc / o.lf, tb: o.a + span * (acc + L) / o.lf, faint: /assumed|no label/.test(o.how) }); cum += L; acc += L; } });
+    const structs = (U.structs || []).map(s => { let bd = Infinity, at = 0, tt = 0; const tryRun = (o) => { const [d, a] = near([s.x, s.y], o); if (d < bd) { bd = d; at = o.c0 + a; tt = o.a + (o.b - o.a) * a / o.lf; } };
+      runs.forEach(o => { if (o.sys === s.sys) tryRun(o); }); if (bd === Infinity) runs.forEach(tryRun); return { ...s, at: bd === Infinity ? 0 : at, t: bd === Infinity ? 0 : tt }; }).sort((a, b) => a.t - b.t);
+    return { runs, segs, structs, lf: cum, days: day, days1: runs.reduce((a, o) => a + o.days, 0), starts, sysOrder, crews: nc };
   }
   // ---- equipment: proportioned like the real machines, in feet; forward is +x, up is +y, the right side is +z
   let EQM = null; const TIREG = {};
@@ -3189,7 +3196,8 @@ ${text}`;
       U.segs.forEach((g, i) => { const a = P3(g.a), b = P3(g.b), d = b.clone().sub(a), L = d.length(), r = Math.max(0.6, g.d / 24) * 1.5; qn.setFromUnitVectors(up, L > 1e-6 ? d.clone().divideScalar(L) : up);
         m4.compose(a.clone().add(b).multiplyScalar(0.5), qn, scv.set(r, L, r)); im.setMatrixAt(i, m4); m4.toArray(full, i * 16); const c = new THREE.Color(U3C[g.sys] || 0x888888).convertSRGBToLinear(); if (g.faint) c.lerp(new THREE.Color(0xd8d8d8).convertSRGBToLinear(), 0.4); im.setColorAt(i, c);
         g.A = a; g.B = b; g.r = r; });
-      im.count = 0; im.castShadow = true; root.add(im); T.pipes = im; T.pfull = full; T.ppart = -1;
+      const z0 = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < U.segs.length; i++) im.setMatrixAt(i, z0);
+      im.castShadow = true; root.add(im); T.pipes = im; T.pfull = full; T.pst = new Float32Array(U.segs.length);
       const S = U.structs; if (S.length) { const sim = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }), S.length);
         S.forEach((s, i) => { const t = (s.top - zc) * ex, b = (s.bot - zc) * ex; m4.compose(new THREE.Vector3(s.x * cell - G3.cx, (t + b) / 2 + 0.2, -(s.y * cell - G3.cy)), qn.identity(), scv.set(s.w * 1.2, Math.max(0.5, t - b + 0.4), s.w * 1.2)); sim.setMatrixAt(i, m4);
           sim.setColorAt(i, new THREE.Color(U3C[s.sys] || 0x888888).convertSRGBToLinear().lerp(new THREE.Color(0xc9c9c9).convertSRGBToLinear(), 0.55)); });
@@ -3227,7 +3235,12 @@ ${text}`;
     eq.spoil = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10), M.spoil); eq.spoil.visible = false; eq.spoil.castShadow = eq.spoil.receiveShadow = true; root.add(eq.spoil);
     eq.pile = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 36, 1), M.spoil); eq.pile.castShadow = eq.pile.receiveShadow = true; eq.pile.visible = false; root.add(eq.pile);
     eq.stacks = (U.starts || []).map((st, i) => add(mkPipeStack(M, st.sys, st.d), "stack" + i, 1));
-    eq.order = [eq.pickup, eq.dozer, eq.dozer2, eq.exc, ...eq.trucks, eq.roller, eq.grader];
+    // pipe crews: the first uses the main excavator and roller; each extra crew brings its own excavator, roller, trench box and spoil
+    eq.crews = [{ exc: eq.exc, roller: eq.roller, tbox: eq.tbox, trench: eq.trench, spoil: eq.spoil, truck: eq.trucks[0] }];
+    for (let k = 1; k < (U.crews || 1); k++) { const c = { exc: add(mkExcavator(M), "exc" + (k + 1)), roller: add(mkRoller(M), "roller" + (k + 1)), tbox: add(mkTrenchBox(M), "tbox" + (k + 1), 1), truck: eq.trucks[k] || null };
+      c.tbox.visible = false; c.trench = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), M.trench); c.trench.visible = false; root.add(c.trench);
+      c.spoil = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10), M.spoil); c.spoil.visible = false; c.spoil.castShadow = c.spoil.receiveShadow = true; root.add(c.spoil); eq.crews.push(c); }
+    eq.order = [eq.pickup, eq.dozer, eq.dozer2, eq.exc, ...eq.trucks, eq.roller, eq.grader, ...eq.crews.slice(1).flatMap(c => [c.exc, c.roller])];
     // parking: a row across the yard
     eq.slot = new Map(); eq.order.forEach((o, i) => { const k = (i - (eq.order.length - 1) / 2) * 34 * Math.max(1, sc * 0.75) / cell; eq.slot.set(o, [yard[0] + perp[0] * k + din[0] * 60 / cell, yard[1] + perp[1] * k + din[1] * 60 / cell]); });
     eq.trailerAt = [yard[0] + din[0] * (150 + 25 * sc) / cell - perp[0] * 60 / cell, yard[1] + din[1] * (150 + 25 * sc) / cell - perp[1] * 60 / cell];
@@ -3287,13 +3300,15 @@ ${text}`;
     const see = id === "util", tm = T.mesh.material; if (tm.transparent !== see) { tm.transparent = see; tm.depthWrite = !see; tm.needsUpdate = true; } tm.opacity = see ? 0.55 : 1;
     // ---- pipe laid so far
     const U = pl.util; let laid = 0;
-    if (U.runs.length) { if (uday === Infinity) laid = U.lf; else if (uday >= 0) { const r = U.runs.find(o => uday < o.b) || U.runs[U.runs.length - 1]; laid = r.c0 + r.lf * cl01((uday - r.a) / Math.max(1e-6, r.b - r.a)); }
-      const S = U.segs, im = T.pipes, m4 = new THREE.Matrix4(); let lo = 0, hi = S.length; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m].c1 <= laid) lo = m + 1; else hi = m; }
-      if (T.ppart >= 0) { m4.fromArray(T.pfull, T.ppart * 16); im.setMatrixAt(T.ppart, m4); T.ppart = -1; }
-      let cnt = lo; if (lo < S.length && laid > S[lo].c0) { const g = S[lo], f = (laid - g.c0) / (g.c1 - g.c0), b = g.A.clone().lerp(g.B, f), d = b.clone().sub(g.A), L = d.length();
-        if (L > 1e-3) { m4.compose(g.A.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(L)), new THREE.Vector3(g.r, L, g.r)); im.setMatrixAt(lo, m4); T.ppart = lo; cnt++; } }
-      im.count = cnt; im.instanceMatrix.needsUpdate = true;
-      if (T.structs) { let n = 0; while (n < U.structs.length && U.structs[n].at <= laid + 2) n++; T.structs.count = n; } }
+    if (U.runs.length) { const ud = uday === Infinity ? 1e9 : uday, S = U.segs, im = T.pipes, m4 = new THREE.Matrix4(); let ch = false;
+      // every crew lays at once, so each length of pipe goes in on its own clock: full, partly laid, or not yet
+      for (let i = 0; i < S.length; i++) { const g = S[i], f = ud < 0 ? 0 : cl01((ud - g.ta) / Math.max(1e-6, g.tb - g.ta)); laid += f * (g.c1 - g.c0);
+        if (f === T.pst[i] && (f === 0 || f === 1)) continue; T.pst[i] = f; ch = true;
+        if (f >= 1) m4.fromArray(T.pfull, i * 16); else if (f <= 0) m4.makeScale(0, 0, 0);
+        else { const b = g.A.clone().lerp(g.B, f), d = b.clone().sub(g.A), L = d.length(); if (L > 1e-3) m4.compose(g.A.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(L)), new THREE.Vector3(g.r, L, g.r)); else m4.makeScale(0, 0, 0); }
+        im.setMatrixAt(i, m4); }
+      if (ch) im.instanceMatrix.needsUpdate = true;
+      if (T.structs) { let n = 0; while (n < U.structs.length && U.structs[n].t <= ud + 0.02) n++; T.structs.count = n; } }
     // ---- haul route for the current move
     const movesNow = pl.moves; let mi = -1;
     if (id === "grade" && movesNow.length) { let lo = 0, hi = movesNow.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (movesNow[m].b <= gday) lo = m + 1; else hi = m; } mi = lo; }
@@ -3307,12 +3322,12 @@ ${text}`;
     if (SQ.play) T.chev.offset.x -= dt * 1.6;
     T.allRoutes.visible = SQ.routesOn && (id === "grade" || id === "mob" || id === "strip");
     // ---- machines
-    const sc = eq.sc, all = [eq.exc, eq.dozer, eq.dozer2, eq.roller, eq.grader, eq.pickup, ...eq.trucks], parked = new Set(all), D = eq.dust, tt = t;
+    const sc = eq.sc, all = [eq.exc, eq.dozer, eq.dozer2, eq.roller, eq.grader, eq.pickup, ...eq.trucks, ...eq.crews.slice(1).flatMap(c => [c.exc, c.roller])], parked = new Set(all), D = eq.dust, tt = t;
     const P2 = (col, row) => new THREE.Vector3(col * cell - G3.cx, seqY(col, row), -(row * cell - G3.cy));
     const work = (o) => parked.delete(o), hdOf = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
     const tr = eq.trailerAt, en = pl.ent; seqPut(eq.trailer, tr[0], tr[1], hdOf(en, eq.C0) + Math.PI / 2, 20);
     eq.stacks.forEach((s2, i) => seqPut(s2, eq.trailerAt[0] + eq.perp[0] * (55 + i * 28) / cell, eq.trailerAt[1] + eq.perp[1] * (55 + i * 28) / cell, hdOf(en, eq.C0) + Math.PI / 2, 8));
-    eq.tbox.visible = eq.trench.visible = eq.spoil.visible = false; eq.trucks.forEach(k => { k.userData.body.rotation.z = 0; k.userData.load.visible = false; });
+    eq.crews.forEach(c => { c.tbox.visible = c.trench.visible = c.spoil.visible = false; }); eq.trucks.forEach(k => { k.userData.body.rotation.z = 0; k.userData.load.visible = false; });
     let focus = null;
     if (id === "mob") { eq.order.forEach((o, i) => { work(o); const u = smooth01(fr * 1.6 - i * 0.075), sl = eq.slot.get(o), A = eq.off, B = en, L1 = Math.hypot(B[0] - A[0], B[1] - A[1]), L2 = Math.hypot(sl[0] - B[0], sl[1] - B[1]), d = u * (L1 + L2);
         let p, h; if (d < L1) { const f = d / L1; p = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]; h = hdOf(A, B); } else { const f = L2 ? (d - L1) / L2 : 1; p = [B[0] + (sl[0] - B[0]) * f, B[1] + (sl[1] - B[1]) * f]; h = u >= 1 ? hdOf(en, eq.C0) : hdOf(B, sl); }
@@ -3342,19 +3357,28 @@ ${text}`;
     if (id === "fine") { const a = seqSweepPos(pl.swF, fF), b = seqSweepPos(pl.swF, fF - 0.025);
       if (a) { work(eq.grader); seqPut(eq.grader, a.col, a.row, a.hd, 12); seqSpin(eq.grader, fF * 2e4); if (SQ.play && Math.random() < 0.3) dustEmit(D, eq.grader.position, 1, 9 * sc); focus = { p: [a.col, a.row], r: 300 + 50 * sc, ph: 0.55 }; }
       if (b) { work(eq.roller); seqPut(eq.roller, b.col, b.row + 0.3 * pl.bs, b.hd, 8); seqSpin(eq.roller, fF * 2e4); } }
-    if (id === "util" && U.runs.length && uday >= 0) { const r = U.runs.find(o => uday < o.b) || U.runs[U.runs.length - 1], f = cl01((uday - r.a) / Math.max(1e-6, r.b - r.a));
-      let acc = 0, target = r.lf * f, H = r.p[0], dir = [1, 0]; for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) * cell; if (L <= 0) continue;
-        dir = [(b[0] - a[0]) / L * cell, (b[1] - a[1]) / L * cell]; if (acc + L >= target) { const u = (target - acc) / L; H = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; break; } acc += L; H = b; }
-      const dl2 = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / dl2, uy = dir[1] / dl2, h = Math.atan2(uy, ux), side = [-uy, ux];
-      const exP = [H[0] + ux * 17 * sc / cell, H[1] + uy * 17 * sc / cell]; work(eq.exc); seqPut(eq.exc, exP[0], exP[1], h + Math.PI, 9); poseExc(eq.exc, tt / 6, Math.PI / 2);
-      const ys = seqY(H[0], H[1]), zinv = (H[2] - G3.zc) * G3.ex, w = (r.d / 12 + 2.5), depth = Math.max(2, ys - zinv);
-      eq.tbox.visible = true; eq.tbox.position.set(H[0] * cell - G3.cx, ys, -(H[1] * cell - G3.cy)); eq.tbox.rotation.set(0, h, 0); eq.tbox.userData.set(w, depth + 1.2);
-      eq.trench.visible = true; const tl = 30; eq.trench.position.set((H[0] + ux * tl / 2 / cell) * cell - G3.cx, ys - depth / 2 + 0.2, -((H[1] + uy * tl / 2 / cell) * cell - G3.cy)); eq.trench.rotation.set(0, h, 0); eq.trench.scale.set(tl, depth, w);
-      eq.spoil.visible = true; const spP = [H[0] + side[0] * (w + 7) / cell + ux * 6 / cell, H[1] + side[1] * (w + 7) / cell + uy * 6 / cell]; eq.spoil.position.set(spP[0] * cell - G3.cx, seqY(spP[0], spP[1]), -(spP[1] * cell - G3.cy)); eq.spoil.rotation.set(0, h, 0); eq.spoil.scale.set(16, 3.2 + depth * 0.15, 5.5);
-      work(eq.roller); const bp = [H[0] - ux * 55 * sc / cell, H[1] - uy * 55 * sc / cell], rb = Math.sin(tt * 0.7) * 10 * sc / cell; seqPut(eq.roller, bp[0] + ux * rb, bp[1] + uy * rb, h, 8); seqSpin(eq.roller, rb * cell);
-      work(eq.trucks[0]); seqPut(eq.trucks[0], H[0] - side[0] * 30 * sc / cell - ux * 20 * sc / cell, H[1] - side[1] * 30 * sc / cell - uy * 20 * sc / cell, h, 12);
-      if (SQ.play && Math.random() < 0.25) dustEmit(D, P2(spP[0], spP[1]), 1, 6 * sc);
-      focus = { p: [H[0], H[1]], r: 170 + 45 * sc, ph: 0.62 }; SQ.pipeNow = r; }
+    if (id === "util" && U.runs.length && uday >= 0) {
+      // each crew: the run it is laying now; between runs it stands at the end of its last run (or the start of its first)
+      const now = []; SQ.pipeNow = null; SQ.pipeAll = [];
+      eq.crews.forEach((c, k) => { const mine = U.runs.filter(o => o.crew === k); if (!mine.length) return;
+        let r = mine.find(o => uday >= o.a && uday < o.b), active = !!r; if (!r) { const past = mine.filter(o => o.b <= uday); r = past.length ? past[past.length - 1] : mine[0]; }
+        const f = cl01((uday - r.a) / Math.max(1e-6, r.b - r.a));
+        let acc = 0, target = r.lf * f, H = r.p[0], dir = [1, 0]; for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) * cell; if (L <= 0) continue;
+          dir = [(b[0] - a[0]) / L * cell, (b[1] - a[1]) / L * cell]; if (acc + L >= target) { const u = (target - acc) / L; H = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; break; } acc += L; H = b; }
+        const dl2 = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / dl2, uy = dir[1] / dl2, h = Math.atan2(uy, ux), side = [-uy, ux];
+        const exP = [H[0] + ux * 17 * sc / cell, H[1] + uy * 17 * sc / cell]; work(c.exc); seqPut(c.exc, exP[0], exP[1], h + Math.PI, 9); poseExc(c.exc, active ? tt / 6 + k * 0.37 : 0.9, active ? Math.PI / 2 : 0);
+        work(c.roller); const bp = [H[0] - ux * 55 * sc / cell, H[1] - uy * 55 * sc / cell], rb = active ? Math.sin(tt * 0.7 + k) * 10 * sc / cell : 0; seqPut(c.roller, bp[0] + ux * rb, bp[1] + uy * rb, h, 8); seqSpin(c.roller, rb * cell);
+        if (c.truck) { work(c.truck); seqPut(c.truck, H[0] - side[0] * 30 * sc / cell - ux * 20 * sc / cell, H[1] - side[1] * 30 * sc / cell - uy * 20 * sc / cell, h, 12); }
+        if (!active) return; now.push({ r, H });
+        const ys = seqY(H[0], H[1]), zinv = (H[2] - G3.zc) * G3.ex, w = (r.d / 12 + 2.5), depth = Math.max(2, ys - zinv);
+        c.tbox.visible = true; c.tbox.position.set(H[0] * cell - G3.cx, ys, -(H[1] * cell - G3.cy)); c.tbox.rotation.set(0, h, 0); c.tbox.userData.set(w, depth + 1.2);
+        c.trench.visible = true; const tl = 30; c.trench.position.set((H[0] + ux * tl / 2 / cell) * cell - G3.cx, ys - depth / 2 + 0.2, -((H[1] + uy * tl / 2 / cell) * cell - G3.cy)); c.trench.rotation.set(0, h, 0); c.trench.scale.set(tl, depth, w);
+        c.spoil.visible = true; const spP = [H[0] + side[0] * (w + 7) / cell + ux * 6 / cell, H[1] + side[1] * (w + 7) / cell + uy * 6 / cell]; c.spoil.position.set(spP[0] * cell - G3.cx, seqY(spP[0], spP[1]), -(spP[1] * cell - G3.cy)); c.spoil.rotation.set(0, h, 0); c.spoil.scale.set(16, 3.2 + depth * 0.15, 5.5);
+        if (SQ.play && Math.random() < 0.25) dustEmit(D, P2(spP[0], spP[1]), 1, 6 * sc); });
+      if (now.length) { SQ.pipeNow = now[0].r; SQ.pipeAll = now.map(o => o.r);
+        // camera: one crew up close; several crews framed together
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; now.forEach(o => { x0 = Math.min(x0, o.H[0]); x1 = Math.max(x1, o.H[0]); y0 = Math.min(y0, o.H[1]); y1 = Math.max(y1, o.H[1]); });
+        const span = Math.hypot(x1 - x0, y1 - y0) * cell; focus = span > 600 || now.length === 1 ? { p: [now[0].H[0], now[0].H[1]], r: 170 + 45 * sc, ph: 0.62 } : { p: [(x0 + x1) / 2, (y0 + y1) / 2], r: Math.max(170 + 45 * sc, span * 0.75 + 120), ph: 0.62 }; } }
     if (id === "finish") { const a = seqSweepPos(pl.swX, fX), b = seqSweepPos(pl.swX, fX - 0.03);
       if (a) { work(eq.dozer); seqPut(eq.dozer, a.col, a.row, a.hd, 8); if (SQ.play && Math.random() < 0.3) dustEmit(D, eq.dozer.position, 1, 9 * sc); }
       if (b) { work(eq.grader); seqPut(eq.grader, b.col, b.row + 0.3 * pl.bs, b.hd, 12); seqSpin(eq.grader, fX * 2e4); }
@@ -3384,7 +3408,7 @@ ${text}`;
     if (pl.cyTot > 0) parts.push(`${fmt(moved)} of ${fmt(pl.cyTot)} BCY hauled`);
     if (U.lf > 0) parts.push(`${fmt(laid)} of ${fmt(U.lf)} LF pipe laid`);
     if (mv) parts.push(mv.kind === "site" ? `move ${mi + 1} of ${movesNow.length}: ${fmt(mv.cy)} BCY, ${fmt(mv.L)} ft haul, ${seqRegName(pl.blk[mv.s].reg)} to ${seqRegName(pl.blk[mv.d].reg)}` : mv.kind === "export" ? `export ${fmt(mv.cy)} BCY off site` : `import ${fmt(mv.cy)} BCY`);
-    if (id === "util" && SQ.pipeNow) parts.push(`${SQSYS[SQ.pipeNow.sys] || SQ.pipeNow.sys} ${SQ.pipeNow.d} in, ${fmt(SQ.pipeNow.dep, 1)} ft deep`);
+    if (id === "util" && SQ.pipeAll && SQ.pipeAll.length) parts.push((U.crews > 1 ? `${SQ.pipeAll.length} of ${U.crews} crews laying: ` : "") + SQ.pipeAll.map(r => `${SQSYS[r.sys] || r.sys} ${r.d} in, ${fmt(r.dep, 1)} ft deep`).join("; "));
     $("hud3dsub").textContent = parts.join(" \u00b7 ");
     $("seqhead").style.left = (100 * t / pl.T) + "%"; $("seqday").textContent = `Day ${Math.min(Math.round(pl.D), Math.max(1, Math.ceil(day)))} / ${Math.round(pl.D)}`;
     if (SQ.card !== idx) { SQ.card = idx; seqCard(SQPH[id][0], seqCardText(id)); }
@@ -3395,7 +3419,7 @@ ${text}`;
     if (id === "strip") return `${fmt(pl.SY / 4840, 1)} acres cleared, ${fmt(pl.stripCY)} CY of topsoil stripped ${fmt(pl.stripFt * 12)} in deep and stockpiled for respread`;
     if (id === "grade") return `${fmt(pl.onsite)} BCY cut to fill, average haul ${fmt(pl.avgHaul)} ft` + (pl.exp > 1 ? `, ${fmt(pl.exp)} BCY export` : "") + (pl.imp > 1 ? `, ${fmt(pl.imp)} BCY import` : "") + (pl.startBlk ? `, starting in the ${seqRegName(pl.startBlk.reg)} cut on the ${seqCompass(pl.start[0], pl.start[1])}` : "");
     if (id === "fine") return `${fmt(pl.SY)} SY trimmed to subgrade and proof rolled`;
-    if (id === "util") return `${fmt(U.lf)} LF of pipe, ${U.sysOrder.map(s => (SQSYS[s] || s).toLowerCase()).join(", then ")}, each laid from the downstream end`;
+    if (id === "util") return `${fmt(U.lf)} LF of pipe, ${U.sysOrder.map(s => (SQSYS[s] || s).toLowerCase()).join(", then ")}, each laid from the downstream end` + (U.crews > 1 ? `, ${U.crews} crews at once` : "");
     return J.regions.some(r => r.type === "building_pad") ? "Topsoil respread, paving by others, building pads ready" : pl.earth ? "Topsoil respread and the site dressed to finish grade" : "Trenches backfilled and the ground restored"; }
   function seqCard(h, s) { const c = $("seqcard"); $("seqcardh").textContent = h; $("seqcards").textContent = s; c.hidden = false; c.classList.remove("show"); void c.offsetWidth; c.classList.add("show"); }
   function seqCamera(dt) { if (!SQ.cine || !SQ.focus) return; const f = SQ.focus, k = 1 - Math.exp(-dt * 1.3), tg = [f.p[0] * J.cell - G3.cx, f.y, -(f.p[1] * J.cell - G3.cy)];
@@ -3412,10 +3436,10 @@ ${text}`;
     if (pl.best) lines.push(`<b>Best place to start the dirt:</b> the ${seqRegName(pl.startBlk.reg)} cut on the ${seqCompass(pl.start[0], pl.start[1])} of the site (${E(pl.start)}), feeding ${!pl.firstDst ? "the nearest fill" : pl.firstDst.tier === 0 ? "the building pad fills" : seqRegName(pl.blk[pl.firstDst.d].reg)} first.${pl.firstDst && pl.firstDst.tier === 0 ? " The pad fills go first because the pads are the critical path for the buildings." : ""} Of the ${pl.ntry} starting cuts tried, this one has the excavator walk ${fmt(pl.best.cost)} ft between cuts over the whole job, against ${fmt(pl.avg)} ft on average and ${fmt(pl.worst)} ft at worst (${fmt(saved)}% less).`);
     if (pl.onsite + pl.exp + pl.imp + pl.local < 1) lines.push(`<b>Haul:</b> no mass grading on this job; finish grade follows the existing ground, so the work is the pipe.`); else lines.push(`<b>Haul:</b> ${fmt(pl.onsite)} BCY moved cut to fill on site in ${pl.moves.filter(m => m.kind === "site").length} moves, shortest pairs first, average haul ${fmt(pl.avgHaul)} ft; ${fmt(pl.local)} BCY more is cut and filled within 50 ft and pushed by dozer.` + (pl.exp > 1 ? ` ${fmt(pl.exp)} BCY left over is exported through the entrance.` : "") + (pl.imp > 1 ? ` ${fmt(pl.imp)} BCY is short and imported through the entrance.` : "") + ` Shrink ${fmt(pl.shrink * 100)}% (fill volumes converted to bank).`);
     lines.push(`<b>Site entrance and yard:</b> ${E(pl.ent)}, ${pl.entWhy === "picked" ? "as picked" : pl.entWhy === "plans" ? `from the plans (${J.sequence.source || "job data"})` : pl.entWhy === "export" || pl.entWhy === "import" ? `the point on the limits line with the least haul for the ${pl.entWhy}` : `the point on the limits line ${pl.entWhy}`}. ${pl.entWhy === "plans" ? "Pick site entrance tries another spot; reopening the job goes back to the plans." : "Use Pick site entrance to move it to the real construction entrance; the plan reruns."}`);
-    if (U.runs.length) lines.push(`<b>Pipe:</b> ${U.starts.map(s => `${SQSYS[s.sys] || s.sys} from the ${s.sys === "water" ? "end nearest the entrance" : `outfall at invert ${fmt(s.z, 2)}`} (${E(s.p)}) upstream`).join("; ")}. ${U.sysOrder.length > 1 ? "Deepest system first, so shallower lines are not undermined; water last." : ""} Branches are laid after the main they tie into, downstream first.`);
-    lines.push(`<b>Durations</b> are rough production rates for the presentation (one excavator with ${pl.trucks} 40-ton trucks, about 18 BCY a load; 1,200 BCY a day for import or export; pipe 90 to 240 LF a day by depth and size, water 450). They are not a schedule.`);
+    if (U.runs.length) lines.push(`<b>Pipe:</b> ${U.starts.map(s => `${SQSYS[s.sys] || s.sys} from the ${s.sys === "water" ? "end nearest the entrance" : `outfall at invert ${fmt(s.z, 2)}`} (${E(s.p)}) upstream`).join("; ")}. ${U.sysOrder.length > 1 ? "Deepest system first, so shallower lines are not undermined; water last." : ""} Branches are laid after the main they tie into, downstream first.${U.crews > 1 ? ` ${U.crews} pipe crews: whichever crew frees up first takes the next run that is ready, so a branch never goes in before its main${U.sysOrder.includes("water") && U.sysOrder.length > 1 ? " and water waits for storm and sewer" : ""}. ` + (U.days1 - U.days > 0.5 ? `That takes the pipe to ${fmt(U.days, 0)} working days, against ${fmt(U.days1, 0)} with one crew.` : `It saves little here (${fmt(U.days, 0)} working days either way): most of the pipe is one main, and its branches wait for it.`) : ""}`);
+    lines.push(`<b>Durations</b> are rough production rates for the presentation (one excavator with ${pl.trucks} 40-ton trucks, about 18 BCY a load; 1,200 BCY a day for import or export; pipe 90 to 240 LF a day per crew by depth and size, water 450). They are not a schedule.`);
     $("seqsum").innerHTML = lines.map(l => `<p>${l}</p>`).join("");
-    const crew = { mob: "lowboys, pickup, job trailer",  strip: "2 dozers", grade: `excavator, ${pl.trucks} trucks, 2 dozers, padfoot roller`, fine: "motor grader, roller", util: "excavator, trench box, roller, truck", finish: "dozer, motor grader" };
+    const crew = { mob: "lowboys, pickup, job trailer",  strip: "2 dozers", grade: `excavator, ${pl.trucks} trucks, 2 dozers, padfoot roller`, fine: "motor grader, roller", util: U.crews > 1 ? `${U.crews} crews, each an excavator, trench box, roller, truck` : "excavator, trench box, roller, truck", finish: "dozer, motor grader" };
     $("seqtable").querySelector("tbody").innerHTML = pl.phases.map(p => `<tr><td><span class="sw" style="background:${SQPH[p.id][1]}"></span>${SQPH[p.id][0]}</td><td>${seqCardText(p.id)}</td><td>${fmt(p.days, 1)}</td><td>${fmt(p.d0, 0)} to ${fmt(p.d1, 0)}</td><td>${crew[p.id]}</td></tr>`).join("");
     $("seqmovesn").textContent = `Haul moves in order (${pl.moves.length})`;
     $("seqmoves").querySelector("tbody").innerHTML = pl.moves.slice(0, 600).map((m, i) => `<tr><td>${i + 1}</td><td>${m.kind === "import" ? "import" : seqRegName(pl.blk[m.s].reg) + " (" + E(pl.blk[m.s].cp) + ")"}</td><td>${m.kind === "export" ? "export" : seqRegName(pl.blk[m.d].reg) + " (" + E(pl.blk[m.d].fp) + ")"}</td><td>${fmt(m.cy)}</td><td>${fmt(m.L)}</td><td>${fmt(m.a, 1)}</td></tr>`).join("");
@@ -3442,7 +3466,7 @@ ${text}`;
   $("seqspeed").addEventListener("change", () => { SQ.speed = +$("seqspeed").value || 1; });
   $("seqcine").addEventListener("change", () => { SQ.cine = $("seqcine").checked; seqKick(); });
   $("seqroutes").addEventListener("change", () => { SQ.routesOn = $("seqroutes").checked; if (SQ.on) seqKick(); });
-  ["seqtrucks", "seqscale"].forEach(id => $(id).addEventListener("change", () => { if (SQ.on) { const t = SQ.t; seqEnter(); SQ.t = Math.min(t, SQ.plan.T); SQ.card = -1; } }));
+  ["seqtrucks", "seqscale", "seqcrews"].forEach(id => $(id).addEventListener("change", () => { if (SQ.on) { const t = SQ.t; seqEnter(); SQ.t = Math.min(t, SQ.plan.T); SQ.card = -1; } }));
   $("seqpick").addEventListener("click", () => { if (!SQ.on) return; SQ.picking = !SQ.picking; $("stage3d").classList.toggle("picking", SQ.picking); $("seqpick").textContent = SQ.picking ? "Click the model at the entrance" : "Pick site entrance"; });
   { let down = null; const gl = $("gl");
     gl.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; if (SQ.on && SQ.cine && !SQ.picking) { SQ.cine = false; $("seqcine").checked = false; } }, true);
