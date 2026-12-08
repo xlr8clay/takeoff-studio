@@ -185,6 +185,7 @@ const STUDIO_JOBS = [
     // filled, map placed in surface coordinates (Bexar 1.00017); replaces the model, keeps the bid (prices, tax 8.25%).
     // modelRev 3 (all four, 2026-12-08): Core & Main bid 5283990 lines (RPZ, risers, lots) get crews; notes cite the bid.
     // modelRev 4 (Project Site): overlay of the C4.00 Overall Site Plan from the civil permit set, fitted to the CAD.
+    // modelRev 5 (Project Site) / 4 (Sewer Extension): pipes and structures in 3D at the plan inverts (job key util3d).
     key: 'thomas',
     file: 'thomas.json',
     projectId: 'proj-thomas-westpointe',
@@ -194,7 +195,7 @@ const STUDIO_JOBS = [
     scenarioKey: 'project-site',
     scenarioRole: 'site',
     sort: 11,
-    modelRev: 4,
+    modelRev: 5,
     aerial: null,
     grading: 'thomas_grading.png',
     projectFlags: ['the files carry their own equipment, crew and production rates (HeavyBid cost report 26-1-085 plus estimator rates); they are not loaded into the company rate library', 'utility material prices are Core & Main bid 5283990 (rev 12/2/26, quote rule rev 3); storm structures, select fill, aggregate and erosion control are estimator budget prices (quote THOMAS-BUDGET-2026-12)', 'scope is earthwork and utilities only: paving, curb, flatwork, walls, signals, striping and landscape are by others', 'sales tax 8.25% on materials is set in the bid fees of all four jobs (quote rule rev 2)', 'storm and sewer pipe are split by depth class (0-6, 6-8, 8-10 ft ...): ground to invert from the structure rims and inverts on the plans and the sewer extension profiles'],
@@ -208,7 +209,7 @@ const STUDIO_JOBS = [
     scenarioKey: 'sewer-extension',
     scenarioRole: 'alternate',
     sort: 12,
-    modelRev: 3,
+    modelRev: 4,
     aerial: null,
     grading: null,
     extraFlags: ['bid form breakout: Sitework - Sewer Extension (offsite public sewer)', 'grid is a 30 ft corridor along the sewer route; pipe split by depth class from the profile ground and invert lines (C8.02-C8.04); the 173 LF in the bored casing is a separate row'],

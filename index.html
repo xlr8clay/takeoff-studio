@@ -380,6 +380,8 @@ td.num { font-family: var(--mono); font-size: 12.5px }
         <label class="chk"><input type="checkbox" id="con3d" checked>Contours <span id="con3dv" class="con3dv"></span></label>
         <label class="chk"><input type="checkbox" id="sh3d" checked>Sun shadows</label>
         <label class="chk" title="Building massing raised from the building pad outlines, true height (not exaggerated)"><input type="checkbox" id="bl3d" checked>Buildings <input type="number" id="bh3d" value="30" min="0" max="300" step="5" style="width:58px"> ft</label>
+        <label class="chk" id="u3drow" hidden title="Storm, sanitary sewer and water pipes and structures at their plan depths (pipes drawn twice their true size so they read at site scale; paler where the depth is assumed)"><input type="checkbox" id="u3d" checked>Pipes</label>
+        <label class="chk" id="xr3drow" hidden title="See-through ground, to look at the pipes under it"><input type="checkbox" id="xr3d">X-ray ground</label>
         <label title="High: the full grid (up to about 1.2 million points) with ambient occlusion. Standard: a lighter mesh for slow computers.">Detail <select id="q3d"><option value="high">High</option><option value="std">Standard</option></select></label>
       </div>
       <div class="err" id="gl3dmsg" hidden></div>
@@ -594,7 +596,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
   function jobFromExport(D) {
     const j = { name: D.name, sub: `${D.frame} \u00b7 ${fmt(D.nx)} \u00d7 ${fmt(D.ny)} cells at ${D.cell} ft`, nx: D.nx, ny: D.ny, x0: D.x0, y0: D.y0, cell: D.cell, zbase: D.zbase,
       eg: b64(D.eg, Int16Array), fg: b64(D.fg, Int16Array), reg: b64(D.reg, Uint8Array), dist10: b64(D.dist10, Uint8Array), near: b64(D.near, Uint8Array),
-      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, utilities: D.utilities || null, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
+      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, utilities: D.utilities || null, util3d: D.util3d || null, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
       defaults: { strip: D.spec.strip_in, shrink: 0, swell: 0, moist: 6, overbuild: 1 },
       basis: D.basis || [
         "Surfaces: existing ground from the C-GRAD-PL survey contours and shots; finish grade from the plan's 3D feature lines, 183 spot grades and contours. Both are constrained TINs sampled on a 1 ft grid, Texas South Central state plane feet.",
@@ -2683,6 +2685,32 @@ ${text}`;
         grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edge)); nb++; }); });
     if (nb) { G3.bld = grp; G3.scene.add(grp); }
   }
+  const U3C = { storm: 0xa35bc4, sewer: 0x3d9a40, water: 0x1f6fd1 };
+  function utils3D(zc, ex) {   // pipes and structures at their plan depths (job key util3d), instanced; the ground goes see-through with X-ray
+    if (G3.util) { G3.scene.remove(G3.util); G3.util.traverse(o => { if (o.geometry) o.geometry.dispose(); }); G3.util = null; }
+    const U = J.util3d, has = !!(U && (U.pipes || []).length); $("u3drow").hidden = $("xr3drow").hidden = !has;
+    const xr = has && $("xr3d").checked;
+    [G3.mesh, G3.skirt].forEach(m => { const mt = m.material; if (mt.transparent !== xr) { mt.transparent = xr; mt.depthWrite = !xr; mt.needsUpdate = true; } mt.opacity = xr ? 0.33 : 1; });
+    if (!has || !$("u3d").checked) return;
+    const { cell } = J, P = (x, y, z) => new THREE.Vector3(x * cell - G3.cx, (z - zc) * ex, -(y * cell - G3.cy));
+    const segs = [], joints = [];
+    U.pipes.forEach(pp => { const r = Math.max(0.75, pp.d / 24) * 2, faint = /assumed|no label/.test(pp.how || ""), c = new THREE.Color(U3C[pp.sys] || 0x888888).convertSRGBToLinear();
+      if (faint) c.lerp(new THREE.Color(0xd8d8d8).convertSRGBToLinear(), 0.45);
+      const v = pp.p.map(q => P(q[0], q[1], q[2])); for (let i = 0; i + 1 < v.length; i++) segs.push([v[i], v[i + 1], r, c]); v.forEach(q => joints.push([q, r, c])); });
+    const grp = new THREE.Group(), mat = G3.umat || (G3.umat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 })), m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), qn = new THREE.Quaternion(), sc = new THREE.Vector3();
+    const cyl = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), mat, Math.max(1, segs.length));
+    segs.forEach(([a, b, r, c], i) => { const d = b.clone().sub(a), L = d.length(); qn.setFromUnitVectors(up, L > 1e-6 ? d.divideScalar(L) : up); m4.compose(a.clone().add(b).multiplyScalar(0.5), qn, sc.set(r, L, r)); cyl.setMatrixAt(i, m4); cyl.setColorAt(i, c); });
+    const sph = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), mat, Math.max(1, joints.length));
+    joints.forEach(([q, r, c], i) => { m4.compose(q, qn.identity(), sc.set(r, r, r)); sph.setMatrixAt(i, m4); sph.setColorAt(i, c); });
+    grp.add(cyl, sph);
+    const S = U.structs || [], smat = G3.smat || (G3.smat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0 }));
+    ["round", "box"].forEach(shape => { const L = S.filter(s => s.shape === shape); if (!L.length) return;
+      const im = new THREE.InstancedMesh(shape === "round" ? new THREE.CylinderGeometry(0.5, 0.5, 1, 16) : new THREE.BoxGeometry(1, 1, 1), smat, L.length);
+      L.forEach((s, i) => { const t = (s.top - zc) * ex, b = (s.bot - zc) * ex, c = new THREE.Color(U3C[s.sys] || 0x888888).convertSRGBToLinear().lerp(new THREE.Color(0xbdbdbd).convertSRGBToLinear(), 0.5);
+        m4.compose(new THREE.Vector3(s.x * cell - G3.cx, (t + b) / 2 + 0.15, -(s.y * cell - G3.cy)), qn.identity(), sc.set(s.w, Math.max(0.5, t - b + 0.3), s.w)); im.setMatrixAt(i, m4); im.setColorAt(i, c); });
+      grp.add(im); });
+    G3.util = grp; G3.scene.add(grp);
+  }
   function update3D() {
     if (!G3.on || !J || !res || !init3D()) return;
     const ex = parseFloat($("ex3d").value); $("ex3dv").textContent = ex + "x";
@@ -2699,7 +2727,7 @@ ${text}`;
     const put = (mesh, z, elev) => { const p = mesh.geometry.attributes.position.array, el = elev ? mesh.geometry.attributes.elev.array : null, S = G3.samp;
       for (let v = 0; v < S.length; v++) { const zz = z[S[v]]; p[3 * v + 1] = isNaN(zz) ? G3.base : (zz - zc) * ex; if (el) el[v] = isNaN(zz) ? 0 : zz; }
       mesh.geometry.attributes.position.needsUpdate = true; if (el) mesh.geometry.attributes.elev.needsUpdate = true; mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere(); };
-    put(G3.mesh, zm, true); ao3D(); buildings3D(zm, zc, ex); G3.ghost.visible = !!zg; if (zg) { put(G3.ghost, zg, false); G3.ghost.material.color.copy(lin3(G3C[gsel])); }
+    put(G3.mesh, zm, true); ao3D(); buildings3D(zm, zc, ex); utils3D(zc, ex); G3.ghost.visible = !!zg; if (zg) { put(G3.ghost, zg, false); G3.ghost.material.color.copy(lin3(G3C[gsel])); }
     { const sp = G3.skirt.geometry.attributes.position.array, p = G3.mesh.geometry.attributes.position.array, src = G3.ssrc;
       for (let i = 0; i < src.length; i++) sp[3 * i + 1] = i % 4 < 2 ? p[3 * src[i] + 1] : G3.base;
       G3.skirt.geometry.attributes.position.needsUpdate = true; G3.skirt.geometry.computeVertexNormals(); G3.skirt.geometry.computeBoundingSphere(); }
@@ -2710,7 +2738,7 @@ ${text}`;
     const flat = $("t3d").value === "flat", mm = G3.mesh.material; if (!!mm.map === flat) { mm.map = flat ? null : G3.tex; mm.needsUpdate = true; }
     mm.color.copy(flat ? lin3(G3C[sel]) : new THREE.Color(0xffffff)); G3.tex.needsUpdate = true;
     $("hud3dname").textContent = S3NAME[sel];
-    $("hud3dsub").textContent = `${ex}x vertical` + (zg ? ` \u00b7 ghost: ${gsel === "egalt" ? egShort(1 - (J.egSel || 0)) : S3NAME[gsel].toLowerCase()}` : "") + (J.egAll ? ` \u00b7 existing ground in use: ${egShort(J.egSel || 0)}` : "") + (G3.uni.uOn.value ? ` \u00b7 contours ${iv} ft` : "");
+    $("hud3dsub").textContent = `${ex}x vertical` + (zg ? ` \u00b7 ghost: ${gsel === "egalt" ? egShort(1 - (J.egSel || 0)) : S3NAME[gsel].toLowerCase()}` : "") + (J.egAll ? ` \u00b7 existing ground in use: ${egShort(J.egSel || 0)}` : "") + (G3.uni.uOn.value ? ` \u00b7 contours ${iv} ft` : "") + (G3.util ? " \u00b7 pipes: storm violet, sewer green, water blue (pale = assumed depth)" : "");
     if (G3.fresh) { G3.fresh = false; view3D("iso", true); } else draw3D();
   }
   document.querySelectorAll("#viewseg button").forEach(b => b.addEventListener("click", () => {
@@ -2718,7 +2746,8 @@ ${text}`;
     document.querySelector(".mapscroll").style.display = G3.on ? "none" : ""; $("legend").style.display = G3.on ? "none" : ""; $("view3d").hidden = !G3.on;
     if (G3.on) { const ok = init3D(); $("gl3dmsg").hidden = ok; $("stage3d").hidden = !ok; if (!ok) { $("gl3dmsg").textContent = "The 3D view needs WebGL and the three.js library, which this browser could not load."; return; } if (res) drawMap(); else update3D(); }
   }));
-  ["s3d", "g3d", "con3d", "sh3d", "bl3d", "q3d"].forEach(id => $(id).addEventListener("change", update3D)); $("bh3d").addEventListener("input", update3D); $("t3d").addEventListener("change", () => { if (res) drawMap(); }); $("ex3d").addEventListener("input", update3D);
+  ["s3d", "g3d", "con3d", "sh3d", "bl3d", "q3d", "xr3d"].forEach(id => $(id).addEventListener("change", update3D));
+  $("u3d").addEventListener("change", () => { if ($("u3d").checked) $("xr3d").checked = true; update3D(); }); $("bh3d").addEventListener("input", update3D); $("t3d").addEventListener("change", () => { if (res) drawMap(); }); $("ex3d").addEventListener("input", update3D);
   $("fit3d").addEventListener("click", () => { if (J && G3.job) view3D("iso"); });
   document.querySelectorAll("#stage3d [data-cam]").forEach(b => b.addEventListener("click", () => { if (J && G3.job) view3D(b.dataset.cam); }));
   $("along3d").addEventListener("input", () => { if (!J || !G3.job) return; const g = goal3D(), x = alongX(); g.tgt[0] = x; g.tgt[1] = colMean(x); g.tgt[2] = 0; alongText(); kick3D(); });
