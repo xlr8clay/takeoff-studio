@@ -2777,10 +2777,13 @@ ${text}`;
     const c = G3.clashes && G3.clashes[i]; if (!c || !G3.clashZ) return; const { zc, ex } = G3.clashZ, g = goal3D();
     g.tgt = [c.x * J.cell - G3.cx, (c.z - zc) * ex, -(c.y * J.cell - G3.cy)]; g.r = 120; g.ph = 0.45; if (!$("xr3d").checked) { $("xr3d").checked = true; update3D(); } kick3D();
   }
-  function clashCSV() {
+  async function clashCSV() {   // in the claude.ai artifact viewer through its downloads capability, elsewhere a plain download
     const C = G3.clashes || [], q = (v) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = [["#", "Status", "Where", "Pipes", "Clear ft", "Upper pipe cover ft", "Easting", "Northing", "Note"]].concat(C.map((c, i) => [i + 1, c.st, c.kind, c.what, c.clr.toFixed(2), c.cover == null ? "" : c.cover.toFixed(1), (J.x0 + c.x * J.cell).toFixed(1), (J.y0 + c.y * J.cell).toFixed(1), c.note]));
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })); a.download = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_pipe_clashes.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const text = rows.map(r => r.map(q).join(",")).join("\r\n"), filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_pipe_clashes.csv`;
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+    if (dl) { try { await dl.save({ filename, data: text }); } catch (e) { /* the viewer declined */ } return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   function update3D() {
     if (!G3.on || !J || !res || !init3D()) return;
