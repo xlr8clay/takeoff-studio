@@ -177,6 +177,10 @@ canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; 
 .seqcard span { display: block; margin-top: 8px; font-size: 15px; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .6) }
 @keyframes seqcard { 0% { opacity: 0; transform: translate(-50%, 14px) } 12% { opacity: 1; transform: translate(-50%, 0) } 78% { opacity: 1 } 100% { opacity: 0 } }
 .seqbar { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: rgba(27, 35, 48, .84); border-radius: 10px; color: #f4f5f7; backdrop-filter: blur(6px) }
+.seqbar[hidden], .seqcard[hidden], .seqbox[hidden] { display: none }
+#view3d.present .ctl3d, #view3d.present #clashbox, #view3d.present #along3drow, #view3d.present #gl3dmsg { display: none }
+.seqrec { background: #b3261e !important; color: #fff !important; border-color: #b3261e !important }
+.legend .aerialbtn { margin-left: 10px; font: inherit; font-size: 12px; padding: 2px 8px; cursor: pointer; border: 1px solid var(--line, #c9ced6); border-radius: 6px; background: #fff; display: inline-block }
 .seqbar button { background: var(--accent); color: #fff; border: 0; font-weight: 600; min-width: 96px }
 .seqbar select { background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .25) }
 .seqtrack { position: relative; flex: 1; height: 28px; cursor: pointer; touch-action: none }
@@ -381,6 +385,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
       <div class="segv" role="group" aria-label="view" id="viewseg">
         <button data-view="2d" aria-pressed="true">Map</button>
         <button data-view="3d" aria-pressed="false">3D</button>
+        <button data-view="seq" aria-pressed="false" title="The job played start to finish: haul plan from the best starting point, pipe lay order, equipment on the site">Presentation</button>
       </div>
       <span class="tools" id="tools">
         <select id="tool" aria-label="map tool"><option value="inspect">inspect</option><option value="fill">fill enclosed area</option><option value="trace">trace polygon</option><option value="limits">fill = limits</option></select>
@@ -395,7 +400,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
     <div class="mapscroll"><canvas id="map" width="10" height="10" aria-label="site map"></canvas></div>
     <div id="view3d" hidden>
       <div class="ctl3d">
-        <button type="button" id="seq3d" class="primary" title="A haul plan from the best starting point and the pipe lay order, played start to finish with the equipment on the site">&#9654; Play job sequence</button>
+        <button type="button" id="seq3d" class="primary" title="Opens the Presentation view: a haul plan from the best starting point and the pipe lay order, played start to finish with the equipment on the site">&#9654; Play job sequence</button>
         <label>Surface <select id="s3d"><option value="fg">Finish grade</option><option value="sg">Subgrade</option><option value="strip">Stripped existing</option><option value="eg">Existing ground</option></select></label>
         <label>Also show <select id="g3d"><option value="">nothing</option><option value="eg">existing ground</option><option value="strip">stripped existing</option><option value="sg">subgrade</option><option value="fg">finish grade</option></select></label>
         <label>Drape <select id="t3d"><option value="map">the map layer above</option><option value="blend">aerial under the map layer</option><option value="grading">plan overlay over the map layer</option><option value="both">plan overlay over the aerial</option><option value="aerialonly">aerial only</option><option value="flat">shaded only</option></select></label>
@@ -422,7 +427,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
         <table id="clashtable"><thead><tr><th>#</th><th>Status</th><th>Where</th><th>Pipes</th><th>Clear ft</th><th>Upper pipe cover ft</th><th>E / N</th><th>Note</th></tr></thead><tbody></tbody></table>
         <p class="hint" id="clashnote" style="margin:8px 10px"></p></div>
       <div class="tablebox seqbox" id="seqbox" hidden>
-        <div class="seqctl"><b>Job sequence</b><label>Haul trucks <input type="number" id="seqtrucks" value="4" min="1" max="16" step="1" style="width:56px"></label><label>Pipe crews <select id="seqcrews"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Equipment size <select id="seqscale"><option value="1">true size</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label><label class="chk"><input type="checkbox" id="seqcine" checked>Cinematic camera</label><label class="chk"><input type="checkbox" id="seqroutes">All haul routes</label><button type="button" id="seqpick">Pick site entrance</button><button type="button" id="seqcsv">Download haul plan CSV</button><button type="button" id="seqexit">Exit</button></div>
+        <div class="seqctl"><b>Job sequence</b><label>Haul trucks <input type="number" id="seqtrucks" value="4" min="1" max="16" step="1" style="width:56px"></label><label>Pipe crews <select id="seqcrews"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Equipment size <select id="seqscale"><option value="1">true size</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label><label class="chk"><input type="checkbox" id="seqcine" checked>Cinematic camera</label><label class="chk"><input type="checkbox" id="seqroutes">All haul routes</label><button type="button" id="seqpick">Pick site entrance</button><button type="button" id="seqcsv">Download haul plan CSV</button><label>Video <select id="seqres"><option value="720">1280 x 720</option><option value="1080" selected>1920 x 1080</option></select></label><button type="button" id="seqvideo" title="Plays the job from the start with the cinematic camera and saves it as a video file (keep this tab in front while it records)">Export video</button><button type="button" id="seqexit">Back to 3D</button></div>
         <div class="seqsum" id="seqsum"></div>
         <table id="seqtable"><thead><tr><th>Phase</th><th>Work</th><th>Days</th><th>Day</th><th>Equipment</th></tr></thead><tbody></tbody></table>
         <details style="margin:8px 10px"><summary id="seqmovesn">Haul moves</summary><table id="seqmoves"><thead><tr><th>#</th><th>Cut from</th><th>Fill to</th><th>BCY</th><th>Haul ft</th><th>Start day</th></tr></thead><tbody></tbody></table></details>
@@ -2466,7 +2471,7 @@ ${text}`;
     if (tool.trace.length) { ctx.strokeStyle = cssVar("--accent"); ctx.lineWidth = 2; ctx.beginPath(); tool.trace.forEach(([c, r], i) => { const X = (c + .5) * DS, Y = (ny - 1 - r + .5) * DS; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); tool.trace.forEach(([c, r]) => { ctx.fillStyle = cssVar("--accent"); ctx.fillRect((c + .5) * DS - 2, (ny - 1 - r + .5) * DS - 2, 4, 4); }); }
     const lg = $("legend");
     if (layer === "grading") lg.innerHTML = J.grading ? `<span>${J.gradingNote || "Overall grading plan (1\" = 60') registered to the job by the building outlines"}; linework only, drawn over the map.</span>` : `<span class="${J.gradingErr ? "err" : ""}">${J.gradingErr || "Loading grading plan\u2026"}</span>`;
-    else if (layer === "aerial") lg.innerHTML = J.aerial ? `<span>${AERIAL_CREDIT}. ${J.crsName || (isStationFrame() ? "draped on the road straightened along its centreline" : "custom projection")}, ${J.aerialInfo}; areas tinted, grey = outside limits.</span>` : `<span class="${J.aerialErr ? "err" : ""}">${J.aerialErr || "Loading imagery\u2026"}</span>`;
+    else if (layer === "aerial") lg.innerHTML = J.aerial ? `<span>${/^loaded from/.test(J.aerialInfo || "") ? "Aerial image from a file" : AERIAL_CREDIT}. ${J.crsName || (isStationFrame() ? "draped on the road straightened along its centreline" : "custom projection")}, ${J.aerialInfo}; areas tinted, grey = outside limits.</span>` + (/^zoom/.test(J.aerialInfo || "") ? `<button type="button" class="aerialbtn" id="aerialsave" title="Saves this imagery as a PNG fitted to the job grid, to load on the shared page">Save aerial PNG</button>` : "") : `<span class="${J.aerialErr ? "err" : ""}">${J.aerialErr || "Loading imagery\u2026"}</span>` + (J.aerialErr ? `<label class="aerialbtn" title="A PNG saved with Save aerial PNG from the hosted or GitHub Pages copy of this job (any other image is stretched over the grid extent)">Load aerial PNG<input type="file" id="aerialload" accept="image/png,image/jpeg,image/webp" hidden></label>` : "");
     else if (layer === "plan") lg.innerHTML = `<span>Reference sheet with areas tinted; grey = outside limits. Tools: fill clicks an enclosed region, trace clicks corners then Finish, limits trims to a filled or traced shape.</span>`;
     else if (layer === "egd" && J.egAll) lg.innerHTML = `<span>${J.egNames[1]} below</span><span class="ramp"></span><span>above ${J.egNames[0]}, 1 ft full colour</span>`;
     else if (layer === "cf") lg.innerHTML = `<span>cut ${span} ft</span><span class="ramp"></span><span>fill ${span} ft</span><span style="margin-left:12px">finish grade ${state.dz ? (state.dz > 0 ? "+" : "") + fmt(state.dz, 2) + " ft" : "as drawn"}, strip ${state.strip} in</span>`;
@@ -2504,7 +2509,7 @@ ${text}`;
       let failed = 0;
       await Promise.all(Array.from({ length: cols * rows }, (_, i) => new Promise(done => { const x = tx0 + i % cols, y = ty0 + Math.floor(i / cols); const im = new Image(); im.crossOrigin = "anonymous";
         im.onload = () => { mc.drawImage(im, (x - tx0) * 256, (y - ty0) * 256); done(); }; im.onerror = () => { failed++; done(); }; im.src = AERIAL_URL(z, x, y); })));
-      if (failed === cols * rows) throw new Error(/claudeusercontent|claude\.ai/.test(location.host) ? "this shared page cannot fetch outside imagery (sandbox); the built-in jobs carry theirs, and uploaded jobs get imagery in the local or GitHub Pages copy" : "no imagery tiles could be fetched (offline, or the tile server refused)");
+      if (failed === cols * rows) throw new Error(/claudeusercontent|claude\.ai/.test(location.host) ? "this shared page is sandboxed and cannot reach the imagery server. Open the job in the hosted or GitHub Pages copy, use Save aerial PNG there, then load that file here" : "no imagery tiles could be fetched (offline, or the tile server refused)");
       const md = mc.getImageData(0, 0, mosaic.width, mosaic.height).data;
       const out = document.createElement("canvas"); out.width = nx; out.height = ny; const oc = out.getContext("2d"); const od = oc.createImageData(nx, ny); const d = od.data;
       const n = 256 * Math.pow(2, z), ox = tx0 * 256, oy = ty0 * 256;
@@ -2520,6 +2525,17 @@ ${text}`;
     job.aerialBusy = false;
   }
   function wantGrading() { if (!J.gradingUrl || J.grading || J.gradingBusy || J.gradingErr) return; J.gradingBusy = true; const im = new Image(); im.onload = () => { J.grading = im; J.gradingBusy = false; log("Grading plan overlay loaded."); if (res) drawMap(); }; im.onerror = () => { J.gradingBusy = false; J.gradingErr = "the grading plan overlay did not load"; if (res) drawMap(); }; im.src = J.gradingUrl; }
+  function aerialFile() { return `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_aerial_${J.nx}x${J.ny}.png`; }
+  $("legend").addEventListener("click", async (e) => { if (!e.target.closest("#aerialsave") || !J || !J.aerial) return;
+    const cv = document.createElement("canvas"); cv.width = J.nx; cv.height = J.ny; cv.getContext("2d").drawImage(J.aerial, 0, 0, J.nx, J.ny);
+    const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return; const filename = aerialFile();
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch (er) { /* the viewer declined */ } return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); });
+  $("legend").addEventListener("change", (e) => { const inp = e.target.closest("#aerialload"); if (!inp || !inp.files[0] || !J) return; const f = inp.files[0], job = J, url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const fit = im.naturalWidth === job.nx && im.naturalHeight === job.ny; job.aerial = im; job.aerialErr = null; job.aerialInfo = fit ? `loaded from ${f.name}` : `loaded from ${f.name} (${im.naturalWidth} x ${im.naturalHeight}, stretched over the ${job.nx} x ${job.ny} grid, so check the fit)`;
+      log(`Aerial imagery for "${job.name}" ${job.aerialInfo}.`, !fit); if (J === job && res) drawMap(); if (G3.on) update3D(); };
+    im.onerror = () => { URL.revokeObjectURL(url); log(`${f.name} is not an image this browser can read.`, true); }; im.src = url; });
   function wantAerial() { if (J.aerial || J.aerialErr || J.aerialBusy) return; loadAerial(J).then(() => { if (res) drawMap(); }); }
   // ================================================================ 3D viewer: the surface as a solid block of earth (sides down to a base) under a soft sun with shadows,
   // contour lines at true elevations, eased orbit / pan / zoom, camera presets, a slider along long jobs, grades under the cursor; the map layer
@@ -2650,8 +2666,9 @@ ${text}`;
   }
   function draw3D() {
     if (!G3.renderer || !G3.on || !J || !G3.job) return;
-    const c = $("gl"), w = Math.max(300, $("stage3d").clientWidth), h = Math.round(Math.min(window.innerHeight * 0.72, Math.max(360, w * 0.56))), pr = G3.renderer.getPixelRatio();
-    if (c.width !== Math.round(w * pr) || c.height !== Math.round(h * pr)) { G3.renderer.setSize(w, h, false); c.style.height = h + "px"; G3.cam.aspect = w / h; }
+    const c = $("gl"), pr = G3.renderer.getPixelRatio(), R = SQ.rec; let w = Math.max(300, $("stage3d").clientWidth), h = Math.round(Math.min(window.innerHeight * 0.72, Math.max(360, w * 0.56)));
+    if (R) { const sw = w; w = R.W / pr; h = R.H / pr; if (c.width !== R.W || c.height !== R.H) { G3.renderer.setSize(w, h, false); c.style.height = Math.round(sw * R.H / R.W) + "px"; G3.cam.aspect = w / h; } }
+    else if (c.width !== Math.round(w * pr) || c.height !== Math.round(h * pr)) { G3.renderer.setSize(w, h, false); c.style.height = h + "px"; G3.cam.aspect = w / h; }
     const s = G3.sph, t = G3.tgt, cp = Math.cos(s.ph);
     G3.cam.position.set(t[0] + s.r * cp * Math.sin(s.th), t[1] + s.r * Math.sin(s.ph), t[2] + s.r * cp * Math.cos(s.th)); G3.cam.lookAt(t[0], t[1], t[2]);
     G3.cam.near = Math.max(0.3, s.r / 300); G3.cam.far = s.r * 20 + G3.ext * 3; G3.cam.updateProjectionMatrix();
@@ -3421,12 +3438,12 @@ ${text}`;
     if (id === "fine") return `${fmt(pl.SY)} SY trimmed to subgrade and proof rolled`;
     if (id === "util") return `${fmt(U.lf)} LF of pipe, ${U.sysOrder.map(s => (SQSYS[s] || s).toLowerCase()).join(", then ")}, each laid from the downstream end` + (U.crews > 1 ? `, ${U.crews} crews at once` : "");
     return J.regions.some(r => r.type === "building_pad") ? "Topsoil respread, paving by others, building pads ready" : pl.earth ? "Topsoil respread and the site dressed to finish grade" : "Trenches backfilled and the ground restored"; }
-  function seqCard(h, s) { const c = $("seqcard"); $("seqcardh").textContent = h; $("seqcards").textContent = s; c.hidden = false; c.classList.remove("show"); void c.offsetWidth; c.classList.add("show"); }
+  function seqCard(h, s) { SQ.cardAt = performance.now(); SQ.cardH = h; SQ.cardS = s; const c = $("seqcard"); $("seqcardh").textContent = h; $("seqcards").textContent = s; c.hidden = false; c.classList.remove("show"); void c.offsetWidth; c.classList.add("show"); }
   function seqCamera(dt) { if (!SQ.cine || !SQ.focus) return; const f = SQ.focus, k = 1 - Math.exp(-dt * 1.3), tg = [f.p[0] * J.cell - G3.cx, f.y, -(f.p[1] * J.cell - G3.cy)];
     for (let i = 0; i < 3; i++) G3.tgt[i] += (tg[i] - G3.tgt[i]) * k; G3.sph.r = Math.exp(Math.log(G3.sph.r) + (Math.log(f.r) - Math.log(G3.sph.r)) * k * 0.8); G3.sph.ph += (f.ph - G3.sph.ph) * k; G3.sph.th += dt * (f.spin || 0.035); G3.goal = null; }
   function seqLoop(now) { SQ.raf = 0; if (!SQ.on || !G3.on || !SQ.plan) return; const dt = Math.min(0.1, Math.max(0, (now - (SQ.last || now)) / 1000)); SQ.last = now;
     if (SQ.play) { SQ.t += dt * SQ.speed; if (SQ.t >= SQ.plan.T) { SQ.t = SQ.plan.T; SQ.play = false; seqPlayBtn(); } }
-    seqApply(SQ.t, dt * SQ.speed); seqCamera(dt); draw3D(); if (SQ.play) SQ.raf = requestAnimationFrame(seqLoop); }
+    seqApply(SQ.t, dt * SQ.speed); seqCamera(dt); draw3D(); if (SQ.rec) seqVideoFrame(now); if (SQ.play || SQ.rec) SQ.raf = requestAnimationFrame(seqLoop); }
   function seqKick() { SQ.last = 0; if (!SQ.raf) SQ.raf = requestAnimationFrame(seqLoop); }
   function seqPlayBtn() { $("seqplay").textContent = SQ.play ? "\u275a\u275a Pause" : SQ.t >= (SQ.plan ? SQ.plan.T : 0) - 0.05 ? "\u21bb Replay" : "\u25b6 Play"; }
   function seqTimeline() { const pl = SQ.plan; $("seqsegs").innerHTML = pl.phases.map(p => `<div style="flex:${p.sec} 1 0;background:${SQPH[p.id][1]}" title="${SQPH[p.id][0]}: about ${fmt(p.days, 1)} working days"><span>${SQPH[p.id][0]}</span></div>`).join(""); }
@@ -3451,17 +3468,71 @@ ${text}`;
     const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
     if (dl) { try { await dl.save({ filename, data: text }); } catch (e) { /* the viewer declined */ } return; }
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+  // ---- video export: the WebGL frame drawn onto a 16:9 canvas with the titles, cards and timeline, recorded with MediaRecorder
+  function seqVideoMime() { if (typeof MediaRecorder === "undefined") return null;
+    for (const [m, ext] of [["video/mp4;codecs=avc1.640028", "mp4"], ["video/mp4;codecs=avc1", "mp4"], ["video/mp4", "mp4"], ["video/webm;codecs=vp9", "webm"], ["video/webm;codecs=vp8", "webm"], ["video/webm", "webm"]]) if (MediaRecorder.isTypeSupported(m)) return { m, ext };
+    return null; }
+  function seqVideo() {
+    if (SQ.rec) { seqVideoStop(false); return; }
+    if (!SQ.on || !SQ.plan) return; const mt = seqVideoMime(), cv0 = document.createElement("canvas");
+    if (!mt || !cv0.captureStream) { log("Video export needs a browser that can record a canvas (Chrome, Edge or Firefox).", true); return; }
+    const W = +$("seqres").value === 720 ? 1280 : 1920, H = W * 9 / 16; cv0.width = W; cv0.height = H;
+    const stream = cv0.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mt.m, videoBitsPerSecond: W > 1500 ? 10e6 : 6e6 }), chunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    SQ.rec = { W, H, cv: cv0, ctx: cv0.getContext("2d"), rec, chunks, mt, end: 0, cine: SQ.cine, track: stream.getVideoTracks()[0] };
+    SQ.t = 0; SQ.card = -1; SQ.play = true; SQ.cine = true; seqPlayBtn();
+    $("seqvideo").textContent = "Stop recording"; $("seqvideo").classList.add("seqrec"); ["seqtrucks", "seqcrews", "seqscale", "seqpick", "seqres", "seqplay", "seqspeed"].forEach(id => { $(id).disabled = true; });
+    rec.start(1000); seqKick(); }
+  function seqVideoFrame(now) { const R = SQ.rec, x = R.ctx, W = R.W, H = R.H, k = W / 1280, pl = SQ.plan;
+    // the page's sky is CSS behind a see-through canvas: paint it first, or the clear parts keep old frames
+    if (!R.sky) { R.sky = x.createLinearGradient(0, 0, 0, H); [[0, "#9fc0e3"], [0.45, "#c9dcef"], [0.8, "#e9eef2"], [1, "#f1efe9"]].forEach(([o, c]) => R.sky.addColorStop(o, c)); }
+    x.fillStyle = R.sky; x.fillRect(0, 0, W, H); x.drawImage($("gl"), 0, 0, W, H);
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+    const wrap = (t, mw) => { const out = []; let line = ""; t.split(" ").forEach(wd => { const tt = line ? line + " " + wd : wd; if (x.measureText(tt).width > mw && line) { out.push(line); line = wd; } else line = tt; }); if (line) out.push(line); return out; };
+    // job name and phase, top left
+    x.textBaseline = "top"; const name = $("hud3dname").textContent, sub = $("hud3dsub").textContent;
+    x.font = `600 ${15 * k}px system-ui, sans-serif`; const jl = wrap(J.name || "", 520 * k).slice(0, 2); x.font = `700 ${26 * k}px system-ui, sans-serif`; const nw = x.measureText(name).width;
+    x.font = `${14 * k}px system-ui, sans-serif`; const sl = wrap(sub, 520 * k).slice(0, 4), bw = Math.max(nw, 300 * k, ...sl.map(l => x.measureText(l).width), ...(x.font = `600 ${15 * k}px system-ui, sans-serif`, jl.map(l => x.measureText(l).width))) + 32 * k, bh = (24 + jl.length * 19 + 34 + sl.length * 19) * k;
+    x.fillStyle = "rgba(255,255,255,.88)"; rr(18 * k, 18 * k, bw, bh, 12 * k); x.fill();
+    let y = 30 * k; x.fillStyle = "#5b6574"; x.font = `600 ${15 * k}px system-ui, sans-serif`; jl.forEach(l => { x.fillText(l, 34 * k, y); y += 19 * k; });
+    y += 4 * k; x.fillStyle = "#1b2330"; x.font = `700 ${26 * k}px system-ui, sans-serif`; x.fillText(name, 34 * k, y); y += 34 * k;
+    x.fillStyle = "#3d4757"; x.font = `${14 * k}px system-ui, sans-serif`; sl.forEach(l => { x.fillText(l, 34 * k, y); y += 19 * k; });
+    // phase card, centred, fading like the page
+    const ca = SQ.cardAt ? (now - SQ.cardAt) / 1000 : 99, al = ca < 0.6 ? ca / 0.6 : ca < 4.2 ? 1 : ca < 5.4 ? (5.4 - ca) / 1.2 : 0;
+    if (al > 0 && SQ.cardH) { x.save(); x.globalAlpha = al; x.textAlign = "center"; x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 18 * k; x.fillStyle = "#fff";
+      x.font = `700 ${46 * k}px system-ui, sans-serif`; x.fillText(SQ.cardH, W / 2, H * 0.15); x.font = `${20 * k}px system-ui, sans-serif`; wrap(SQ.cardS || "", 900 * k).slice(0, 3).forEach((l, i) => x.fillText(l, W / 2, H * 0.15 + (60 + i * 27) * k)); x.restore(); }
+    // timeline along the bottom
+    const bx = 24 * k, by = H - 58 * k, bwid = W - 48 * k, bht = 36 * k; x.fillStyle = "rgba(27,35,48,.84)"; rr(bx, by, bwid, bht, 10 * k); x.fill();
+    const tx = bx + 14 * k, tw = bwid - 170 * k, ty = by + 9 * k, th = 18 * k, tot = pl.phases.reduce((a, p) => a + p.sec, 0); let px = tx;
+    x.font = `600 ${11.5 * k}px system-ui, sans-serif`; x.textBaseline = "middle";
+    pl.phases.forEach(p => { const w2 = tw * p.sec / tot; x.fillStyle = SQPH[p.id][1]; x.fillRect(px, ty, Math.max(0, w2 - 2 * k), th); x.fillStyle = "#fff"; x.save(); x.beginPath(); x.rect(px, ty, w2 - 2 * k, th); x.clip(); x.fillText(SQPH[p.id][0], px + 6 * k, ty + th / 2); x.restore(); px += w2; });
+    const hx = tx + tw * cl01(SQ.t / pl.T); x.fillStyle = "#fff"; x.fillRect(hx - 1.5 * k, ty - 4 * k, 3 * k, th + 8 * k);
+    x.font = `600 ${15 * k}px ui-monospace, monospace`; x.textAlign = "right"; x.fillText($("seqday").textContent, bx + bwid - 14 * k, ty + th / 2); x.textAlign = "left"; x.textBaseline = "top";
+    if (R.track && R.track.requestFrame) R.track.requestFrame();
+    $("seqvideo").textContent = `Stop recording (${Math.round(100 * SQ.t / pl.T)}%)`;
+    if (SQ.t >= pl.T - 1e-6) { if (!R.end) R.end = now; else if (now - R.end > 3500) seqVideoStop(true); } }
+  function seqVideoStop(save) { const R = SQ.rec; if (!R) return; SQ.rec = null; SQ.cine = R.cine; $("seqcine").checked = R.cine;
+    $("seqvideo").textContent = "Export video"; $("seqvideo").classList.remove("seqrec"); ["seqtrucks", "seqcrews", "seqscale", "seqpick", "seqres", "seqplay", "seqspeed"].forEach(id => { $(id).disabled = false; });
+    R.rec.onstop = async () => { R.track && R.track.stop(); if (!save) { log("Video recording stopped; nothing saved."); return; }
+      const blob = new Blob(R.chunks, { type: R.mt.m.split(";")[0] }), filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_job_sequence.${R.mt.ext}`;
+      log(`Video ready: ${fmt(blob.size / 1048576, 1)} MB ${R.mt.ext.toUpperCase()}, ${R.W} x ${R.H}.`);
+      const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+      if (dl) { try { await dl.save({ filename, data: blob }); } catch (e) { if (e && e.code !== "declined") log(`The video could not be saved here (${e.code || e.message}).`, true); } return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+    R.rec.stop(); draw3D(); seqPlayBtn(); }
   function seqEnter() {
     if (!J || !res || !G3.on || !init3D()) return; if (G3.job !== J) update3D(); if (!G3.job) return;
+    if (!SQ.on) SQ.cam0 = { sph: { ...G3.sph }, tgt: G3.tgt.slice() };   // the 3D camera to come back to
     SQ.plan = seqPlan(); SQ.job = J; SQ.on = true; SQ.t = 0; SQ.card = -1; SQ.play = true; SQ.cine = $("seqcine").checked; SQ.speed = +$("seqspeed").value || 1; SQ.pipeNow = null; SQ.lastExc = null;
     seqBuild(); seqTimeline(); seqReport();
-    $("seqbox").hidden = false; $("seqbar").hidden = false; $("stage3d").classList.add("seq"); $("seq3d").textContent = "Rebuild job sequence"; $("clashbox").hidden = true;
+    $("seqbox").hidden = false; $("seqbar").hidden = false; $("stage3d").classList.add("seq"); $("clashbox").hidden = true;
     seqPlayBtn(); seqKick();
   }
-  function seqExit() { SQ.on = false; SQ.play = false; if (SQ.raf) cancelAnimationFrame(SQ.raf); SQ.raf = 0; seqClear(); SQ.picking = false;
-    $("seqbox").hidden = true; $("seqbar").hidden = true; $("seqcard").hidden = true; $("stage3d").classList.remove("seq", "picking"); $("seq3d").textContent = "\u25b6 Play job sequence";
+  function seqExit() { if (SQ.rec) seqVideoStop(false); SQ.on = false; SQ.play = false; if (SQ.raf) cancelAnimationFrame(SQ.raf); SQ.raf = 0; seqClear(); SQ.picking = false;
+    $("seqbox").hidden = true; $("seqbar").hidden = true; $("seqcard").hidden = true; $("stage3d").classList.remove("seq", "picking");
+    if (SQ.cam0) { Object.assign(G3.sph, SQ.cam0.sph); for (let i = 0; i < 3; i++) G3.tgt[i] = SQ.cam0.tgt[i]; G3.goal = null; SQ.cam0 = null; }
     if (G3.mesh) { G3.mesh.visible = G3.skirt.visible = true; } if (G3.on && J && res) update3D(); }
-  $("seq3d").addEventListener("click", seqEnter); $("seqexit").addEventListener("click", seqExit); $("seqcsv").addEventListener("click", seqCSV);
+  $("seq3d").addEventListener("click", () => setView("seq")); $("seqexit").addEventListener("click", () => setView("3d")); $("seqvideo").addEventListener("click", seqVideo); $("seqcsv").addEventListener("click", seqCSV);
   $("seqplay").addEventListener("click", () => { if (!SQ.on) return; if (!SQ.play && SQ.t >= SQ.plan.T - 0.05) { SQ.t = 0; SQ.card = -1; } SQ.play = !SQ.play; seqPlayBtn(); seqKick(); });
   $("seqspeed").addEventListener("change", () => { SQ.speed = +$("seqspeed").value || 1; });
   $("seqcine").addEventListener("change", () => { SQ.cine = $("seqcine").checked; seqKick(); });
@@ -3469,17 +3540,21 @@ ${text}`;
   ["seqtrucks", "seqscale", "seqcrews"].forEach(id => $(id).addEventListener("change", () => { if (SQ.on) { const t = SQ.t; seqEnter(); SQ.t = Math.min(t, SQ.plan.T); SQ.card = -1; } }));
   $("seqpick").addEventListener("click", () => { if (!SQ.on) return; SQ.picking = !SQ.picking; $("stage3d").classList.toggle("picking", SQ.picking); $("seqpick").textContent = SQ.picking ? "Click the model at the entrance" : "Pick site entrance"; });
   { let down = null; const gl = $("gl");
-    gl.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; if (SQ.on && SQ.cine && !SQ.picking) { SQ.cine = false; $("seqcine").checked = false; } }, true);
-    gl.addEventListener("wheel", () => { if (SQ.on && SQ.cine) { SQ.cine = false; $("seqcine").checked = false; } }, true);
+    gl.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; if (SQ.on && SQ.cine && !SQ.picking && !SQ.rec) { SQ.cine = false; $("seqcine").checked = false; } }, true);
+    gl.addEventListener("wheel", () => { if (SQ.on && SQ.cine && !SQ.rec) { SQ.cine = false; $("seqcine").checked = false; } }, true);
     gl.addEventListener("pointerup", (e) => { if (!SQ.on || !SQ.picking || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const h = pick3D(e); if (!h) return;
       let bd = Infinity, best = null; (SQ.plan.per || []).forEach(p => { const d = Math.hypot(p[0] - h.col, p[1] - h.row); if (d < bd) { bd = d; best = p; } }); if (!best) return;
       SQ.entrance = { col: best[0], row: best[1] }; SQ.picking = false; $("stage3d").classList.remove("picking"); $("seqpick").textContent = "Pick site entrance"; seqEnter(); }); }
-  { const tr = $("seqtrack"); let drag = false; const go = (e) => { if (!SQ.on) return; const r = tr.getBoundingClientRect(); SQ.t = cl01((e.clientX - r.left) / r.width) * SQ.plan.T; SQ.card = -1; seqPlayBtn(); seqKick(); };
+  { const tr = $("seqtrack"); let drag = false; const go = (e) => { if (!SQ.on || SQ.rec) return; const r = tr.getBoundingClientRect(); SQ.t = cl01((e.clientX - r.left) / r.width) * SQ.plan.T; SQ.card = -1; seqPlayBtn(); seqKick(); };
     tr.addEventListener("pointerdown", (e) => { drag = true; tr.setPointerCapture(e.pointerId); go(e); }); tr.addEventListener("pointermove", (e) => { if (drag) go(e); }); tr.addEventListener("pointerup", () => { drag = false; }); }
+  function setView(v) { const b = document.querySelector(`#viewseg button[data-view="${v}"]`); if (b) b.click(); }
   document.querySelectorAll("#viewseg button").forEach(b => b.addEventListener("click", () => {
-    document.querySelectorAll("#viewseg button").forEach(x => x.setAttribute("aria-pressed", x === b)); G3.on = b.dataset.view === "3d";
-    document.querySelector(".mapscroll").style.display = G3.on ? "none" : ""; $("legend").style.display = G3.on ? "none" : ""; $("view3d").hidden = !G3.on;
-    if (G3.on) { const ok = init3D(); $("gl3dmsg").hidden = ok; $("stage3d").hidden = !ok; if (!ok) { $("gl3dmsg").textContent = "The 3D view needs WebGL and the three.js library, which this browser could not load."; return; } if (res) drawMap(); else update3D(); }
+    const v = b.dataset.view; if (SQ.rec && v !== "seq") return;   // stay put while a video records
+    document.querySelectorAll("#viewseg button").forEach(x => x.setAttribute("aria-pressed", x === b)); G3.on = v === "3d" || v === "seq";
+    if (SQ.on && v !== "seq") seqExit();
+    document.querySelector(".mapscroll").style.display = G3.on ? "none" : ""; $("legend").style.display = G3.on ? "none" : ""; $("view3d").hidden = !G3.on; $("view3d").classList.toggle("present", v === "seq");
+    if (G3.on) { const ok = init3D(); $("gl3dmsg").hidden = ok; $("stage3d").hidden = !ok; if (!ok) { $("gl3dmsg").textContent = "The 3D view needs WebGL and the three.js library, which this browser could not load."; $("gl3dmsg").style.display = "block"; return; } if (res) drawMap(); else update3D();
+      if (v === "seq" && !SQ.on) seqEnter(); else if (v === "3d") draw3D(); }
   }));
   ["s3d", "g3d", "con3d", "sh3d", "bl3d", "q3d", "xr3d"].forEach(id => $(id).addEventListener("change", update3D));
   $("cl3d").addEventListener("change", update3D); $("clr3d").addEventListener("input", () => { G3.clashKey = null; update3D(); });
@@ -3535,7 +3610,7 @@ ${text}`;
 
   // ================================================================ open a job
   function openJob(job) {
-    if (SQ.on) seqExit(); SQ.entrance = null;
+    if (SQ.rec) seqVideoStop(false); if (SQ.on) setView("3d"); SQ.entrance = null;
     J = job; const { nx, ny, eg, fg, reg, zbase } = J;
     if (api.on) { JB = job.savedBid && job.savedBid.items ? job.savedBid : { items: {}, custom: [], trucks: job.savedBid ? job.savedBid.trucks : null }; JBname = job.name; }
     zmin = Infinity; zmax = -Infinity;
