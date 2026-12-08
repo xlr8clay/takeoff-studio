@@ -85,16 +85,16 @@ test('Thomas budget prices go in by exact bid key, per job, after the jobs exist
   const byVer = Object.fromEntries((await repo.listStudioJobs()).filter((j) => j.projectId === 'proj-thomas-westpointe').map((j) => [j.versionId, j]));
   const site = byVer['ew-thomas-site'].bid, sewer = byVer['ew-thomas-sewer'].bid;
   assert.equal(site.items['st:Storm 4x4 ft area inlet'].mat, 2900);
-  assert.equal(site.items['st:Wastewater cleanout'].mat, 411.32);
+  assert.equal(site.items['st:Wastewater cleanout'].mat, 368.84);
   assert.equal(site.items.uagg.mat, 18);
   assert.equal(sewer.items['st:Storm 4x4 ft area inlet'], undefined, 'site-only lines stay off the sewer job');
   const sel = site.custom.find((c) => /select fill/.test(c.desc));
   assert.equal(sel.qty, 16299);
   assert.equal(site.items[sel.key].mat, 27.5);
   // pipe by depth class: every class row of a size takes that size's price
-  assert.equal(site.items['pipe:Storm 24" HDPE, 10-12 ft deep'].mat, 20.93);
-  assert.equal(sewer.items['pipe:Wastewater 12" PVC SDR 26, 8-10 ft deep'].mat, 19.5);
-  assert.equal(sewer.items['pipe:Wastewater 12" PVC SDR 26, in bored casing'].mat, 19.5);
+  assert.equal(site.items['pipe:Storm 24" HDPE, 10-12 ft deep'].mat, 19.28, 'Core & Main 5283990 24 in N-12');
+  assert.equal(sewer.items['pipe:Wastewater 12" PVC SDR 26, 8-10 ft deep'].mat, 19.91);
+  assert.equal(sewer.items['pipe:Wastewater 12" PVC SDR 26, in bored casing'].mat, 19.91);
   // sales tax 8.25% on all four jobs
   for (const j of Object.values(byVer)) assert.equal(j.bid.items.__fees.taxPct, 8.25, j.versionId);
   const again = (await runWithContext({ request_id: 't' }, () => importQuotes(repo))).find((x) => x.quote === 'q-thomas-budget-2026-12');
@@ -112,6 +112,19 @@ test('Thomas budget prices go in by exact bid key, per job, after the jobs exist
   assert.equal(site2.items.__fees.taxPct, 8.25);
   assert.equal(site2.custom.filter((c) => /select fill/.test(c.desc)).length, 1, 'custom line updated, not added twice');
   assert.equal(site2.custom.find((c) => /select fill/.test(c.desc)).qty, 16299);
+
+  // a database at rev 2 gets the Core & Main 5283990 prices (rev 3): changed lines re-priced, the new lines added once,
+  // budget lines it did not change left as the user set them
+  await repo.setSetting('quote.applied.q-thomas-budget-2026-12', { rev: 2, at: 'earlier' });
+  await repo.applyBidPrices('ew-thomas-site', { 'pipe:Storm 24" HDPE, 10-12 ft deep': { mat: 20.93 } });
+  const r3 = (await runWithContext({ request_id: 't' }, () => importQuotes(repo))).find((x) => x.quote === 'q-thomas-budget-2026-12');
+  assert.match(r3.applied, /project-site: \d+ items/);
+  const site3 = (await repo.listStudioJobs()).find((j) => j.versionId === 'ew-thomas-site').bid;
+  assert.equal(site3.items['pipe:Storm 24" HDPE, 10-12 ft deep'].mat, 19.28);
+  assert.equal(site3.items['st:Storm 4x4 ft area inlet'].mat, 3100, 'unchanged budget line not put back');
+  const rpz = site3.custom.filter((c) => /RPZ/.test(c.desc));
+  assert.equal(rpz.length, 1);
+  assert.equal(site3.items[rpz[0].key].mat, 39625.13);
 });
 
 test('quotes.json (the copy for pages without a server) matches db/seed-data/quotes', () => {

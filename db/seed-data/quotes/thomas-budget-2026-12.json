@@ -2,13 +2,13 @@
  "projectId": "proj-thomas-westpointe",
  "quote": {
   "id": "q-thomas-budget-2026-12",
-  "vendor": "WPM estimator budget prices (not a vendor quote)",
+  "vendor": "Core & Main bid 5283990 + WPM estimator budget prices",
   "quoteNo": "THOMAS-BUDGET-2026-12",
   "date": "2026-12-08",
   "expires": "2027-01-08",
   "type": "material",
   "scope": "The Thomas at Westpointe: utility, erosion control, select fill and rock material budget prices",
-  "notes": "Budget unit prices for pricing the takeoff before supplier quotes arrive. Where Core & Main quote 5350952 (Nov 2026, Innovation Building #2) has the item its price is used; other sizes are scaled from it; the rest are estimator budget figures. Replace with supplier quotes (Core & Main, Ferguson, Rinker, Forterra, marl/flex pits) before the bid. Tax not included. Each line's basis says where its price comes from.",
+  "notes": "Rev 3 (2026-12-08): utility pipe, manholes, cleanouts, valves, hydrants, fittings, meter assembly, RPZ, risers and casing from Core & Main bid 5283990 (rev 12/2/26 per plans 10/23/26, SAWS spec, total $673,103.91, no tax). Assemblies are rolled into the takeoff's lines (restraints, boxes, risers per manhole). Storm structures, aggregate, select fill, riprap and erosion control are still estimator budget figures: replace with Rinker/Forterra and pit quotes. Tax not included. Each line's basis says where its price comes from.",
   "source": "projects/thomas_westpointe/export_app_data.py (PRICES)",
   "items": [
    {
@@ -16,81 +16,81 @@
     "description": "4 in PVC SDR 35 / perforated HDPE roof and area drain pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 2.0,
+    "unitPrice": 2.1,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 147 FT 4 in PVC SDR 26 at $2.72 and 114 FT 4 in N-12 at $1.30, weighted"
    },
    {
     "id": "st12",
     "description": "12 in ADS N-12 HDPE storm pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 7.5,
+    "unitPrice": 6.32,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952 (24 in N-12 at $20.93 with bends)"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12 in N-12"
    },
    {
     "id": "st18",
     "description": "18 in ADS N-12 HDPE storm pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 13.5,
+    "unitPrice": 11.88,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 18 in N-12"
    },
    {
     "id": "st24",
     "description": "24 in ADS N-12 HDPE storm pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 20.93,
+    "unitPrice": 19.28,
     "ext": null,
-    "basis": "Core & Main 5350952, 24 in N-12 with one 45 bend per 20 ft (Nov 2026)"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 24 in N-12"
    },
    {
     "id": "st30",
     "description": "30 in ADS N-12 HDPE storm pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 31.0,
+    "unitPrice": 27.22,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 30 in N-12"
    },
    {
     "id": "st36",
     "description": "36 in ADS N-12 HDPE storm pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 40.0,
+    "unitPrice": 35.79,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 36 in N-12"
    },
    {
     "id": "st42",
     "description": "42 in ADS N-12 HDPE storm pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 55.0,
+    "unitPrice": 47.16,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 42 in N-12"
    },
    {
     "id": "st48",
     "description": "48 in ADS N-12 HDPE storm pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 66.0,
+    "unitPrice": 58.43,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 48 in N-12"
    },
    {
     "id": "st54",
     "description": "54 in ADS N-12 HDPE storm pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 88.0,
+    "unitPrice": 83.65,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 60 in N-12 quoted in lieu of 54 in (54 in is not made)"
    },
    {
     "id": "st42rcp",
@@ -106,90 +106,153 @@
     "description": "6 in PVC SDR 26 sewer service pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 5.25,
+    "unitPrice": 5.67,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952 (8 in SDR 26 at $8.78)"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 1,736 FT 6 in SDR 26 at $4.93 + 180 FT 6 in PR160 at $5.56 + 18 adapters at $71.99, per LF"
    },
    {
     "id": "ss8",
     "description": "8 in PVC SDR 26 sewer pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 8.78,
+    "unitPrice": 10.22,
     "ext": null,
-    "basis": "Core & Main 5350952 (Nov 2026)"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 1,397 FT 8 in SDR 26 at $8.91 + 160 FT 8 in PR160 at $9.45 + 16 adapters at $122.23, per LF"
    },
    {
     "id": "ss12",
     "description": "12 in PVC SDR 26 sewer pipe (SAWS)",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 19.5,
+    "unitPrice": 19.91,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12 in SDR 26"
    },
    {
     "id": "ss15",
     "description": "15 in PVC SDR 26 sewer pipe (SAWS)",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 30.0,
+    "unitPrice": 31.66,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 15 in SDR 26"
    },
    {
     "id": "w2",
     "description": "2 in PVC Sch 40 / HDPE water service pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 2.25,
+    "unitPrice": 2.57,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 2 in PVC Sch 80"
    },
    {
     "id": "w6",
     "description": "6 in PVC C900 DR18 water pipe with restraints",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 9.75,
+    "unitPrice": 10.56,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952 (8 in C900 at $14.04 with restraints)"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 6 in C900 at $8.27 + bell restraints (27 at $79.02 per 933 FT)"
    },
    {
     "id": "w8",
     "description": "8 in PVC C900 DR18 water pipe with restraints",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 14.04,
+    "unitPrice": 16.05,
     "ext": null,
-    "basis": "Core & Main 5350952 (Nov 2026)"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 8 in C900 at $14.23 + bell restraints (36 at $122.50 per 2,417 FT)"
    },
    {
     "id": "w10",
     "description": "10 in PVC C900 DR18 water pipe with restraints",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 20.5,
+    "unitPrice": 26.42,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 10 in C900 at $21.34 + bell restraints (32 at $213.00 per 1,343 FT)"
    },
    {
     "id": "w12",
     "description": "12 in PVC C900 DR18 water main with restraints (SAWS)",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 27.5,
+    "unitPrice": 35.02,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26): public 12 in C900 DR18 at $29.77 + bell restraints (24 at $233.00 per 1,065 FT)"
    },
    {
     "id": "w12dip",
     "description": "12 in ductile iron water pipe",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 62.0,
+    "unitPrice": 69.41,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12 in DI"
+   },
+   {
+    "id": "tee_lp",
+    "description": "12 in MJ tee, public main (12x12)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 734.83,
+    "ext": null,
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12 in MJ tee (2 on the public main)"
+   },
+   {
+    "id": "rpz12",
+    "description": "12 in RPZ backflow assembly (public water, C8.11)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 39625.13,
+    "ext": null,
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12 in RPZ assembly"
+   },
+   {
+    "id": "riser6",
+    "description": "6 in stainless in-building fire riser with blind flange, bolts, gasket, ball valve",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 1519.64,
+    "ext": null,
+    "basis": "Core & Main 5283990 (rev 12/2/26): 17 risers $25,833.88"
+   },
+   {
+    "id": "wlot",
+    "description": "Water fitting restraints (EZ grip at fittings), 6 in caps, 8x6 cross, tracer wire, detection tape, polywrap",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 18527.14,
+    "ext": null,
+    "basis": "Core & Main 5283990 (rev 12/2/26): restraints private $12,968.50 + public $3,505.50, 17 caps $1,275, cross $372.71, tape/wire/wrap $405.43"
+   },
+   {
+    "id": "wpub",
+    "description": "Public water extras: chlorination point, 2 in irrigation service, pipe and double check",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 3847.93,
+    "ext": null,
+    "basis": "Core & Main 5283990 (rev 12/2/26): $1,124.28 + $1,318.58 + $213.78 + $1,191.29"
+   },
+   {
+    "id": "sfit",
+    "description": "Private sewer fittings and vertical stacks",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 4221.41,
+    "ext": null,
+    "basis": "Core & Main 5283990 (rev 12/2/26): fittings $3,412.65 + vertical stacks $808.76"
+   },
+   {
+    "id": "copub",
+    "description": "8x6 inline cleanout and 8 in cap at the A13 stub (public sewer)",
+    "unit": "EA",
+    "qty": null,
+    "unitPrice": 469.35,
+    "ext": null,
+    "basis": "Core & Main 5283990 (rev 12/2/26): $414.67 + $54.68"
    },
    {
     "id": "agg",
@@ -304,108 +367,108 @@
     "description": "48 in sanitary manhole to 10 ft, ring and cover, boots, wrap",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 2926.18,
+    "unitPrice": 3357.28,
     "ext": null,
-    "basis": "Core & Main 5350952, 48 in manhole (Nov 2026)"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 10 private manholes $23,890 + I&I barriers and wraps $4,178.80 + 43 extra-depth risers at $128, per manhole"
    },
    {
     "id": "mh48d",
     "description": "48 in sanitary manhole 10-17 ft (SAWS), extra risers, ring and cover",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 4200.0,
+    "unitPrice": 3493.01,
     "ext": null,
-    "basis": "scaled from Core & Main 5350952"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 11 standard SAWS manholes $26,678.09 + I&I barrier and wrap $417.88 + 1/13 of the 66 extra-depth risers at $128, per manhole"
    },
    {
     "id": "mhdrop",
     "description": "48 in sanitary manhole with external drop assembly (SAWS)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 6000.0,
+    "unitPrice": 5230.35,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 2 drop manholes with drop fittings $8,325.24 + I&I barrier and wrap $417.88 + 1/13 of the 66 extra-depth risers, per manhole"
    },
    {
     "id": "co",
     "description": "8 in / 6 in sewer cleanout complete",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 411.32,
+    "unitPrice": 368.84,
     "ext": null,
-    "basis": "Core & Main 5350952 (Nov 2026)"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 21 private cleanouts (8x6 and 6 in inline, 6 in end of line) $7,745.61, per cleanout"
    },
    {
     "id": "gv6",
     "description": "6 in MJ gate valve with box",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 1250.0,
+    "unitPrice": 1136.02,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 6 in gate valve $806.60, 2 EZ grip restraints, box, 1 ft DI"
    },
    {
     "id": "gv8",
     "description": "8 in MJ gate valve with box",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 1800.0,
+    "unitPrice": 1679.91,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 8 in gate valve $1,283.49, 2 restraints, box, 1 ft DI"
    },
    {
     "id": "gv10",
     "description": "10 in MJ gate valve with box",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 2850.0,
+    "unitPrice": 2547.3,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 10 in gate valve $2,000.88, 2 restraints, box, 1 ft DI"
    },
    {
     "id": "gv12",
     "description": "12 in MJ gate valve with box (SAWS)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 3600.0,
+    "unitPrice": 3075.42,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 6 public 12 in gate valves with restraints and boxes $18,452.50, per valve"
    },
    {
     "id": "gv2",
     "description": "2 in gate valve with box",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 180.0,
+    "unitPrice": 574.22,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 2 in gate valve assembly"
    },
    {
     "id": "tee_s",
     "description": "MJ anchor tee 6-8 in (8x6, 8 in)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 430.0,
+    "unitPrice": 386.83,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 8x6 MJ anchor tee $356.48 (10) and 8 in anchor tee $538.59 (2), weighted"
    },
    {
     "id": "tee_m",
     "description": "MJ anchor tee 10 in (10x6, 10x8, 10 in)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 570.0,
+    "unitPrice": 475.3,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 10x6 anchor tee $450.36 (7), 10x8 anchor tee $597.89, 10 in tee $527.30, weighted"
    },
    {
     "id": "tee_l",
     "description": "MJ tee 12 in (12x12, 12 in anchor)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 780.0,
+    "unitPrice": 734.83,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12 in MJ tee"
    },
    {
     "id": "bend2",
@@ -421,117 +484,117 @@
     "description": "6 in MJ bend with restraint",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 180.0,
+    "unitPrice": 147.14,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 6 in MJ 45 $139.77 (7) and 90 $172.95 (2), weighted"
    },
    {
     "id": "bend8",
     "description": "8 in MJ bend with restraint",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 240.0,
+    "unitPrice": 202.39,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 8 in MJ 45 $204.00 (5) and 22-1/2 $198.36 (2), weighted"
    },
    {
     "id": "bend10",
     "description": "10 in MJ bend with restraint",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 340.0,
+    "unitPrice": 292.95,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 10 in MJ 45"
    },
    {
     "id": "bend12",
     "description": "12 in MJ bend with restraint",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 420.0,
+    "unitPrice": 448.95,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 12 in MJ 45 $465.75 (4) and 11-1/4 $381.75 (1), weighted"
    },
    {
     "id": "red",
     "description": "MJ reducer (8x2, 10x8, 12x10)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 300.0,
+    "unitPrice": 217.56,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 8x6, 10x8, 12x10 (2) MJ reducers and 8x2 tapped plug, average"
    },
    {
     "id": "sleeve12",
     "description": "12 in MJ solid sleeve",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 380.0,
+    "unitPrice": 429.0,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12 in MJ sleeve"
    },
    {
     "id": "cap12",
     "description": "12 in MJ cap",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 250.0,
+    "unitPrice": 228.0,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12 in MJ cap"
    },
    {
     "id": "fh",
     "description": "Fire hydrant assembly with lead and valve",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 5500.0,
+    "unitPrice": 4105.34,
     "ext": null,
-    "basis": "Core & Main 5350952 line per Clay Deering (Nov 2026)"
+    "basis": "Core & Main 5283990 (rev 12/2/26): hydrant B84B $2,996.89 + 6 in gate valve, restraint, accessory set, box, 1 ft DI"
    },
    {
     "id": "bo2p",
     "description": "2 in permanent blowoff (SAWS)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 650.0,
+    "unitPrice": 1656.77,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 2 in permanent blowoff assembly"
    },
    {
     "id": "bo2t",
     "description": "2 in temporary blowoff",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 350.0,
+    "unitPrice": 759.26,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26), 12x2 temporary blowoff assembly"
    },
    {
     "id": "vault",
     "description": "4x8x4 ft precast meter vault with piping (12x10 turbine meter by SAWS)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 9500.0,
+    "unitPrice": 41038.4,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 12x10 meter assembly with 4x8x4 vault ($5,342.05); meter and strainer by SAWS"
    },
    {
     "id": "casing24",
     "description": "24 in x 0.375 in steel casing pipe with spacers and end seals",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 110.0,
+    "unitPrice": 130.51,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 24 in x 0.375 casing at $110.97 with spacers, end seals and bell restraints; sewer 173 FT and water 71 FT, weighted"
    },
    {
     "id": "c900_20",
     "description": "Pressure-rated PVC (160 psi) sewer pipe at the water crossing",
     "unit": "LF",
     "qty": null,
-    "unitPrice": 20.0,
+    "unitPrice": 56.77,
     "ext": null,
-    "basis": "budget"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 20 FT 12 in PR160 at $21.76 + 2 adapters at $350.12, per LF"
    },
    {
     "id": "mhconn",
@@ -669,7 +732,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "gi2",
@@ -741,7 +805,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "ss6",
@@ -754,7 +819,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "ss8",
@@ -768,7 +833,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st12",
@@ -780,7 +845,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st18",
@@ -793,7 +858,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st24",
@@ -809,7 +874,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st30",
@@ -822,7 +887,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st36",
@@ -834,7 +899,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st42",
@@ -844,7 +909,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st42rcp",
@@ -866,7 +931,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st4pvc",
@@ -877,7 +942,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "st54",
@@ -887,7 +952,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "vault",
@@ -896,7 +961,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "w10",
@@ -905,7 +971,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "w12",
@@ -914,7 +981,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "w12dip",
@@ -923,7 +991,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "w2",
@@ -933,7 +1002,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "w6",
@@ -942,7 +1012,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "w8",
@@ -951,7 +1022,8 @@
    ],
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "agg",
@@ -969,7 +1041,8 @@
    ],
    "versions": [
     "ew-thomas-sewer"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "mhdrop",
@@ -978,7 +1051,8 @@
    ],
    "versions": [
     "ew-thomas-sewer"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "ss12",
@@ -996,7 +1070,7 @@
    "versions": [
     "ew-thomas-sewer"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "ss15",
@@ -1007,7 +1081,7 @@
    "versions": [
     "ew-thomas-sewer"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "ss8",
@@ -1017,7 +1091,7 @@
    "versions": [
     "ew-thomas-sewer"
    ],
-   "rev": 2
+   "rev": 3
   },
   {
    "line": "agg",
@@ -1049,7 +1123,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "gv6",
@@ -1060,7 +1135,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "gv8",
@@ -1071,7 +1147,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "gv10",
@@ -1082,7 +1159,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "gv2",
@@ -1093,7 +1171,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "tee_s",
@@ -1104,7 +1183,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "tee_m",
@@ -1115,7 +1195,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "tee_l",
@@ -1126,7 +1207,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "bend6",
@@ -1137,7 +1219,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "bend8",
@@ -1148,7 +1231,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "bend10",
@@ -1159,7 +1243,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "bend2",
@@ -1181,7 +1266,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "rubble",
@@ -1237,10 +1323,11 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
-   "line": "tee_l",
+   "line": "tee_lp",
    "custom": {
     "desc": "Public water (C8.11): 12x12 MJ tee",
     "unit": "EA",
@@ -1248,7 +1335,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "bend12",
@@ -1259,7 +1347,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "sleeve12",
@@ -1270,7 +1359,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "cap12",
@@ -1281,7 +1371,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "bo2p",
@@ -1292,7 +1383,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "bo2t",
@@ -1303,7 +1395,68 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
+  },
+  {
+   "line": "rpz12",
+   "custom": {
+    "desc": "Public water (C8.11): 12 in RPZ backflow assembly (Core & Main 5283990)",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ],
+   "rev": 3
+  },
+  {
+   "line": "riser6",
+   "custom": {
+    "desc": "Onsite: 6 in stainless in-building fire risers (Core & Main 5283990, 17)",
+    "unit": "EA",
+    "qty": 17
+   },
+   "versions": [
+    "ew-thomas-site"
+   ],
+   "rev": 3
+  },
+  {
+   "line": "wlot",
+   "custom": {
+    "desc": "Water: fitting restraints, caps, cross, tracer wire, tape and polywrap (Core & Main 5283990 lot)",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ],
+   "rev": 3
+  },
+  {
+   "line": "wpub",
+   "custom": {
+    "desc": "Public water: chlorination point, 2 in irrigation service and double check (Core & Main 5283990 lot)",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ],
+   "rev": 3
+  },
+  {
+   "line": "sfit",
+   "custom": {
+    "desc": "Onsite sewer: fittings and vertical stacks (Core & Main 5283990 lot)",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-site"
+   ],
+   "rev": 3
   },
   {
    "line": "casing24",
@@ -1314,7 +1467,8 @@
    },
    "versions": [
     "ew-thomas-site"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "casing24",
@@ -1325,7 +1479,8 @@
    },
    "versions": [
     "ew-thomas-sewer"
-   ]
+   ],
+   "rev": 3
   },
   {
    "line": "c900_20",
@@ -1336,7 +1491,20 @@
    },
    "versions": [
     "ew-thomas-sewer"
-   ]
+   ],
+   "rev": 3
+  },
+  {
+   "line": "copub",
+   "custom": {
+    "desc": "8x6 inline cleanout and 8 in cap at the A13 stub (Core & Main 5283990)",
+    "unit": "EA",
+    "qty": 1
+   },
+   "versions": [
+    "ew-thomas-sewer"
+   ],
+   "rev": 3
   },
   {
    "line": "mhconn",
