@@ -169,6 +169,26 @@ canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; 
 .along3d input { flex: 1; accent-color: var(--accent) }
 .along3d span { font: 12px var(--mono); color: var(--fg); min-width: 96px; text-align: right }
 .ctl3d .chk { gap: 5px } .ctl3d input[type=range], .ctl3d input[type=checkbox] { accent-color: var(--accent) } .con3dv { font: 12px var(--mono); color: var(--muted) }
+.stage3d.seq { background: linear-gradient(180deg, #9fc0e3 0%, #c9dcef 45%, #e9eef2 80%, #f1efe9 100%) }
+.stage3d.picking canvas { cursor: crosshair !important }
+.seqcard { position: absolute; z-index: 2; left: 50%; top: 15%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; width: min(760px, 90%) }
+.seqcard.show { animation: seqcard 5.4s ease forwards }
+.seqcard b { display: block; font: 700 34px/1.1 var(--display); color: #fff; letter-spacing: .01em; text-shadow: 0 2px 18px rgba(0, 0, 0, .5) }
+.seqcard span { display: block; margin-top: 8px; font-size: 15px; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .6) }
+@keyframes seqcard { 0% { opacity: 0; transform: translate(-50%, 14px) } 12% { opacity: 1; transform: translate(-50%, 0) } 78% { opacity: 1 } 100% { opacity: 0 } }
+.seqbar { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: rgba(27, 35, 48, .84); border-radius: 10px; color: #f4f5f7; backdrop-filter: blur(6px) }
+.seqbar button { background: var(--accent); color: #fff; border: 0; font-weight: 600; min-width: 96px }
+.seqbar select { background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .25) }
+.seqtrack { position: relative; flex: 1; height: 28px; cursor: pointer; touch-action: none }
+.seqsegs { position: absolute; inset: 5px 0; display: flex; gap: 2px; border-radius: 6px; overflow: hidden }
+.seqsegs div { position: relative; overflow: hidden; opacity: .92 }
+.seqsegs span { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font-size: 10.5px; font-weight: 600; white-space: nowrap; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .45) }
+.seqhead { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; border-radius: 2px; box-shadow: 0 0 6px rgba(0, 0, 0, .55); pointer-events: none }
+#seqday { font: 12px var(--mono); min-width: 96px; text-align: right }
+.stage3d.seq .hud3d.bl, .stage3d.seq .hud3d.br { display: none }
+.seqbox { margin-top: 10px } .seqctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 10px; font-size: 12.5px } .seqctl label { display: inline-flex; gap: 6px; align-items: center }
+.seqsum { padding: 0 12px; font-size: 13px; line-height: 1.5 } .seqsum p { margin: 6px 0 }
+.seqbox .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle }
 .clashbox { margin-top: 10px; max-height: 340px; overflow: auto } .clashhead { display: flex; gap: 12px; align-items: center; padding: 8px 10px; font-size: 12.5px } .clashhead span { color: var(--muted); flex: 1 }
 #clashtable tbody tr { cursor: pointer } #clashtable tbody tr:hover { background: #f3f5f8 } .cl-clash { color: #b42318; font-weight: 600 } .cl-tight { color: #a15c07; font-weight: 600 } .cl-rule { color: #6941c6; font-weight: 600 }
 .ctl3d { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; font-size: 12px } .ctl3d label { display: inline-flex; align-items: center; gap: 6px }
@@ -375,6 +395,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
     <div class="mapscroll"><canvas id="map" width="10" height="10" aria-label="site map"></canvas></div>
     <div id="view3d" hidden>
       <div class="ctl3d">
+        <button type="button" id="seq3d" class="primary" title="A haul plan from the best starting point and the pipe lay order, played start to finish with the equipment on the site">&#9654; Play job sequence</button>
         <label>Surface <select id="s3d"><option value="fg">Finish grade</option><option value="sg">Subgrade</option><option value="strip">Stripped existing</option><option value="eg">Existing ground</option></select></label>
         <label>Also show <select id="g3d"><option value="">nothing</option><option value="eg">existing ground</option><option value="strip">stripped existing</option><option value="sg">subgrade</option><option value="fg">finish grade</option></select></label>
         <label>Drape <select id="t3d"><option value="map">the map layer above</option><option value="blend">aerial under the map layer</option><option value="grading">plan overlay over the map layer</option><option value="both">plan overlay over the aerial</option><option value="aerialonly">aerial only</option><option value="flat">shaded only</option></select></label>
@@ -393,11 +414,19 @@ td.num { font-family: var(--mono); font-size: 12.5px }
         <div class="hud3d tl"><b id="hud3dname">Finish grade</b><span id="hud3dsub"></span></div>
         <div class="hud3d tr"><div class="views3d" role="group" aria-label="camera"><button type="button" data-cam="iso" aria-pressed="true">Perspective</button><button type="button" data-cam="top" aria-pressed="false">Plan</button><button type="button" data-cam="side" aria-pressed="false">Side</button><button type="button" id="fit3d">Reset</button></div></div>
         <div class="hud3d bl" id="hud3dread">Hover the model for grades</div>
+        <div class="seqcard" id="seqcard" hidden><b id="seqcardh"></b><span id="seqcards"></span></div>
+        <div class="seqbar" id="seqbar" hidden><button type="button" id="seqplay">Play</button><div class="seqtrack" id="seqtrack"><div class="seqsegs" id="seqsegs"></div><div class="seqhead" id="seqhead"></div></div><select id="seqspeed" aria-label="playback speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select><span id="seqday"></span></div>
         <div class="hud3d br">Drag to orbit, right-drag or shift-drag to pan, wheel to zoom, double-click to fly in</div>
       </div>
       <div class="tablebox clashbox" id="clashbox" hidden><div class="clashhead"><b>Pipe clash check</b><span id="clashsum"></span><button type="button" class="btn" id="clashcsv">Download CSV</button></div>
         <table id="clashtable"><thead><tr><th>#</th><th>Status</th><th>Where</th><th>Pipes</th><th>Clear ft</th><th>Upper pipe cover ft</th><th>E / N</th><th>Note</th></tr></thead><tbody></tbody></table>
         <p class="hint" id="clashnote" style="margin:8px 10px"></p></div>
+      <div class="tablebox seqbox" id="seqbox" hidden>
+        <div class="seqctl"><b>Job sequence</b><label>Haul trucks <input type="number" id="seqtrucks" value="4" min="1" max="16" step="1" style="width:56px"></label><label>Equipment size <select id="seqscale"><option value="1">true size</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label><label class="chk"><input type="checkbox" id="seqcine" checked>Cinematic camera</label><label class="chk"><input type="checkbox" id="seqroutes">All haul routes</label><button type="button" id="seqpick">Pick site entrance</button><button type="button" id="seqcsv">Download haul plan CSV</button><button type="button" id="seqexit">Exit</button></div>
+        <div class="seqsum" id="seqsum"></div>
+        <table id="seqtable"><thead><tr><th>Phase</th><th>Work</th><th>Days</th><th>Day</th><th>Equipment</th></tr></thead><tbody></tbody></table>
+        <details style="margin:8px 10px"><summary id="seqmovesn">Haul moves</summary><table id="seqmoves"><thead><tr><th>#</th><th>Cut from</th><th>Fill to</th><th>BCY</th><th>Haul ft</th><th>Start day</th></tr></thead><tbody></tbody></table></details>
+      </div>
       <div class="along3d" id="along3drow" hidden><label for="along3d" id="along3dlab">Move along the road</label><input type="range" id="along3d" min="0" max="1000" value="120"><span id="along3dv"></span></div>
     </div>
     <div class="legend" id="legend"></div>
@@ -2632,6 +2661,7 @@ ${text}`;
     sc.left = -rs; sc.right = rs; sc.top = rs; sc.bottom = -rs; sc.near = 1; sc.far = rs * 4 + (G3.yhi - G3.base) * 2; sc.updateProjectionMatrix();
     sun.shadow.normalBias = 3 * rs / sun.shadow.mapSize.x;
     G3.marker.scale.setScalar(s.r * 0.005);
+    if (SQ.on) { [G3.mesh, G3.ghost, G3.skirt, G3.bld, G3.util, G3.clashG, G3.marker, G3.stake].forEach(o => { if (o) o.visible = false; }); $("clashbox").hidden = true; }
     G3.renderer.render(G3.scene, G3.cam);
   }
   function pick3D(ev) {   // march the cursor ray over the shown surface heights, then bisect to the crossing
@@ -2650,7 +2680,7 @@ ${text}`;
     return null;
   }
   function hover3D(e) {
-    if (!J || !res || !G3.job) return; const h = pick3D(e), out = $("hud3dread");
+    if (!J || !res || !G3.job || SQ.on) return; const h = pick3D(e), out = $("hud3dread");
     if (!h) { out.textContent = "Hover the model for grades"; if (G3.marker.visible) { G3.marker.visible = G3.stake.visible = false; draw3D(); } return; }
     out.textContent = cellText(h.col, h.row);
     const up = G3.sph.r * 0.035, sp = G3.stake.geometry.attributes.position; sp.setXYZ(0, h.p.x, h.p.y, h.p.z); sp.setXYZ(1, h.p.x, h.p.y + up, h.p.z); sp.needsUpdate = true; G3.stake.geometry.computeBoundingSphere();
@@ -2815,6 +2845,612 @@ ${text}`;
     $("hud3dsub").textContent = `${ex}x vertical` + (zg ? ` \u00b7 ghost: ${gsel === "egalt" ? egShort(1 - (J.egSel || 0)) : S3NAME[gsel].toLowerCase()}` : "") + (J.egAll ? ` \u00b7 existing ground in use: ${egShort(J.egSel || 0)}` : "") + (G3.uni.uOn.value ? ` \u00b7 contours ${iv} ft` : "") + (G3.util ? " \u00b7 pipes: storm violet, sewer green, water blue (pale = assumed depth)" : "");
     if (G3.fresh) { G3.fresh = false; view3D("iso", true); } else draw3D();
   }
+  // ================================================================ Job sequence: a haul plan from the best starting point, the pipe lay order, and a start-to-finish
+  // playback with the equipment working the site. Everything is worked out in the page from the grids and the pipes, so it works on any job.
+  const SQ = { on: false, job: null, plan: null, t: 0, play: false, last: 0, raf: 0, cine: true, root: null, terr: null, eq: null, picking: false, entrance: null, card: -1, focus: null, tkey: "", speed: 1, builtEx: 0 };
+  const SQPH = { mob: ["Mobilize", "#7b8794"], strip: ["Clear and strip", "#6f9a4c"], grade: ["Mass grading", "#d98a1f"], fine: ["Fine grade and proof roll", "#9a8466"], util: ["Underground utilities", "#3d7fc4"], finish: ["Finish out", "#2f8a5b"] };
+  const SQSYS = { storm: "Storm", sewer: "Sanitary sewer", water: "Water" };
+  const cl01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+  const smooth01 = (v) => { v = cl01(v); return v * v * (3 - 2 * v); };
+  function seqCompass(col, row) {   // where a point sits on the site, in words
+    const fx = col / J.nx - 0.5, fy = row / J.ny - 0.5, ns = fy > 0.17 ? "north" : fy < -0.17 ? "south" : "", ew = fx > 0.17 ? "east" : fx < -0.17 ? "west" : "";
+    return ns || ew ? `${ns}${ew} side` : "middle";
+  }
+  function seqRegName(r) { if (r === 254 || r == null || r < 0) return J.regions.length ? "open ground" : "site"; const n = J.regions[r].name; return n.split(/[:(,]/)[0].trim(); }
+  function seqPlan() {
+    const { nx, ny, cell, reg, regions } = J, n = nx * ny, A = cell * cell / 27, dep = res.depth, shrink = Math.min(0.5, Math.max(0, (state.shrink || 0) / 100)), stripFt = Math.max(0, state.strip || 0) / 12, nr = regions.length;
+    let inside = 0; for (let k = 0; k < n; k++) if (reg[k] !== 255) inside++;
+    const bs = Math.max(2, Math.round(50 / cell), Math.ceil(Math.sqrt(inside / 1100))), bx = Math.ceil(nx / bs), by = Math.ceil(ny / bs), nb = bx * by;
+    const cut = new Float64Array(nb), fil = new Float64Array(nb), pad = new Float64Array(nb), nc = new Float64Array(nb), ax = new Float64Array(nb), ay = new Float64Array(nb),
+      cw = new Float64Array(nb), cx = new Float64Array(nb), cyy = new Float64Array(nb), fw = new Float64Array(nb), fx = new Float64Array(nb), fy = new Float64Array(nb), rc = new Float32Array(nb * (nr + 1)), lsc = new Float64Array(nb);
+    const isPad = regions.map(r => r.type === "building_pad"), isLand = regions.map(r => r.type === "landscape");
+    for (let row = 0; row < ny; row++) for (let col = 0; col < nx; col++) { const k = row * nx + col, r = reg[k]; if (r === 255) continue;
+      const b = ((row / bs) | 0) * bx + ((col / bs) | 0), d = dep[k]; nc[b]++; ax[b] += col; ay[b] += row; rc[b * (nr + 1) + (r === 254 ? nr : r)]++; if (r !== 254 && isLand[r]) lsc[b]++;
+      if (d < 0) { cut[b] -= d * A; cw[b] -= d; cx[b] -= d * col; cyy[b] -= d * row; }
+      else if (d > 0) { const v = d * A / (1 - shrink); fil[b] += v; fw[b] += d; fx[b] += d * col; fy[b] += d * row; if (r !== 254 && isPad[r]) pad[b] += v; } }
+    const blk = new Array(nb).fill(null); let local = 0, onsiteCut = 0, onsiteFill = 0, cells = 0, landCells = 0;
+    for (let b = 0; b < nb; b++) { if (!nc[b]) continue; cells += nc[b]; landCells += lsc[b];
+      let best = -1, bc = -1; for (let i = 0; i <= nr; i++) if (rc[b * (nr + 1) + i] > bc) { bc = rc[b * (nr + 1) + i]; best = i; }
+      const cen = [ax[b] / nc[b], ay[b] / nc[b]], loc = Math.min(cut[b], fil[b]); local += loc; onsiteCut += cut[b]; onsiteFill += fil[b];
+      blk[b] = { b, cen, cp: cw[b] ? [cx[b] / cw[b], cyy[b] / cw[b]] : cen, fp: fw[b] ? [fx[b] / fw[b], fy[b] / fw[b]] : cen, cut: cut[b], fil: fil[b], pad: pad[b], loc, reg: best === nr ? 254 : best, nc: nc[b] }; }
+    const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * cell;
+    // ---- cut to fill: the shortest pairs first (a greedy transport solution, close to the least CY-ft)
+    const S = [], D = [];
+    blk.forEach(o => { if (!o) return; const s = o.cut - o.loc, d = o.fil - o.loc; if (s > 3) S.push({ o, left: s }); if (d > 3) D.push({ o, left: d }); });
+    const moves = [];
+    if (S.length && D.length) {
+      const nd = D.length, np = S.length * nd, dd = new Float32Array(np), ord = new Uint32Array(np);
+      for (let i = 0; i < S.length; i++) for (let j = 0; j < nd; j++) { const p = i * nd + j; dd[p] = dist(S[i].o.cp, D[j].o.fp); ord[p] = p; }
+      ord.sort((p, q) => dd[p] - dd[q]);
+      for (let z = 0; z < np; z++) { const p = ord[z], i = (p / nd) | 0, j = p - i * nd, q = Math.min(S[i].left, D[j].left); if (q < 0.5) continue;
+        S[i].left -= q; D[j].left -= q; moves.push({ kind: "site", s: S[i].o.b, d: D[j].o.b, cy: q, L: dd[p] }); }
+    }
+    let exp = 0, imp = 0; S.forEach(s => exp += Math.max(0, s.left)); D.forEach(d => imp += Math.max(0, d.left));
+    const onsiteMoved = moves.reduce((a, m) => a + m.cy, 0);
+    // ---- site entrance candidates: points on the limits line, thinned to about one per 60 ft
+    const per = [], seenP = new Set(), hs = Math.max(1, Math.round(60 / cell));
+    for (let row = 0; row < ny; row++) for (let col = 0; col < nx; col++) { const k = row * nx + col; if (reg[k] === 255) continue;
+      if (!(col === 0 || row === 0 || col === nx - 1 || row === ny - 1 || reg[k - 1] === 255 || reg[k + 1] === 255 || reg[k - nx] === 255 || reg[k + nx] === 255)) continue;
+      const h = ((row / hs) | 0) * 100003 + ((col / hs) | 0); if (seenP.has(h)) continue; seenP.add(h); per.push([col, row]); }
+    let ent = SQ.entrance ? [SQ.entrance.col, SQ.entrance.row] : null, entWhy = SQ.entrance ? "picked" : "";
+    if (!ent && exp + imp > Math.max(300, 0.05 * onsiteMoved) && per.length) {
+      let bd = Infinity; per.forEach(p => { let c = 0; S.forEach(s => { if (s.left > 0) c += s.left * dist(p, s.o.cp); }); D.forEach(d => { if (d.left > 0) c += d.left * dist(p, d.o.fp); }); if (c < bd) { bd = c; ent = p; } });
+      entWhy = exp > imp ? "export" : "import"; }
+    S.forEach(s => { if (s.left > 0.5) moves.push({ kind: "export", s: s.o.b, d: -1, cy: s.left, L: 0 }); });
+    D.forEach(d => { if (d.left > 0.5) moves.push({ kind: "import", s: -1, d: d.o.b, cy: d.left, L: 0 }); });
+    moves.forEach(m => { m.tier = m.d >= 0 && blk[m.d].pad > 0.3 * blk[m.d].fil ? 0 : 1; });
+    // ---- the best starting point: dig stops (one per cut block and tier), chained nearest-next; every start is tried and the least walking wins
+    const stops = [], sk = new Map();
+    moves.forEach((m, i) => { if (m.kind === "import") return; const key = m.tier * 1e6 + m.s; if (!sk.has(key)) { sk.set(key, stops.length); stops.push({ tier: m.tier, s: m.s, p: blk[m.s].cp, mv: [], cy: 0 }); } const st = stops[sk.get(key)]; st.mv.push(i); st.cy += m.cy; });
+    const tiers = [0, 1].map(t => stops.filter(s => s.tier === t)).filter(t => t.length);
+    function chain(first) { let pos = null, cost = 0; const order = [];
+      tiers.forEach((T, ti) => { const left = T.slice(); if (ti === 0 && first) { left.splice(left.indexOf(first), 1); order.push(first); if (ent) cost += dist(ent, first.p); pos = first.p; }
+        while (left.length) { let bi = 0, bd = Infinity; for (let i = 0; i < left.length; i++) { const d = pos ? dist(pos, left[i].p) : 0; if (d < bd) { bd = d; bi = i; } } const s = left.splice(bi, 1)[0]; if (pos) cost += bd; pos = s.p; order.push(s); } });
+      return { cost, order }; }
+    let best = null, worst = 0, sum = 0, ntry = 0;
+    if (tiers.length) { const cand = tiers[0].slice().sort((a, b) => b.cy - a.cy).slice(0, 150);
+      cand.forEach(c => { const r = chain(c); ntry++; sum += r.cost; if (r.cost > worst) worst = r.cost; if (!best || r.cost < best.cost) best = { ...r, first: c }; }); }
+    const start = best ? best.first.p : (blk.find(o => o) || { cen: [nx / 2, ny / 2] }).cen;
+    let near0 = best ? start : null; if (!near0 && J.util3d && (J.util3d.pipes || []).length) { let zl = Infinity; J.util3d.pipes.forEach(pp => [pp.p[0], pp.p[pp.p.length - 1]].forEach(q => { if (q[2] < zl) { zl = q[2]; near0 = q; } })); entWhy = "nearest the pipe outfall"; }
+    if (!ent && per.length) { const ref = near0 || start; let bd = Infinity; per.forEach(p => { const d = dist(p, ref); if (d < bd) { bd = d; ent = p; } }); if (!entWhy) entWhy = "nearest the starting cut"; }
+    if (!ent) ent = [nx / 2, 0];
+    // ordered moves: imports of a tier lead it (trucks only), then the stops in chain order, pads first inside a stop
+    const seq = [];
+    [0, 1].forEach(t => { moves.forEach(m => { if (m.kind === "import" && m.tier === t) seq.push(m); });
+      if (best) best.order.filter(s => s.tier === t).forEach(st => { st.mv.map(i => moves[i]).sort((a, b) => (blk[b.d] ? blk[b.d].pad : 0) - (blk[a.d] ? blk[a.d].pad : 0) || a.L - b.L).forEach(m => seq.push(m)); }); });
+    // ---- production and days (rough, for the presentation; not a schedule)
+    const trucks = Math.max(1, Math.min(16, Math.round(+$("seqtrucks").value || 4))), cap = 18;
+    const prod = (L) => Math.min(1800, trucks * 600 / (4.5 + L / 600 + L / 900) * cap);
+    let gd = 0; seq.forEach(m => { if (m.kind !== "site") m.L = dist(m.kind === "export" ? blk[m.s].cp : blk[m.d].fp, ent); m.days = m.kind === "site" ? m.cy / prod(m.L) : m.cy / 1200; m.a = gd; gd += m.days; m.b = gd; });
+    const localDays = local / 1500, gradeDays = Math.max(gd, localDays, onsiteCut + onsiteFill > 50 ? 1 : 0);
+    if (gd > 0 && gradeDays > gd) { const f = gradeDays / gd; seq.forEach(m => { m.a *= f; m.b *= f; }); }
+    let cyc = 0; seq.forEach(m => { m.c0 = cyc; cyc += m.cy; });
+    // per-block move lists (CSR) for the terrain playback
+    const bmo = new Int32Array(nb + 1), bmv = new Float64Array(nb); seq.forEach(m => { [m.s, m.d].forEach(b => { if (b >= 0) bmo[b + 1]++; }); });
+    for (let b = 0; b < nb; b++) bmo[b + 1] += bmo[b];
+    const fillp = bmo.slice(0, nb), bmi = new Int32Array(bmo[nb]), bmc = new Float64Array(bmo[nb]);
+    seq.forEach((m, i) => { [m.s, m.d].forEach(b => { if (b < 0) return; const j = fillp[b]++; bmi[j] = i; bmc[j] = m.cy; bmv[b] += m.cy; }); });
+    const loc = new Float64Array(nb); blk.forEach(o => { if (o) loc[o.b] = o.loc; });
+    // ---- sweep orders for strip, fine grade and finish: serpentine 50 ft lanes from the entrance
+    function sweep(rev, only) { const rows = [], flipR = ent[1] > ny / 2, flipC = ent[0] > nx / 2; for (let r = 0; r < by; r++) rows.push(flipR ? by - 1 - r : r);
+      const ord = [], dir = []; rows.forEach((r, i) => { const L2R = (i % 2 === 0) !== flipC; for (let c = 0; c < bx; c++) { const cc = L2R ? c : bx - 1 - c, b = r * bx + cc; if (blk[b] && (!only || only(blk[b]))) { ord.push(b); dir.push(L2R ? 1 : -1); } } });
+      if (rev) { ord.reverse(); dir.reverse(); for (let i = 0; i < dir.length; i++) dir[i] = -dir[i]; }
+      const s = new Float32Array(nb).fill(2), e = new Float32Array(nb).fill(2); let tot = 0; ord.forEach(b => tot += blk[b].nc); let acc = 0;
+      ord.forEach(b => { s[b] = acc / tot; acc += blk[b].nc; e[b] = acc / tot; });
+      blk.forEach((o, b) => { if (o && s[b] > 1.5) { s[b] = 0; e[b] = 0; } });
+      return { ord, dir, s, e }; }
+    const swS = sweep(false), swF = sweep(false), swX = sweep(true), swG = sweep(false);
+    const util = seqPipes(ent);
+    const SY = cells * cell * cell / 9, stripCY = cells * cell * cell * stripFt / 27, landSY = landCells * cell * cell / 9;
+    const earth = onsiteCut + onsiteFill > 50 || nr > 0;
+    const ph = [["mob", 3], ["strip", cells && stripCY > 10 ? Math.max(1, SY / 7000) : 0], ["grade", gradeDays], ["fine", cells && earth ? Math.max(1, SY / 9000) : 0], ["util", util.days], ["finish", cells ? 2 + landSY / 6000 : 0]].filter(p => p[1] > 0);
+    const mid = ph.filter(p => p[0] !== "mob" && p[0] !== "finish").reduce((a, p) => a + p[1], 0) || 1;
+    let t0 = 0, d0 = 0; const phases = ph.map(([id, days]) => { const sec = id === "mob" ? 7 : id === "finish" ? 16 : 9 + 95 * days / mid; const o = { id, days, sec, t0, t1: t0 + sec, d0, d1: d0 + days }; t0 += sec; d0 += days; return o; });
+    const startBlk = best ? blk[best.first.s] : null, firstDst = seq.find(m => m.kind === "site");
+    return { nb, bx, by, bs, blk, moves: seq, bmo, bmi, bmc, bmv, loc, swS, swF, swX, swG, ent, entWhy, per, start, startBlk, firstDst, best, worst, avg: ntry ? sum / ntry : 0, ntry,
+      onsite: onsiteMoved, local, exp, imp, cyTot: cyc, avgHaul: onsiteMoved ? moves.filter(m => m.kind === "site").reduce((a, m) => a + m.cy * m.L, 0) / onsiteMoved : 0,
+      trucks, SY, stripCY, landSY, util, phases, T: t0, D: d0, stripFt, shrink, earth };
+  }
+  function seqPipes(ent) {   // lay order: gravity systems from the outfall upstream, deepest system first; water from the end nearest the entrance; each crew in turn
+    const U = J.util3d; if (!U || !(U.pipes || []).length) return { runs: [], segs: [], structs: [], lf: 0, days: 0, starts: [] };
+    const cell = J.cell, tol = 8 / cell, last = (o) => o.p[o.p.length - 1], dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * cell;
+    const fgAt = (x, y) => { const c = Math.round(x), r = Math.round(y); if (c < 0 || r < 0 || c >= J.nx || r >= J.ny) return NaN; const k = r * J.nx + c; return J.reg[k] === 255 ? NaN : J.zbase + J.fg[k] / 100 + state.dz; };
+    const P = U.pipes.map(pp => { const o = { sys: pp.sys, d: pp.d, how: pp.how || "", p: pp.p.map(q => q.slice()) }; if (o.sys !== "water" && o.p[0][2] > last(o)[2]) o.p.reverse();
+      let lf = 0, ds = 0, dn = 0; for (let i = 0; i + 1 < o.p.length; i++) lf += dist(o.p[i], o.p[i + 1]); o.p.forEach(q => { const g = fgAt(q[0], q[1]); if (!isNaN(g)) { ds += g - q[2]; dn++; } });
+      o.lf = lf; o.dep = dn ? ds / dn : 5; return o; }).filter(o => o.lf > 0.5);
+    const near = (pt, o) => { let bd = Infinity, at = 0, acc = 0; for (let i = 0; i + 1 < o.p.length; i++) { const a = o.p[i], b = o.p[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, L = Math.sqrt(L2);
+      const t = cl01(((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / L2), d = Math.hypot(a[0] + t * dx - pt[0], a[1] + t * dy - pt[1]); if (d < bd) { bd = d; at = acc + t * L; } acc += L; } return [bd, at]; };
+    const depthOf = (s) => { let a = 0, w = 0; P.forEach(o => { if (o.sys === s) { a += o.dep * o.lf; w += o.lf; } }); return w ? a / w : 0; };
+    const sysOrder = ["storm", "sewer"].filter(s => P.some(o => o.sys === s)).sort((a, b) => depthOf(b) - depthOf(a)); if (P.some(o => o.sys === "water")) sysOrder.push("water");
+    P.filter(o => !SQSYS[o.sys]).forEach(o => { if (!sysOrder.includes(o.sys)) sysOrder.push(o.sys); });
+    const runs = [], starts = [];
+    sysOrder.forEach(sys => { const L = P.filter(o => o.sys === sys); if (!L.length) return; const first = runs.length;
+      if (sys !== "water") {
+        L.forEach(o => { o.par = null; let bd = tol; L.forEach(q => { if (q === o) return; const [d, at] = near(o.p[0], q); if (d < bd) { bd = d; o.par = q; o.at = at; } }); });
+        L.forEach(o => { const seen = new Set([o]); let q = o.par; while (q) { if (seen.has(q)) { o.par = null; break; } seen.add(q); q = q.par; } });
+        const kids = new Map(); L.forEach(o => { if (o.par) { if (!kids.has(o.par)) kids.set(o.par, []); kids.get(o.par).push(o); } });
+        const visit = (o) => { runs.push(o); (kids.get(o) || []).sort((a, b) => a.at - b.at).forEach(visit); };
+        L.filter(o => !o.par).sort((a, b) => a.p[0][2] - b.p[0][2]).forEach(visit);
+      } else {
+        const left = new Set(L);
+        while (left.size) { let s = null, sd = Infinity, flip = false; const ref = runs.length > first ? last(runs[runs.length - 1]) : ent;
+          left.forEach(o => { const a = dist(o.p[0], ref), b = dist(last(o), ref); if (a < sd) { sd = a; s = o; flip = false; } if (b < sd) { sd = b; s = o; flip = true; } });
+          if (flip) s.p.reverse(); left.delete(s); const qu = [s];
+          while (qu.length) { const o = qu.shift(); runs.push(o);
+            left.forEach(q => { const d0 = near(q.p[0], o)[0], d1 = near(last(q), o)[0], e0 = near(o.p[0], q)[0], e1 = near(last(o), q)[0]; if (Math.min(d0, d1, e0, e1) > tol) return;
+              if (d1 < d0) q.p.reverse(); left.delete(q); qu.push(q); }); } }
+      }
+      const r0 = runs[first]; if (r0) starts.push({ sys, p: r0.p[0], z: r0.p[0][2], d: r0.d });
+    });
+    let day = 0, cum = 0; const segs = [];
+    runs.forEach(o => { const lfDay = o.sys === "water" ? 450 : 240 / (1 + Math.max(0, o.dep - 5) / 5) * (o.d >= 30 ? 0.6 : o.d >= 18 ? 0.8 : 1);
+      o.days = o.lf / lfDay + 0.15; o.a = day; day += o.days; o.b = day; o.c0 = cum;
+      for (let i = 0; i + 1 < o.p.length; i++) { const L = dist(o.p[i], o.p[i + 1]); segs.push({ a: o.p[i], b: o.p[i + 1], sys: o.sys, d: o.d, c0: cum, c1: cum + L, faint: /assumed|no label/.test(o.how) }); cum += L; } });
+    const structs = (U.structs || []).map(s => { let bd = Infinity, at = 0; runs.forEach(o => { if (o.sys !== s.sys) return; const [d, a] = near([s.x, s.y], o); if (d < bd) { bd = d; at = o.c0 + a; } });
+      if (bd === Infinity) runs.forEach(o => { const [d, a] = near([s.x, s.y], o); if (d < bd) { bd = d; at = o.c0 + a; } }); return { ...s, at: bd === Infinity ? 0 : at }; }).sort((a, b) => a.at - b.at);
+    return { runs, segs, structs, lf: cum, days: day, starts, sysOrder };
+  }
+  // ---- equipment: proportioned like the real machines, in feet; forward is +x, up is +y, the right side is +z
+  let EQM = null; const TIREG = {};
+  function eqMats() { if (EQM) return EQM; const M = (c, r, m, o) => new THREE.MeshStandardMaterial(Object.assign({ color: lin3(c), roughness: r, metalness: m }, o || {}));
+    EQM = { yel: M(0xf0b00f, 0.42, 0.18), yel2: M(0xcf980b, 0.5, 0.2), blk: M(0x26272a, 0.82, 0.1), tire: M(0x19191b, 0.93, 0), rim: M(0xe2aa12, 0.45, 0.3), steel: M(0x858b92, 0.36, 0.78),
+      dark: M(0x3b3f45, 0.6, 0.4), glass: M(0x1c2a37, 0.05, 0.75, { transparent: true, opacity: 0.84 }), chrome: M(0xe6e6e6, 0.16, 1), dirt: M(0x8e6c48, 1, 0), white: M(0xf2f1ec, 0.55, 0.05),
+      blue: M(0x2c5fa8, 0.5, 0.1), orange: M(0xe2661d, 0.55, 0.15), red: M(0xc0392b, 0.5, 0.1), lamp: M(0xfff3c4, 0.3, 0, { emissive: lin3(0xffe39a), emissiveIntensity: 0.7 }),
+      pvc: M(0x3f9148, 0.45, 0), c900: M(0x2d6cc0, 0.45, 0), rcp: M(0xa9a59d, 0.9, 0), trench: M(0x3e2d20, 1, 0), spoil: M(0x7d5d3d, 1, 0), pole: M(0xf4f4f4, 0.5, 0.1) };
+    return EQM; }
+  function eqShadow(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; }
+  function eqBox(w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; }
+  function eqCyl(r, len, m, x, y, z, ax, seg) { const g = new THREE.CylinderGeometry(r, r, len, seg || 18); if (ax === "z") g.rotateX(Math.PI / 2); else if (ax === "x") g.rotateZ(Math.PI / 2); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; }
+  function eqBeam(a, b, t, h, m, z) { const dx = b[0] - a[0], dy = b[1] - a[1], o = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx, dy), h, t), m); o.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z || 0); o.rotation.z = Math.atan2(dy, dx); return o; }
+  function tireGeo(r, w, knob) { const key = r + ":" + w + ":" + (knob ? 1 : 0); if (TIREG[key]) return TIREG[key];
+    const seg = knob ? 48 : 40, rings = knob ? 6 : 3, g = new THREE.CylinderGeometry(r, r, w, seg, rings, false); g.rotateX(Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rr = Math.hypot(x, y); if (rr < r * 0.98 || Math.abs(z) > w / 2 * 0.999) continue;
+      const a = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1, ring = Math.round((z / w + 0.5) * rings), si = Math.round(a * seg);
+      const f = knob ? ((((si >> 1) + ring) % 2) ? 1.07 : 1) : (((si + (z > 0 ? 1 : 0)) % 2) ? 1 : 0.93); p.setXYZ(i, x * f, y * f, z); }
+    g.computeVertexNormals(); return (TIREG[key] = g); }
+  function eqWheel(r, w, M, rim) { const g = new THREE.Group(); g.add(new THREE.Mesh(tireGeo(r, w), M.tire)); g.add(eqCyl(r * 0.56, w * 1.03, rim || M.rim, 0, 0, 0, "z", 20)); g.add(eqCyl(r * 0.2, w * 1.12, M.dark, 0, 0, 0, "z", 12)); return g; }
+  function mkExcavator(M) {   // 36-ton class hydraulic excavator
+    const g = new THREE.Group();
+    [-1, 1].forEach(s => { const z = s * 4.15;
+      g.add(eqBox(11.6, 2.5, 2.4, M.blk, 0, 1.35, z)); g.add(eqCyl(1.25, 2.4, M.blk, 5.8, 1.35, z, "z")); g.add(eqCyl(1.25, 2.4, M.blk, -5.8, 1.35, z, "z"));
+      g.add(eqCyl(0.95, 0.3, M.steel, 5.8, 1.35, z + s * 1.25, "z")); g.add(eqCyl(1.0, 0.3, M.dark, -5.8, 1.35, z + s * 1.25, "z")); g.add(eqBox(9.6, 1.1, 0.4, M.dark, 0, 1.5, z + s * 1.25)); });
+    g.add(eqBox(4.6, 1.3, 7.0, M.dark, 0, 2.3, 0));
+    const house = new THREE.Group(); house.position.y = 3.05; g.add(house);
+    house.add(eqCyl(2.9, 0.45, M.dark, 0, 0.2, 0, "y", 24));
+    house.add(eqBox(8.8, 3.1, 8.6, M.yel, -1.4, 1.95, 0.75)); house.add(eqBox(2.2, 3.4, 9.0, M.yel2, -6.6, 1.95, 0.4)); house.add(eqBox(1.4, 0.4, 7.6, M.dark, -3.0, 3.6, 1.0));
+    house.add(eqCyl(0.2, 1.7, M.chrome, -3.4, 4.3, 2.6, "y", 10)); house.add(eqBox(6.4, 0.25, 0.25, M.yel2, -1.6, 3.8, 4.9));
+    const cab = new THREE.Group(); cab.position.set(2.0, 0.4, -2.85); house.add(cab);
+    cab.add(eqBox(4.8, 5.4, 3.1, M.yel, 0, 3.0, 0)); cab.add(eqBox(4.9, 0.3, 3.2, M.dark, 0, 5.8, 0));
+    cab.add(eqBox(0.08, 3.4, 2.7, M.glass, 2.42, 3.7, 0)); cab.add(eqBox(3.9, 3.0, 0.08, M.glass, 0.1, 3.8, -1.56)); cab.add(eqBox(3.9, 3.0, 0.08, M.glass, 0.1, 3.8, 1.56)); cab.add(eqBox(0.3, 0.3, 0.3, M.lamp, 2.45, 5.55, 1.2));
+    const boom = new THREE.Group(); boom.position.set(3.4, 2.2, 0.35); house.add(boom);
+    boom.add(eqBeam([0, 0], [8.6, 6.4], 1.5, 1.9, M.yel)); boom.add(eqBeam([8.6, 6.4], [18.2, 2.6], 1.35, 1.6, M.yel));
+    boom.add(eqBeam([1.4, -1.8], [6.4, 3.6], 0.42, 0.42, M.chrome, 0.95)); boom.add(eqBeam([1.4, -1.8], [6.4, 3.6], 0.42, 0.42, M.chrome, -0.95)); boom.add(eqBeam([9.2, 7.3], [15.6, 5.2], 0.4, 0.4, M.chrome));
+    const stick = new THREE.Group(); stick.position.set(18.2, 2.6, 0); boom.add(stick);
+    stick.add(eqBeam([-1.0, 1.2], [0.6, -9.6], 1.1, 1.3, M.yel)); stick.add(eqBeam([-1.6, 1.4], [-0.5, -7.2], 0.34, 0.34, M.chrome));
+    const bucket = new THREE.Group(); bucket.position.set(0.6, -9.6, 0); stick.add(bucket);
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.4); sh.lineTo(1.0, 0.7); sh.lineTo(3.3, -0.4); sh.lineTo(3.9, -2.8); sh.lineTo(3.1, -3.5); sh.lineTo(0.5, -2.4); sh.lineTo(-0.3, -0.6); sh.closePath();
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: 4.0, bevelEnabled: false }); bg.translate(0, 0, -2.0); bucket.add(new THREE.Mesh(bg, M.dark));
+    for (let i = 0; i < 5; i++) bucket.add(eqBox(0.7, 0.35, 0.4, M.steel, 3.6, -3.35, -1.6 + i * 0.8));
+    const load = eqBox(2.4, 1.2, 3.5, M.dirt, 1.9, -1.1, 0); load.visible = false; bucket.add(load);
+    g.userData = { house, boom, stick, bucket, load, kind: "exc" }; return eqShadow(g);
+  }
+  const EXK = [[0, 0, -0.12, 0.45, -0.6, 0], [0.22, 0, -0.2, -0.35, 0.9, 1], [0.32, 0, 0.35, -0.2, 0.9, 1], [0.5, 1, 0.45, 0.1, 0.9, 1], [0.62, 1, 0.4, 0.35, -1.1, 0], [0.8, 0, 0.2, 0.5, -0.6, 0], [1, 0, -0.12, 0.45, -0.6, 0]];
+  function poseExc(E, k, yaw) { k = ((k % 1) + 1) % 1; let i = 0; while (i < EXK.length - 2 && EXK[i + 1][0] <= k) i++; const a = EXK[i], b = EXK[i + 1], f = smooth01((k - a[0]) / (b[0] - a[0])), L = (j) => a[j] + (b[j] - a[j]) * f, u = E.userData;
+    u.house.rotation.y = L(1) * yaw; u.boom.rotation.z = L(2); u.stick.rotation.z = L(3); u.bucket.rotation.z = L(4); u.load.visible = a[5] > 0.5; }
+  function mkTruck(M) {   // 40-ton class articulated dump truck
+    const g = new THREE.Group(), wheels = [];
+    [12.4, -1.2, -7.4].forEach(x => [-4.0, 4.0].forEach(z => { const w = eqWheel(2.65, 2.2, M); w.position.set(x, 2.65, z); g.add(w); wheels.push(w); }));
+    g.add(eqBox(9.5, 2.0, 3.4, M.dark, 11.2, 3.3, 0)); g.add(eqBox(6.2, 3.4, 7.6, M.yel, 14.0, 5.4, 0)); g.add(eqBox(0.4, 2.4, 6.2, M.dark, 17.15, 5.0, 0)); g.add(eqBox(1.2, 0.8, 8.8, M.yel2, 16.9, 3.0, 0));
+    [-1, 1].forEach(s => { g.add(eqBox(5.0, 0.5, 2.6, M.yel, 12.4, 5.6, s * 4.0)); g.add(eqBox(0.3, 0.3, 0.6, M.lamp, 17.2, 6.3, s * 2.6)); });
+    const cab = new THREE.Group(); cab.position.set(9.4, 7.1, -0.6); g.add(cab);
+    cab.add(eqBox(4.4, 4.3, 5.4, M.yel, 0, 2.15, 0)); cab.add(eqBox(4.6, 0.3, 5.6, M.dark, 0, 4.4, 0));
+    cab.add(eqBox(0.08, 2.6, 4.8, M.glass, 2.22, 2.6, 0)); cab.add(eqBox(3.6, 2.4, 0.08, M.glass, 0, 2.7, -2.72)); cab.add(eqBox(3.6, 2.4, 0.08, M.glass, 0, 2.7, 2.72));
+    g.add(eqCyl(0.18, 2.4, M.chrome, 12.2, 8.6, 3.0, "y", 10)); g.add(eqBox(2.6, 1.6, 2.0, M.dark, 6.2, 3.4, 0)); g.add(eqBox(16.5, 2.0, 3.4, M.dark, -3.6, 3.3, 0));
+    [-1, 1].forEach(s => g.add(eqBox(14.5, 0.5, 2.6, M.yel2, -4.3, 5.55, s * 4.0)));
+    const body = new THREE.Group(); body.position.set(-12.2, 4.6, 0); g.add(body);
+    body.add(eqBox(17, 0.5, 10.4, M.yel, 8.5, 1.3, 0)); [-1, 1].forEach(s => body.add(eqBox(17, 4.8, 0.4, M.yel, 8.5, 3.4, s * 5.0)));
+    body.add(eqBox(0.5, 6.0, 10.4, M.yel, 17.2, 4.0, 0)); body.add(eqBox(2.4, 0.4, 10.4, M.yel, 18.1, 6.9, 0)); [-1, 1].forEach(s => body.add(eqBox(17.4, 0.5, 0.6, M.yel2, 8.6, 5.9, s * 5.1)));
+    for (let i = 0; i < 4; i++) body.add(eqBox(0.3, 0.6, 10.6, M.yel2, 2 + i * 4.5, 0.85, 0));
+    const load = new THREE.Group(); load.add(eqBox(16, 3.0, 9.6, M.dirt, 8.6, 3.0, 0)); const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), M.dirt); heap.scale.set(7.2, 2.0, 4.4); heap.position.set(8.6, 4.5, 0); load.add(heap); body.add(load);
+    g.userData = { body, load, wheels, r: 2.65, kind: "truck" }; return eqShadow(g);
+  }
+  function mkDozer(M) {   // D6 class track-type tractor
+    const g = new THREE.Group();
+    [-1, 1].forEach(s => { const z = s * 3.5; g.add(eqBox(8.4, 2.2, 2.1, M.blk, 0, 1.25, z)); g.add(eqCyl(1.1, 2.1, M.blk, 4.2, 1.25, z, "z")); g.add(eqCyl(1.1, 2.1, M.blk, -4.2, 1.25, z, "z"));
+      g.add(eqCyl(1.45, 2.3, M.dark, -4.1, 2.6, z, "z")); g.add(eqCyl(0.8, 0.25, M.steel, 4.2, 1.25, z + s * 1.1, "z")); });
+    g.add(eqBox(8.2, 3.2, 5.0, M.yel, 0.6, 4.0, 0)); g.add(eqBox(3.0, 2.4, 4.6, M.yel, 5.4, 3.6, 0)); g.add(eqBox(0.3, 1.8, 3.8, M.dark, 6.95, 3.6, 0));
+    g.add(eqCyl(0.2, 2.0, M.chrome, 3.4, 6.4, 1.3, "y", 10)); g.add(eqBox(1.0, 0.5, 0.6, M.dark, 3.4, 5.7, -1.2));
+    const cab = new THREE.Group(); cab.position.set(-2.0, 5.6, 0); g.add(cab);
+    cab.add(eqBox(3.8, 3.6, 4.4, M.yel, 0, 1.8, 0)); cab.add(eqBox(4.3, 0.35, 5.0, M.yel, 0, 3.8, 0));
+    cab.add(eqBox(0.08, 2.6, 3.9, M.glass, 1.92, 2.0, 0)); cab.add(eqBox(3.2, 2.6, 0.08, M.glass, 0, 2.0, -2.22)); cab.add(eqBox(3.2, 2.6, 0.08, M.glass, 0, 2.0, 2.22)); cab.add(eqBox(0.08, 2.4, 3.9, M.glass, -1.92, 2.0, 0));
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(-1.5, 2.2, 0.3, 4.4); sh.lineTo(0.8, 4.4); sh.quadraticCurveTo(-0.9, 2.2, 0.5, 0); sh.closePath();
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: 11.4, bevelEnabled: false, curveSegments: 10 }); bg.translate(0, 0, -5.7);
+    const blade = new THREE.Group(); blade.position.set(8.0, 0.2, 0); blade.add(new THREE.Mesh(bg, M.yel)); blade.add(eqBox(0.6, 0.4, 11.4, M.steel, 0.4, 0.1, 0)); g.add(blade);
+    [-1, 1].forEach(s => { g.add(eqBeam([1.0, 1.6], [7.9, 1.3], 0.5, 0.7, M.yel, s * 3.5)); g.add(eqBeam([3.6, 4.4], [7.8, 3.2], 0.32, 0.32, M.chrome, s * 1.9)); });
+    g.add(eqBox(1.4, 1.2, 4.6, M.dark, -5.3, 2.6, 0)); g.add(eqBeam([-5.6, 2.4], [-6.4, -0.3], 0.5, 0.5, M.dark, 0));
+    g.userData = { kind: "dozer" }; return eqShadow(g);
+  }
+  function mkRoller(M) {   // padfoot soil compactor
+    const g = new THREE.Group(), drum = new THREE.Group(); drum.position.set(5.6, 2.6, 0); g.add(drum);
+    drum.add(new THREE.Mesh(tireGeo(2.45, 6.8, true), M.dark)); [-1, 1].forEach(s => drum.add(eqCyl(2.1, 0.3, M.yel, 0, 0, s * 3.45, "z", 24)));
+    g.add(eqBox(5.8, 1.0, 8.4, M.yel, 5.6, 5.6, 0)); [-1, 1].forEach(s => g.add(eqBox(5.0, 3.0, 0.5, M.yel, 5.6, 3.9, s * 4.0)));
+    g.add(eqBox(2.0, 1.6, 2.2, M.dark, 2.0, 3.4, 0)); g.add(eqBox(8.0, 3.4, 5.6, M.yel, -3.0, 4.2, 0)); g.add(eqBox(6.0, 0.6, 5.2, M.yel2, -3.6, 6.2, 0));
+    const wheels = []; [-1, 1].forEach(s => { const w = eqWheel(2.3, 1.9, M); w.position.set(-3.4, 2.3, s * 3.4); g.add(w); wheels.push(w); });
+    g.add(eqBox(4.0, 0.3, 4.8, M.yel, -2.4, 10.4, 0)); [[-0.6, -2.2], [-0.6, 2.2], [-4.2, -2.2], [-4.2, 2.2]].forEach(([x, z]) => g.add(eqBox(0.25, 3.8, 0.25, M.dark, x, 8.5, z)));
+    g.add(eqBox(3.2, 3.0, 4.0, M.glass, -2.4, 8.2, 0)); g.add(eqCyl(0.17, 1.6, M.chrome, -5.6, 7.3, 1.8, "y", 10));
+    g.userData = { drum, wheels, r: 2.45, kind: "roller" }; return eqShadow(g);
+  }
+  function mkGrader(M) {   // 140 class motor grader
+    const g = new THREE.Group(), wheels = [];
+    [[12.6, -3.5], [12.6, 3.5], [-7.4, -3.5], [-7.4, 3.5], [-11.6, -3.5], [-11.6, 3.5]].forEach(([x, z]) => { const w = eqWheel(2.0, 1.2, M); w.position.set(x, 2.0, z); g.add(w); wheels.push(w); });
+    g.add(eqBox(1.0, 0.8, 6.6, M.dark, 12.6, 2.2, 0)); g.add(eqBeam([13.4, 3.4], [1.0, 5.4], 1.6, 1.5, M.yel)); g.add(eqBox(1.0, 1.4, 3.0, M.yel2, 14.0, 3.0, 0));
+    g.add(eqCyl(2.6, 0.3, M.dark, 5.0, 2.3, 0, "y", 28)); [-1, 1].forEach(s => g.add(eqBeam([12.0, 2.6], [5.6, 2.3], 0.4, 0.4, M.dark, s * 1.4)));
+    const mb = new THREE.Group(); mb.position.set(4.6, 0.3, 0); mb.rotation.y = 0.42; g.add(mb);
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(-0.9, 1.1, 0.1, 2.2); sh.lineTo(0.45, 2.2); sh.quadraticCurveTo(-0.5, 1.1, 0.35, 0); sh.closePath();
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: 12, bevelEnabled: false, curveSegments: 8 }); bg.translate(0, 0, -6); mb.add(new THREE.Mesh(bg, M.dark)); mb.add(eqBox(0.4, 0.3, 12, M.steel, 0.2, 0.1, 0));
+    const cab = new THREE.Group(); cab.position.set(-3.4, 4.2, 0); g.add(cab);
+    cab.add(eqBox(4.4, 1.6, 5.0, M.yel, 0, 0.8, 0)); cab.add(eqBox(4.4, 3.8, 5.0, M.glass, 0, 3.5, 0)); cab.add(eqBox(4.8, 0.35, 5.4, M.yel, 0, 5.55, 0));
+    g.add(eqBox(7.2, 3.4, 5.4, M.yel, -10.0, 4.4, 0)); g.add(eqBox(0.3, 2.6, 4.6, M.dark, -13.7, 4.4, 0)); [-1, 1].forEach(s => g.add(eqBox(6.2, 1.2, 0.6, M.dark, -9.5, 2.0, s * 2.9)));
+    g.add(eqCyl(0.18, 1.8, M.chrome, -8.6, 7.0, 1.6, "y", 10)); g.add(eqBox(0.6, 1.8, 4.6, M.dark, -14.6, 1.8, 0));
+    g.userData = { wheels, r: 2.0, kind: "grader" }; return eqShadow(g);
+  }
+  function mkPickup(M) {
+    const g = new THREE.Group(); [5.6, -4.6].forEach(x => [-1, 1].forEach(s => { const w = eqWheel(1.3, 1.0, M, M.steel); w.position.set(x, 1.3, s * 2.9); g.add(w); }));
+    g.add(eqBox(18, 2.2, 6.4, M.white, 0, 2.7, 0)); g.add(eqBox(6.6, 2.5, 6.2, M.white, 1.4, 5.0, 0)); g.add(eqBox(6.7, 1.6, 6.3, M.glass, 1.4, 5.1, 0)); g.add(eqBox(0.3, 0.9, 6.6, M.dark, 9.1, 2.4, 0));
+    [-1, 1].forEach(s => g.add(eqBox(7.4, 1.4, 0.3, M.white, -5.0, 4.4, s * 3.05))); g.add(eqBox(0.4, 0.4, 2.0, M.orange, 1.4, 6.4, 0));
+    return eqShadow(g);
+  }
+  function mkTrailer(M) {   // job office trailer, porta-johns
+    const g = new THREE.Group(); g.add(eqBox(48, 9.5, 11, M.white, 0, 6.2, 0)); g.add(eqBox(48.4, 0.6, 11.4, M.dark, 0, 11.2, 0));
+    for (let i = 0; i < 5; i++) g.add(eqBox(3.6, 2.6, 0.12, M.glass, -18 + i * 9, 7.6, 5.56)); g.add(eqBox(3.2, 7, 0.14, M.blue, 6, 5.0, 5.58)); g.add(eqBox(4.4, 0.4, 4.0, M.steel, 6, 1.6, 7.6));
+    for (let i = -2; i <= 2; i++) g.add(eqBox(1.4, 1.5, 9, M.rcp, i * 10, 0.75, 0));
+    [0, 1].forEach(i => { g.add(eqBox(4, 7.6, 4, M.blue, 30 + i * 5, 3.8, 0)); g.add(eqBox(4.2, 0.5, 4.2, M.white, 30 + i * 5, 7.8, 0)); });
+    return eqShadow(g);
+  }
+  function mkPipeStack(M, sys, d) {   // a stack of pipe joints at the yard, sized by the system's main
+    const g = new THREE.Group(), r = Math.max(0.5, d / 24) * 1.15, len = sys === "storm" ? 8 : 20, mat = sys === "storm" ? M.rcp : sys === "water" ? M.c900 : M.pvc;
+    [4, 3, 2].forEach((n, lv) => { for (let i = 0; i < n; i++) { const o = eqCyl(r, len, mat, 0, r + lv * r * 1.75, (i - (n - 1) / 2) * r * 2.05, "x", 16); g.add(o); } });
+    [-len / 2 + 1, len / 2 - 1].forEach(x => g.add(eqBox(0.6, 0.5, r * 9, M.dirt, x, 0.25, 0))); return eqShadow(g);
+  }
+  function mkTrenchBox(M) {
+    const g = new THREE.Group(), pan = []; [-1, 1].forEach(s => { const p = eqBox(20, 8, 0.6, M.steel, 0, -4, 0); g.add(p); pan.push(p); });
+    const spr = []; [-7, 7].forEach(x => [-1.5, -6].forEach(y => { const o = eqCyl(0.35, 1, M.orange, x, y, 0, "z", 10); g.add(o); spr.push(o); }));
+    g.userData = { pan, spr, set(w, h) { pan.forEach((p, i) => { p.position.z = (i ? 1 : -1) * (w / 2 + 0.3); p.scale.y = h / 8; p.position.y = -h / 2 + 1.2; }); spr.forEach(o => { o.scale.y = w; o.position.y = o.userData.y0 * h / 8; }); } };
+    spr.forEach(o => o.userData.y0 = o.position.y); return eqShadow(g);
+  }
+  function mkFlag(M, color) { const g = new THREE.Group(); g.add(eqCyl(0.35, 34, M.pole, 0, 17, 0, "y", 10));
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(13, -3.5); sh.lineTo(0, -7); sh.closePath(); const f = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ color: lin3(color), side: THREE.DoubleSide, roughness: 0.6 }));
+    f.position.set(0.3, 33.5, 0); g.add(f); return eqShadow(g); }
+  function mkLabel(text, bg) { const c = document.createElement("canvas"), x = c.getContext("2d"), font = "600 38px system-ui, -apple-system, Segoe UI, sans-serif"; x.font = font;
+    const w = Math.ceil(x.measureText(text).width) + 40; c.width = w; c.height = 62; x.font = font; x.fillStyle = bg; const r = 14;
+    x.beginPath(); x.moveTo(r, 0); x.lineTo(w - r, 0); x.quadraticCurveTo(w, 0, w, r); x.lineTo(w, 62 - r); x.quadraticCurveTo(w, 62, w - r, 62); x.lineTo(r, 62); x.quadraticCurveTo(0, 62, 0, 62 - r); x.lineTo(0, r); x.quadraticCurveTo(0, 0, r, 0); x.fill();
+    x.fillStyle = "#ffffff"; x.textBaseline = "middle"; x.fillText(text, 20, 33); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.userData.aspect = w / 62; s.renderOrder = 30; s.center.set(0.5, 0); return s; }
+  function mkDust() { const N = 500, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), a = new Float32Array(N), sz = new Float32Array(N);
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("a", new THREE.BufferAttribute(a, 1)); g.setAttribute("sz", new THREE.BufferAttribute(sz, 1));
+    const mat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(0xd2bc9c) }, uScale: { value: 600 } }, transparent: true, depthWrite: false,
+      vertexShader: "attribute float a; attribute float sz; varying float va; uniform float uScale; void main(){ va = a; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = sz * uScale / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }",
+      fragmentShader: "varying float va; uniform vec3 uCol; void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); if (r > 0.5) discard; gl_FragColor = vec4(uCol, va * (1.0 - smoothstep(0.1, 0.5, r))); }" });
+    const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.renderOrder = 5;
+    return { pts, N, pos, a, sz, vel: new Float32Array(N * 3), age: new Float32Array(N).fill(1e9), life: new Float32Array(N).fill(1), base: new Float32Array(N), i: 0 }; }
+  function dustEmit(D, p, n, size) { for (let j = 0; j < n; j++) { const i = D.i = (D.i + 1) % D.N; D.pos[3 * i] = p.x + (Math.random() - 0.5) * size; D.pos[3 * i + 1] = p.y + Math.random() * size * 0.15; D.pos[3 * i + 2] = p.z + (Math.random() - 0.5) * size;
+    D.vel[3 * i] = (Math.random() - 0.5) * 5; D.vel[3 * i + 1] = 2 + Math.random() * 3; D.vel[3 * i + 2] = (Math.random() - 0.5) * 5; D.age[i] = 0; D.life[i] = 1.8 + Math.random() * 2; D.base[i] = size * (0.7 + Math.random() * 0.6); } }
+  function dustStep(D, dt) { for (let i = 0; i < D.N; i++) { if (D.age[i] > D.life[i]) { D.a[i] = 0; continue; } D.age[i] += dt; const f = D.age[i] / D.life[i];
+      D.pos[3 * i] += D.vel[3 * i] * dt + 1.5 * dt; D.pos[3 * i + 1] += D.vel[3 * i + 1] * dt; D.pos[3 * i + 2] += D.vel[3 * i + 2] * dt; D.vel[3 * i + 1] *= 0.97; D.a[i] = 0.34 * (1 - f) * Math.min(1, f * 6); D.sz[i] = D.base[i] * (1 + f * 2.4); }
+    const g = D.pts.geometry; g.attributes.position.needsUpdate = g.attributes.a.needsUpdate = g.attributes.sz.needsUpdate = true; }
+  // ---- the scene: its own terrain (stages of the work coloured and shaped as they happen), the pipes in lay order, the yard, the machines
+  function seqClear() { if (!SQ.root) return; G3.scene.remove(SQ.root); SQ.root.traverse(o => { if (o.geometry && !Object.values(TIREG).includes(o.geometry)) o.geometry.dispose(); if (o.material && o.material.map && o.material.isSpriteMaterial) o.material.map.dispose(); }); SQ.root = null; SQ.terr = null; SQ.eq = null; }
+  function seqNoiseTex() { if (SQ.noise) return SQ.noise; const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), im = x.createImageData(128, 128);
+    for (let i = 0; i < 128 * 128; i++) { const v = 205 + Math.random() * 50; im.data[4 * i] = im.data[4 * i + 1] = im.data[4 * i + 2] = v; im.data[4 * i + 3] = 255; } x.putImageData(im, 0, 0);
+    const t = SQ.noise = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
+  function seqRegionColor(r) { if (r === 254) return 0x7f9a52; const o = J.regions[r]; if (!o) return 0x7f9a52; const t = o.type, nm = o.name || "";
+    return t === "building_pad" ? 0xd3cdc2 : t === "concrete_pavement" ? 0xc4c0b8 : t === "pavement_heavy" ? (/type d|asphalt|hmac|hma/i.test(nm) ? 0x4d5055 : 0xaeaba5) : t === "pavement_light" ? 0x56595e : t === "sidewalk" ? 0xe2ded6 : t === "curb" ? 0xd4d0c8 : t === "landscape" ? 0x6c9445 : t === "pond" ? 0x4e7f9c : t === "channel" ? 0x5a8aa6 : 0x9e927f; }
+  function seqBuild() {
+    const pl = SQ.plan, { nx, ny, cell, reg, eg, fg, zbase } = J, zc = G3.zc, ex = G3.ex, M = eqMats(); seqClear(); SQ.builtEx = ex;
+    const root = SQ.root = new THREE.Group(); G3.scene.add(root);
+    const s = Math.max(1, Math.ceil(Math.sqrt(nx * ny / 170000))), gx = Math.ceil(nx / s), gy = Math.ceil(ny / s), nv = gx * gy;
+    const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3).fill(1), zE = new Float32Array(nv), zS = new Float32Array(nv), zG = new Float32Array(nv), zF = new Float32Array(nv), vb = new Int32Array(nv).fill(-1), C = new Float32Array(nv * 15);
+    const c3 = (h) => lin3(h), grassA = c3(0x6b8a3f), grassB = c3(0x8f9450), soil = c3(0x6e5036), cutC = c3(0xc7a26e), cutD = c3(0xdcc7a0), fillC = c3(0x9c7a55), subC = c3(0xb9a07c);
+    const regC = J.regions.map((r, i) => c3(seqRegionColor(i))), noC = c3(seqRegionColor(254)), stripFt = pl.stripFt;
+    let lo = Infinity, hi = -Infinity;
+    for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c, ci = Math.min(nx - 1, c * s), ri = Math.min(ny - 1, r * s), k = ri * nx + ci;
+      pos[3 * v] = ci * cell - G3.cx; pos[3 * v + 2] = -(ri * cell - G3.cy); uv[2 * v] = ci * cell / 22; uv[2 * v + 1] = ri * cell / 22;
+      if (reg[k] === 255) continue;
+      zE[v] = eg[k] / 100 + zbase; zS[v] = zE[v] - stripFt; zF[v] = fg[k] / 100 + zbase + state.dz; zG[v] = zF[v] - res.secCell[k]; vb[v] = ((ri / pl.bs) | 0) * pl.bx + ((ci / pl.bs) | 0);
+      [zE[v], zG[v], zF[v]].forEach(z => { if (z < lo) lo = z; if (z > hi) hi = z; });
+      const h1 = Math.abs(Math.sin(ci * 12.9898 + ri * 78.233) * 43758.5453) % 1, h2 = 0.5 + 0.5 * Math.sin(ci * cell / 37) * Math.sin(ri * cell / 53), j = 0.9 + 0.2 * h1;
+      const g0 = grassA.clone().lerp(grassB, h2 * 0.7), cd = cl01((zS[v] - zG[v]) / 6), gc = zG[v] < zS[v] ? cutC.clone().lerp(cutD, cd) : fillC, fin = reg[k] === 254 ? noC : regC[reg[k]];
+      [g0, soil, gc, subC, fin].forEach((q, i) => { const f = i === 3 || i === 4 ? 0.95 + 0.1 * h1 : j; C[15 * v + 3 * i] = q.r * f; C[15 * v + 3 * i + 1] = q.g * f; C[15 * v + 3 * i + 2] = q.b * f; }); }
+    if (!isFinite(lo)) { lo = hi = zc; }
+    const base = (lo - zc) * ex - Math.max(3, (hi - lo) * ex * 0.12);
+    const qw = gx - 1, inq = new Uint8Array(Math.max(1, qw * (gy - 1))), ins = (r, c) => vb[r * gx + c] >= 0; let idx = new Uint32Array(Math.max(6, qw * (gy - 1) * 6)), ni = 0;
+    for (let r = 0; r + 1 < gy; r++) for (let c = 0; c + 1 < gx; c++) { if (!(ins(r, c) && ins(r, c + 1) && ins(r + 1, c) && ins(r + 1, c + 1))) continue; inq[r * qw + c] = 1; const a = r * gx + c, b = a + 1, d = a + gx, e = d + 1; idx[ni++] = a; idx[ni++] = d; idx[ni++] = b; idx[ni++] = b; idx[ni++] = d; idx[ni++] = e; }
+    idx = idx.slice(0, ni);
+    for (let v = 0; v < nv; v++) pos[3 * v + 1] = vb[v] >= 0 ? (zE[v] - zc) * ex : base;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: seqNoiseTex(), roughness: 0.97, metalness: 0, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh);
+    const Q = (r, c) => r >= 0 && c >= 0 && r < gy - 1 && c < qw && inq[r * qw + c] === 1, ed = [];
+    for (let r = 0; r < gy; r++) for (let c = 0; c + 1 < gx; c++) if (Q(r, c) !== Q(r - 1, c)) ed.push(r * gx + c, r * gx + c + 1);
+    for (let r = 0; r + 1 < gy; r++) for (let c = 0; c < gx; c++) if (Q(r, c) !== Q(r, c - 1)) ed.push(r * gx + c, (r + 1) * gx + c);
+    const ne = ed.length / 2, sp = new Float32Array(ne * 12), scol = new Float32Array(ne * 12), sidx = new Uint32Array(ne * 6), src = new Int32Array(ne * 4), top = c3(0x5f4532), bot = c3(0xbfa07a);
+    for (let e = 0; e < ne; e++) { const a = ed[2 * e], b = ed[2 * e + 1]; for (let j = 0; j < 4; j++) { const p = 4 * e + j, v = j % 2 ? b : a, cc = j < 2 ? top : bot; src[p] = v; sp[3 * p] = pos[3 * v]; sp[3 * p + 1] = j < 2 ? pos[3 * v + 1] : base; sp[3 * p + 2] = pos[3 * v + 2]; scol[3 * p] = cc.r; scol[3 * p + 1] = cc.g; scol[3 * p + 2] = cc.b; }
+      sidx.set([4 * e, 4 * e + 2, 4 * e + 1, 4 * e + 1, 4 * e + 2, 4 * e + 3], 6 * e); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.BufferAttribute(scol, 3)); sg.setIndex(new THREE.BufferAttribute(sidx, 1));
+    const skirt = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide })); skirt.castShadow = skirt.receiveShadow = true; root.add(skirt);
+    SQ.terr = { geo, mesh, skirt, src, nv, gx, gy, s, zE, zS, zG, zF, vb, C, base, sP: new Float32Array(pl.nb), gP: new Float32Array(pl.nb), fP: new Float32Array(pl.nb), xP: new Float32Array(pl.nb) };
+    const T = SQ.terr, P3 = (q) => new THREE.Vector3(q[0] * cell - G3.cx, (q[2] - zc) * ex, -(q[1] * cell - G3.cy));
+    // pipes in lay order, drawn one and a half times true size; manholes and inlets
+    const U = pl.util; if (U.segs.length) {
+      const up = new THREE.Vector3(0, 1, 0), qn = new THREE.Quaternion(), m4 = new THREE.Matrix4(), scv = new THREE.Vector3(), pm = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.1 });
+      const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14, 1, false), pm, U.segs.length), full = new Float32Array(U.segs.length * 16);
+      U.segs.forEach((g, i) => { const a = P3(g.a), b = P3(g.b), d = b.clone().sub(a), L = d.length(), r = Math.max(0.6, g.d / 24) * 1.5; qn.setFromUnitVectors(up, L > 1e-6 ? d.clone().divideScalar(L) : up);
+        m4.compose(a.clone().add(b).multiplyScalar(0.5), qn, scv.set(r, L, r)); im.setMatrixAt(i, m4); m4.toArray(full, i * 16); const c = new THREE.Color(U3C[g.sys] || 0x888888).convertSRGBToLinear(); if (g.faint) c.lerp(new THREE.Color(0xd8d8d8).convertSRGBToLinear(), 0.4); im.setColorAt(i, c);
+        g.A = a; g.B = b; g.r = r; });
+      im.count = 0; im.castShadow = true; root.add(im); T.pipes = im; T.pfull = full; T.ppart = -1;
+      const S = U.structs; if (S.length) { const sim = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }), S.length);
+        S.forEach((s, i) => { const t = (s.top - zc) * ex, b = (s.bot - zc) * ex; m4.compose(new THREE.Vector3(s.x * cell - G3.cx, (t + b) / 2 + 0.2, -(s.y * cell - G3.cy)), qn.identity(), scv.set(s.w * 1.2, Math.max(0.5, t - b + 0.4), s.w * 1.2)); sim.setMatrixAt(i, m4);
+          sim.setColorAt(i, new THREE.Color(U3C[s.sys] || 0x888888).convertSRGBToLinear().lerp(new THREE.Color(0xc9c9c9).convertSRGBToLinear(), 0.55)); });
+        sim.count = 0; root.add(sim); T.structs = sim; }
+    }
+    // haul routes: chevrons that flow from cut to fill
+    const cv = document.createElement("canvas"); cv.width = 128; cv.height = 64; const cx2 = cv.getContext("2d"); cx2.fillStyle = "rgba(255,255,255,0)"; cx2.fillRect(0, 0, 128, 64); cx2.strokeStyle = "#ffffff"; cx2.lineWidth = 14; cx2.lineJoin = "round";
+    cx2.beginPath(); cx2.moveTo(34, 8); cx2.lineTo(74, 32); cx2.lineTo(34, 56); cx2.stroke(); const chev = new THREE.CanvasTexture(cv); chev.wrapS = THREE.RepeatWrapping; chev.encoding = THREE.sRGBEncoding; T.chev = chev;
+    const rmat = new THREE.MeshBasicMaterial({ map: chev, color: lin3(0xff8a1c), transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide });
+    const rgeo = new THREE.BufferGeometry(), NR = 64; rgeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(NR * 2 * 3), 3)); rgeo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(NR * 2 * 2), 2));
+    const ri = []; for (let i = 0; i + 1 < NR; i++) ri.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); rgeo.setIndex(ri);
+    const route = new THREE.Mesh(rgeo, rmat); route.renderOrder = 12; route.frustumCulled = false; route.visible = false; root.add(route); T.route = route; T.routeKey = -1; T.NR = NR;
+    { const L = pl.moves.filter(m => m.kind === "site"), mx = Math.max(1, ...L.map(m => m.cy)), ps = [], us = [], ix = []; let base0 = 0;
+      L.forEach(m => { const a = pl.blk[m.s].cp, b = pl.blk[m.d].fp, w = (3 + 9 * Math.sqrt(m.cy / mx)) / cell, dx = b[0] - a[0], dy = b[1] - a[1], Ln = Math.hypot(dx, dy) || 1, nxp = -dy / Ln * w / 2, nyp = dx / Ln * w / 2, n = Math.max(2, Math.ceil(Ln * cell / 30) + 1);
+        for (let i = 0; i < n; i++) { const f = i / (n - 1), x = a[0] + dx * f, y = a[1] + dy * f, k = Math.min(J.ny - 1, Math.max(0, Math.round(y))) * J.nx + Math.min(J.nx - 1, Math.max(0, Math.round(x))), z = J.reg[k] === 255 ? zc : Math.max(J.eg[k], J.fg[k]) / 100 + J.zbase + 2;
+          [[x + nxp, y + nyp], [x - nxp, y - nyp]].forEach(([qx, qy], j) => { ps.push(qx * cell - G3.cx, (z - zc) * ex + 2, -(qy * cell - G3.cy)); us.push(f * Ln * cell / 26, j); }); if (i) { const o = base0 + 2 * (i - 1); ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
+        base0 += 2 * n; });
+      const ag = new THREE.BufferGeometry(); ag.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ps), 3)); ag.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(us), 2)); ag.setIndex(ix);
+      const all = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ map: chev, color: lin3(0xffb25a), transparent: true, opacity: 0.6, depthTest: false, side: THREE.DoubleSide })); all.renderOrder = 11; all.visible = false; root.add(all); T.allRoutes = all; }
+    // the yard at the entrance: trailer, pickup, pipe, and the machines
+    const eq = SQ.eq = { sc: +$("seqscale").value || 2, list: [] }, sc = eq.sc, cen = pl.blk.reduce((a, o) => o ? [a[0] + o.cen[0] * o.nc, a[1] + o.cen[1] * o.nc, a[2] + o.nc] : a, [0, 0, 0]);
+    const C0 = [cen[0] / cen[2], cen[1] / cen[2]], en = pl.ent, din = [C0[0] - en[0], C0[1] - en[1]], dl = Math.hypot(din[0], din[1]) || 1; din[0] /= dl; din[1] /= dl;
+    const perp = [-din[1], din[0]], insideAt = (p) => { const c = Math.round(p[0]), r = Math.round(p[1]); return c >= 0 && r >= 0 && c < nx && r < ny && reg[r * nx + c] !== 255; };
+    let yard = en.slice(); for (let k = 1; k < 200; k++) { const p = [en[0] + din[0] * k * 10 / cell, en[1] + din[1] * k * 10 / cell]; if (k * 10 > 90 && insideAt(p)) { yard = p; break; } }
+    eq.yard = yard; eq.din = din; eq.perp = perp; eq.off = [en[0] - din[0] * 450 / cell, en[1] - din[1] * 450 / cell]; eq.C0 = C0;
+    eq.yardY = seqY(yard[0], yard[1]);
+    { const A = eq.off, B = en, dx = (B[0] - A[0]) * cell, dz = -(B[1] - A[1]) * cell, L = Math.hypot(dx, dz), road = new THREE.Mesh(new THREE.BoxGeometry(L, 1, 26), new THREE.MeshStandardMaterial({ color: lin3(0x8f8a80), roughness: 1, map: seqNoiseTex() }));
+      road.position.set((A[0] + B[0]) / 2 * cell - G3.cx, Math.min(eq.yardY, seqY(B[0], B[1])) - 0.6, -((A[1] + B[1]) / 2 * cell - G3.cy)); road.rotation.y = Math.atan2(-dz, dx); road.receiveShadow = true; root.add(road); }
+    const add = (o, name, s2) => { o.scale.setScalar(s2 || sc); o.userData.name = name; root.add(o); return o; };
+    eq.trailer = add(mkTrailer(M), "trailer", Math.min(sc, 1.6)); eq.pickup = add(mkPickup(M), "pickup", Math.min(sc, 1.6));
+    eq.exc = add(mkExcavator(M), "exc"); eq.dozer = add(mkDozer(M), "dozer"); eq.dozer2 = add(mkDozer(M), "dozer2"); eq.roller = add(mkRoller(M), "roller"); eq.grader = add(mkGrader(M), "grader");
+    eq.trucks = []; for (let i = 0; i < pl.trucks; i++) eq.trucks.push(add(mkTruck(M), "truck" + i));
+    eq.tbox = add(mkTrenchBox(M), "tbox", 1); eq.tbox.visible = false;
+    eq.trench = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), M.trench); eq.trench.visible = false; root.add(eq.trench);
+    eq.spoil = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10), M.spoil); eq.spoil.visible = false; eq.spoil.castShadow = eq.spoil.receiveShadow = true; root.add(eq.spoil);
+    eq.pile = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 36, 1), M.spoil); eq.pile.castShadow = eq.pile.receiveShadow = true; eq.pile.visible = false; root.add(eq.pile);
+    eq.stacks = (U.starts || []).map((st, i) => add(mkPipeStack(M, st.sys, st.d), "stack" + i, 1));
+    eq.order = [eq.pickup, eq.dozer, eq.dozer2, eq.exc, ...eq.trucks, eq.roller, eq.grader];
+    // parking: a row across the yard
+    eq.slot = new Map(); eq.order.forEach((o, i) => { const k = (i - (eq.order.length - 1) / 2) * 34 * Math.max(1, sc * 0.75) / cell; eq.slot.set(o, [yard[0] + perp[0] * k + din[0] * 60 / cell, yard[1] + perp[1] * k + din[1] * 60 / cell]); });
+    eq.trailerAt = [yard[0] + din[0] * (150 + 25 * sc) / cell - perp[0] * 60 / cell, yard[1] + din[1] * (150 + 25 * sc) / cell - perp[1] * 60 / cell];
+    eq.dust = mkDust(); root.add(eq.dust.pts);
+    eq.flagStart = mkFlag(M, 0xd98a1f); root.add(eq.flagStart); eq.flagEnt = mkFlag(M, 0x2f8a5b); root.add(eq.flagEnt); eq.flagPipe = mkFlag(M, 0x3d7fc4); root.add(eq.flagPipe);
+    [eq.flagStart, eq.flagEnt, eq.flagPipe].forEach(f => f.scale.setScalar(Math.max(1, sc * 0.8)));
+    eq.lbStart = mkLabel("Best start: first cut", "rgba(217,138,31,.95)"); eq.lbEnt = mkLabel("Site entrance and yard", "rgba(47,138,91,.95)"); eq.lbPipe = mkLabel("Pipe start", "rgba(61,127,196,.95)"); eq.lbWork = mkLabel(" ", "rgba(27,35,48,.85)");
+    [eq.lbStart, eq.lbEnt, eq.lbPipe].forEach(l => root.add(l));
+    // buildings that rise at the end
+    const ht = parseFloat($("bh3d").value) || 30; eq.bld = new THREE.Group(); root.add(eq.bld);
+    if (ht > 0) J.regions.forEach((rg, ri2) => { if (rg.type !== "building_pad" || !rg.rings) return; rg.rings.forEach(poly => { const ring = poly[0]; if (!ring || ring.length < 4) return;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; ring.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); if ((x1 - x0) * (y1 - y0) * cell * cell < 400) return;
+      const k = Math.min(ny - 1, Math.max(0, Math.round((y0 + y1) / 2))) * nx + Math.min(nx - 1, Math.max(0, Math.round((x0 + x1) / 2))), zb = reg[k] === 255 ? zc : fg[k] / 100 + zbase + state.dz;
+      const shp = new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x * cell - G3.cx, y * cell - G3.cy))); poly.slice(1).forEach(h => { if (h.length > 3) shp.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x * cell - G3.cx, y * cell - G3.cy)))); });
+      const g2 = new THREE.ExtrudeGeometry(shp, { depth: ht, bevelEnabled: false }); g2.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g2, [new THREE.MeshStandardMaterial({ color: lin3(0x9aa3ad), roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: lin3(0xe9e4dc), roughness: 0.8 })]); m.position.y = (zb - zc) * ex; m.castShadow = m.receiveShadow = true; eq.bld.add(m); }); });
+    T.key = ""; SQ.routesOn = $("seqroutes").checked;
+  }
+  // ---- heights on the playback terrain (display units), bilinear between its vertices
+  function seqY(col, row) { const T = SQ.terr, s = T.s, fx = Math.min(T.gx - 1.001, Math.max(0, col / s)), fy = Math.min(T.gy - 1.001, Math.max(0, row / s)), c = Math.floor(fx), r = Math.floor(fy), u = fx - c, w = fy - r, P = T.geo.attributes.position.array;
+    const v = [r * T.gx + c, r * T.gx + c + 1, (r + 1) * T.gx + c, (r + 1) * T.gx + c + 1], ok = v.map(i => T.vb[i] >= 0);
+    if (ok.every(Boolean)) return (P[3 * v[0] + 1] * (1 - u) + P[3 * v[1] + 1] * u) * (1 - w) + (P[3 * v[2] + 1] * (1 - u) + P[3 * v[3] + 1] * u) * w;
+    let s2 = 0, n = 0; v.forEach((i, j) => { if (ok[j]) { s2 += P[3 * i + 1]; n++; } }); if (n) return s2 / n;
+    return SQ.eq && SQ.eq.yardY != null ? SQ.eq.yardY : 0; }
+  function seqPut(o, col, row, hd, len) {   // stand a machine on the ground at (col,row), heading hd (radians in the cell frame), pitched with the slope
+    const cell = J.cell, y = seqY(col, row), L = (len || 10) * (o.scale.x || 1) / cell, ch = Math.cos(hd), sh = Math.sin(hd), yf = seqY(col + ch * L, row + sh * L), yb = seqY(col - ch * L, row - sh * L);
+    o.position.set(col * cell - G3.cx, y, -(row * cell - G3.cy)); o.rotation.set(0, hd, Math.max(-0.4, Math.min(0.4, Math.atan2(yf - yb, 2 * L * cell)))); o.visible = true; }
+  function seqSpin(o, dist) { const u = o.userData; if (!u.wheels) return; const a = -dist / ((u.r || 2) * (o.scale.x || 1)); u.wheels.forEach(w => w.rotation.z = a); if (u.drum) u.drum.rotation.z = a; }
+  function seqSweepPos(S, f) { const pl = SQ.plan; if (!S.ord.length) return null; f = Math.min(0.99999, Math.max(0, f)); let lo = 0, hi = S.ord.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (S.s[S.ord[m]] <= f) lo = m; else hi = m - 1; }
+    const b = S.ord[lo], s = S.s[b], e = S.e[b], u = e > s ? cl01((f - s) / (e - s)) : 0, dr = S.dir[lo], bxI = b % pl.bx, byI = (b / pl.bx) | 0;
+    return { col: (bxI + (dr > 0 ? u : 1 - u)) * pl.bs, row: (byI + 0.5) * pl.bs, hd: dr > 0 ? 0 : Math.PI, b }; }
+  function seqDayAt(t) { const pl = SQ.plan; for (const p of pl.phases) if (t < p.t1) return { p, day: p.d0 + (p.d1 - p.d0) * cl01((t - p.t0) / (p.t1 - p.t0)), fr: cl01((t - p.t0) / (p.t1 - p.t0)) };
+    const p = pl.phases[pl.phases.length - 1]; return { p, day: pl.D, fr: 1 }; }
+  function seqApply(t, dt) {
+    const pl = SQ.plan, T = SQ.terr, eq = SQ.eq; if (!pl || !T) return; if (G3.ex !== SQ.builtEx) { seqBuild(); }
+    const cell = J.cell, at = seqDayAt(t), ph = at.p, id = ph.id, idx = pl.phases.indexOf(ph), fr = at.fr, day = at.day;
+    const st = (pid) => { const j = pl.phases.findIndex(p => p.id === pid); return j < 0 ? 1 : j < idx ? 1 : j > idx ? 0 : fr; };
+    const fS = st("strip"), fG = st("grade"), fF = st("fine"), fU = st("util"), fX = st("finish");
+    const gday = id === "grade" ? day - ph.d0 : fG >= 1 ? Infinity : -1, uday = id === "util" ? day - ph.d0 : fU >= 1 ? Infinity : -1;
+    // ---- terrain: heights and colours from each block's stage
+    const key = [fS, gday, fF, fX].map(v => isFinite(v) ? v.toFixed(5) : v).join("|");
+    if (key !== T.key) { T.key = key;
+      const nb = pl.nb, sP = T.sP, gP = T.gP, fP = T.fP, xP = T.xP, sw = (S, f, out) => { for (let b = 0; b < nb; b++) out[b] = S.e[b] > S.s[b] ? cl01((f - S.s[b]) / (S.e[b] - S.s[b])) : (f > 0 ? 1 : 0); };
+      sw(pl.swS, fS, sP); sw(pl.swF, fF, fP); sw(pl.swX, fX, xP);
+      for (let b = 0; b < nb; b++) { const o = pl.blk[b]; if (!o) continue; let m = 0;
+        for (let j = pl.bmo[b]; j < pl.bmo[b + 1]; j++) { const mv = pl.moves[pl.bmi[j]]; m += pl.bmc[j] * cl01((gday - mv.a) / Math.max(1e-6, mv.b - mv.a)); }
+        const gs = pl.swG.e[b] > pl.swG.s[b] ? cl01((fG - pl.swG.s[b]) / (pl.swG.e[b] - pl.swG.s[b])) : fG, lf = pl.bmv[b] > 0 ? m / pl.bmv[b] : gs, tot = pl.bmv[b] + pl.loc[b];
+        gP[b] = tot > 0 ? (m + pl.loc[b] * lf) / tot : gs; }
+      const P = T.geo.attributes.position.array, Cc = T.geo.attributes.color.array, C = T.C, zc = G3.zc, ex = G3.ex;
+      for (let v = 0; v < T.nv; v++) { const b = T.vb[v]; if (b < 0) continue; const s = sP[b], g = gP[b], f = fP[b], x = xP[b];
+        let z = T.zE[v] - s * (T.zE[v] - T.zS[v]); if (g > 0) z = T.zS[v] + g * (T.zG[v] - T.zS[v]); if (x > 0) z = T.zG[v] + x * (T.zF[v] - T.zG[v]); P[3 * v + 1] = (z - zc) * ex;
+        const o = 15 * v; for (let c = 0; c < 3; c++) { let q = C[o + c]; q += (C[o + 3 + c] - q) * s; q += (C[o + 6 + c] - q) * g; q += (C[o + 9 + c] - q) * f; q += (C[o + 12 + c] - q) * x; Cc[3 * v + c] = q; } }
+      T.geo.attributes.position.needsUpdate = true; T.geo.attributes.color.needsUpdate = true; T.geo.computeVertexNormals(); T.geo.computeBoundingSphere();
+      const sp = T.skirt.geometry.attributes.position.array; for (let i = 0; i < T.src.length; i++) if (i % 4 < 2) sp[3 * i + 1] = P[3 * T.src[i] + 1];
+      T.skirt.geometry.attributes.position.needsUpdate = true; T.skirt.geometry.computeVertexNormals(); }
+    const see = id === "util", tm = T.mesh.material; if (tm.transparent !== see) { tm.transparent = see; tm.depthWrite = !see; tm.needsUpdate = true; } tm.opacity = see ? 0.55 : 1;
+    // ---- pipe laid so far
+    const U = pl.util; let laid = 0;
+    if (U.runs.length) { if (uday === Infinity) laid = U.lf; else if (uday >= 0) { const r = U.runs.find(o => uday < o.b) || U.runs[U.runs.length - 1]; laid = r.c0 + r.lf * cl01((uday - r.a) / Math.max(1e-6, r.b - r.a)); }
+      const S = U.segs, im = T.pipes, m4 = new THREE.Matrix4(); let lo = 0, hi = S.length; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m].c1 <= laid) lo = m + 1; else hi = m; }
+      if (T.ppart >= 0) { m4.fromArray(T.pfull, T.ppart * 16); im.setMatrixAt(T.ppart, m4); T.ppart = -1; }
+      let cnt = lo; if (lo < S.length && laid > S[lo].c0) { const g = S[lo], f = (laid - g.c0) / (g.c1 - g.c0), b = g.A.clone().lerp(g.B, f), d = b.clone().sub(g.A), L = d.length();
+        if (L > 1e-3) { m4.compose(g.A.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(L)), new THREE.Vector3(g.r, L, g.r)); im.setMatrixAt(lo, m4); T.ppart = lo; cnt++; } }
+      im.count = cnt; im.instanceMatrix.needsUpdate = true;
+      if (T.structs) { let n = 0; while (n < U.structs.length && U.structs[n].at <= laid + 2) n++; T.structs.count = n; } }
+    // ---- haul route for the current move
+    const movesNow = pl.moves; let mi = -1;
+    if (id === "grade" && movesNow.length) { let lo = 0, hi = movesNow.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (movesNow[m].b <= gday) lo = m + 1; else hi = m; } mi = lo; }
+    const mv = mi >= 0 ? movesNow[mi] : null, ptOf = (b, which) => b < 0 ? eq.off : which === "s" ? pl.blk[b].cp : pl.blk[b].fp;
+    const LP0 = mv ? (mv.kind === "import" ? eq.off : ptOf(mv.s, "s")) : null, DP = mv ? (mv.kind === "export" ? eq.off : ptOf(mv.d, "d")) : null;
+    T.route.visible = !!mv && mv.kind === "site";
+    if (mv) { const dx = DP[0] - LP0[0], dy = DP[1] - LP0[1], Ln = Math.hypot(dx, dy) || 1, ux = dx / Ln, uy = dy / Ln, w = 7 / cell, a = T.route.geometry.attributes.position.array, uvA = T.route.geometry.attributes.uv.array;
+      if (T.routeKey !== mi || (SQ.nfr++ % 6 === 0)) { T.routeKey = mi; for (let i = 0; i < T.NR; i++) { const f = i / (T.NR - 1), x = LP0[0] + dx * f, y = LP0[1] + dy * f, yy = seqY(x, y) + 2.2;
+        [[x - uy * w, y + ux * w], [x + uy * w, y - ux * w]].forEach(([qx, qy], j) => { const p = 3 * (2 * i + j); a[p] = qx * cell - G3.cx; a[p + 1] = yy; a[p + 2] = -(qy * cell - G3.cy); uvA[2 * (2 * i + j)] = f * Ln * cell / 26; uvA[2 * (2 * i + j) + 1] = j; }); }
+        T.route.geometry.attributes.position.needsUpdate = true; T.route.geometry.attributes.uv.needsUpdate = true; } }
+    if (SQ.play) T.chev.offset.x -= dt * 1.6;
+    T.allRoutes.visible = SQ.routesOn && (id === "grade" || id === "mob" || id === "strip");
+    // ---- machines
+    const sc = eq.sc, all = [eq.exc, eq.dozer, eq.dozer2, eq.roller, eq.grader, eq.pickup, ...eq.trucks], parked = new Set(all), D = eq.dust, tt = t;
+    const P2 = (col, row) => new THREE.Vector3(col * cell - G3.cx, seqY(col, row), -(row * cell - G3.cy));
+    const work = (o) => parked.delete(o), hdOf = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const tr = eq.trailerAt, en = pl.ent; seqPut(eq.trailer, tr[0], tr[1], hdOf(en, eq.C0) + Math.PI / 2, 20);
+    eq.stacks.forEach((s2, i) => seqPut(s2, eq.trailerAt[0] + eq.perp[0] * (55 + i * 28) / cell, eq.trailerAt[1] + eq.perp[1] * (55 + i * 28) / cell, hdOf(en, eq.C0) + Math.PI / 2, 8));
+    eq.tbox.visible = eq.trench.visible = eq.spoil.visible = false; eq.trucks.forEach(k => { k.userData.body.rotation.z = 0; k.userData.load.visible = false; });
+    let focus = null;
+    if (id === "mob") { eq.order.forEach((o, i) => { work(o); const u = smooth01(fr * 1.6 - i * 0.075), sl = eq.slot.get(o), A = eq.off, B = en, L1 = Math.hypot(B[0] - A[0], B[1] - A[1]), L2 = Math.hypot(sl[0] - B[0], sl[1] - B[1]), d = u * (L1 + L2);
+        let p, h; if (d < L1) { const f = d / L1; p = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]; h = hdOf(A, B); } else { const f = L2 ? (d - L1) / L2 : 1; p = [B[0] + (sl[0] - B[0]) * f, B[1] + (sl[1] - B[1]) * f]; h = u >= 1 ? hdOf(en, eq.C0) : hdOf(B, sl); }
+        seqPut(o, p[0], p[1], h, 10); seqSpin(o, d * cell); if (u > 0 && u < 1 && SQ.play && Math.random() < 0.25) dustEmit(D, P2(p[0], p[1]), 1, 9 * sc); });
+      focus = { p: [(en[0] + eq.yard[0]) / 2, (en[1] + eq.yard[1]) / 2], r: 260 + 60 * sc, ph: 0.5 }; }
+    if (id === "strip") { const a = seqSweepPos(pl.swS, fS), b = seqSweepPos(pl.swS, fS - 0.02);
+      [[eq.dozer, a, 0], [eq.dozer2, b, 0.35]].forEach(([o, q, off]) => { if (!q) return; work(o); const bob = Math.sin(tt * 1.3 + off * 5) * 10 / cell; seqPut(o, q.col + Math.cos(q.hd) * bob, q.row + off * pl.bs, q.hd, 8); if (SQ.play && Math.random() < 0.5) dustEmit(D, o.position, 1, 10 * sc); });
+      if (a) focus = { p: [a.col, a.row], r: 300 + 50 * sc, ph: 0.55 }; }
+    if (id === "grade" && mv) { const dx = DP[0] - LP0[0], dy = DP[1] - LP0[1], Ln = Math.hypot(dx, dy) || 1, ux = dx / Ln, uy = dy / Ln, side = [-uy, ux], h = Math.atan2(dy, dx);
+      const exAt = mv.kind === "import" ? (SQ.lastExc || eq.slot.get(eq.exc)) : [LP0[0] - ux * 10 * sc / cell, LP0[1] - uy * 10 * sc / cell]; if (mv.kind !== "import") SQ.lastExc = exAt;
+      const LP = mv.kind === "import" ? LP0 : [LP0[0] + side[0] * 22 * sc / cell, LP0[1] + side[1] * 22 * sc / cell];
+      work(eq.exc); seqPut(eq.exc, exAt[0], exAt[1], h + Math.PI, 9); const yawD = Math.atan2(LP[1] - exAt[1], LP[0] - exAt[0]) - (h + Math.PI);
+      const kx = mv.kind === "import" ? 0 : tt / 5.5; poseExc(eq.exc, kx, Math.atan2(Math.sin(yawD), Math.cos(yawD))); if (SQ.play && mv.kind !== "import" && (kx % 1) > 0.18 && (kx % 1) < 0.24 && Math.random() < 0.4) dustEmit(D, P2(LP0[0], LP0[1]), 2, 8 * sc);
+      const Lft = Math.hypot(DP[0] - LP[0], DP[1] - LP[1]) * cell, vel = 85, tT = Math.max(2.2, Lft / vel), tL = 2.6, tD = 2.2, Tc = tL + tT + tD + tT, rx = side[0] * 11 * sc / cell, ry = side[1] * 11 * sc / cell;
+      eq.trucks.forEach((k, i) => { work(k); const q = (((tt + i * Tc / eq.trucks.length) % Tc) + Tc) % Tc, u = k.userData; let p, hd, dist = 0;
+        if (q < tL) { p = LP; hd = h; u.load.visible = q > tL * 0.5; }
+        else if (q < tL + tT) { const f = smooth01((q - tL) / tT); p = [LP[0] + (DP[0] - LP[0]) * f, LP[1] + (DP[1] - LP[1]) * f]; hd = h; u.load.visible = true; dist = f * Lft; }
+        else if (q < tL + tT + tD) { const f = (q - tL - tT) / tD; p = DP; hd = h; u.body.rotation.z = Math.sin(Math.PI * f) * 0.95; u.load.visible = f < 0.45; dist = Lft; if (SQ.play && f > 0.3 && f < 0.7 && Math.random() < 0.6) dustEmit(D, P2(DP[0], DP[1]), 2, 12 * sc); }
+        else { const f = smooth01((q - tL - tT - tD) / tT); p = [DP[0] + (LP[0] - DP[0]) * f + rx, DP[1] + (LP[1] - DP[1]) * f + ry]; hd = h + Math.PI; dist = Lft * (1 + f); }
+        if (mv.kind === "export" && q >= tL + tT && q < tL + tT + tD) { u.body.rotation.z = 0; u.load.visible = true; }
+        seqPut(k, p[0], p[1], hd, 12); seqSpin(k, dist); if ((mv.kind === "export" && q >= tL + tT && q < tL + tT + tD) || (mv.kind === "import" && q < tL)) k.visible = false;
+        if (SQ.play && dist > 0 && Math.random() < 0.3) dustEmit(D, k.position, 1, 10 * sc); });
+      const dz = [DP[0] + ux * 26 * sc / cell, DP[1] + uy * 26 * sc / cell]; work(eq.dozer); const bob = Math.sin(tt * 0.9) * 14 * sc / cell; seqPut(eq.dozer, dz[0] + ux * bob, dz[1] + uy * bob, h, 8);
+      work(eq.roller); const rb = Math.sin(tt * 0.45) * 30 * sc / cell, rp = [DP[0] - side[0] * 28 * sc / cell + ux * rb, DP[1] - side[1] * 28 * sc / cell + uy * rb]; seqPut(eq.roller, rp[0], rp[1], h, 8); seqSpin(eq.roller, rb * cell);
+      if (mv.kind !== "import") { work(eq.dozer2); const b2 = Math.sin(tt * 0.8 + 1) * 12 * sc / cell; seqPut(eq.dozer2, LP0[0] - ux * 40 * sc / cell - side[0] * 20 * sc / cell + ux * b2, LP0[1] - uy * 40 * sc / cell - side[1] * 20 * sc / cell + uy * b2, h + Math.PI, 8); }
+      focus = { p: [LP0[0] * 0.6 + DP[0] * 0.4, LP0[1] * 0.6 + DP[1] * 0.4], r: Math.min(900, Math.max(240, Ln * cell * 0.9 + 140)) + 40 * sc, ph: 0.5 }; }
+    if (id === "fine") { const a = seqSweepPos(pl.swF, fF), b = seqSweepPos(pl.swF, fF - 0.025);
+      if (a) { work(eq.grader); seqPut(eq.grader, a.col, a.row, a.hd, 12); seqSpin(eq.grader, fF * 2e4); if (SQ.play && Math.random() < 0.3) dustEmit(D, eq.grader.position, 1, 9 * sc); focus = { p: [a.col, a.row], r: 300 + 50 * sc, ph: 0.55 }; }
+      if (b) { work(eq.roller); seqPut(eq.roller, b.col, b.row + 0.3 * pl.bs, b.hd, 8); seqSpin(eq.roller, fF * 2e4); } }
+    if (id === "util" && U.runs.length && uday >= 0) { const r = U.runs.find(o => uday < o.b) || U.runs[U.runs.length - 1], f = cl01((uday - r.a) / Math.max(1e-6, r.b - r.a));
+      let acc = 0, target = r.lf * f, H = r.p[0], dir = [1, 0]; for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) * cell; if (L <= 0) continue;
+        dir = [(b[0] - a[0]) / L * cell, (b[1] - a[1]) / L * cell]; if (acc + L >= target) { const u = (target - acc) / L; H = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; break; } acc += L; H = b; }
+      const dl2 = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / dl2, uy = dir[1] / dl2, h = Math.atan2(uy, ux), side = [-uy, ux];
+      const exP = [H[0] + ux * 17 * sc / cell, H[1] + uy * 17 * sc / cell]; work(eq.exc); seqPut(eq.exc, exP[0], exP[1], h + Math.PI, 9); poseExc(eq.exc, tt / 6, Math.PI / 2);
+      const ys = seqY(H[0], H[1]), zinv = (H[2] - G3.zc) * G3.ex, w = (r.d / 12 + 2.5), depth = Math.max(2, ys - zinv);
+      eq.tbox.visible = true; eq.tbox.position.set(H[0] * cell - G3.cx, ys, -(H[1] * cell - G3.cy)); eq.tbox.rotation.set(0, h, 0); eq.tbox.userData.set(w, depth + 1.2);
+      eq.trench.visible = true; const tl = 30; eq.trench.position.set((H[0] + ux * tl / 2 / cell) * cell - G3.cx, ys - depth / 2 + 0.2, -((H[1] + uy * tl / 2 / cell) * cell - G3.cy)); eq.trench.rotation.set(0, h, 0); eq.trench.scale.set(tl, depth, w);
+      eq.spoil.visible = true; const spP = [H[0] + side[0] * (w + 7) / cell + ux * 6 / cell, H[1] + side[1] * (w + 7) / cell + uy * 6 / cell]; eq.spoil.position.set(spP[0] * cell - G3.cx, seqY(spP[0], spP[1]), -(spP[1] * cell - G3.cy)); eq.spoil.rotation.set(0, h, 0); eq.spoil.scale.set(16, 3.2 + depth * 0.15, 5.5);
+      work(eq.roller); const bp = [H[0] - ux * 55 * sc / cell, H[1] - uy * 55 * sc / cell], rb = Math.sin(tt * 0.7) * 10 * sc / cell; seqPut(eq.roller, bp[0] + ux * rb, bp[1] + uy * rb, h, 8); seqSpin(eq.roller, rb * cell);
+      work(eq.trucks[0]); seqPut(eq.trucks[0], H[0] - side[0] * 30 * sc / cell - ux * 20 * sc / cell, H[1] - side[1] * 30 * sc / cell - uy * 20 * sc / cell, h, 12);
+      if (SQ.play && Math.random() < 0.25) dustEmit(D, P2(spP[0], spP[1]), 1, 6 * sc);
+      focus = { p: [H[0], H[1]], r: 170 + 45 * sc, ph: 0.62 }; SQ.pipeNow = r; }
+    if (id === "finish") { const a = seqSweepPos(pl.swX, fX), b = seqSweepPos(pl.swX, fX - 0.03);
+      if (a) { work(eq.dozer); seqPut(eq.dozer, a.col, a.row, a.hd, 8); if (SQ.play && Math.random() < 0.3) dustEmit(D, eq.dozer.position, 1, 9 * sc); }
+      if (b) { work(eq.grader); seqPut(eq.grader, b.col, b.row + 0.3 * pl.bs, b.hd, 12); seqSpin(eq.grader, fX * 2e4); }
+      focus = { p: eq.C0, r: Math.hypot(J.nx, J.ny) * cell * 0.62, ph: 0.62, spin: 0.05 }; }
+    parked.forEach(o => { const sl = eq.slot.get(o); if (sl) { seqPut(o, sl[0], sl[1], hdOf(en, eq.C0), 10); if (o.userData.kind === "exc") poseExc(o, 0.9, 0); } });
+    // topsoil stockpile beside the yard: grows with the strip, goes back out at the finish
+    const vol = pl.stripCY * 27 * cl01(fS) * (1 - cl01(fX)); eq.pile.visible = vol > 50;
+    if (eq.pile.visible) { const hgt = Math.cbrt(3 * vol / (4 * Math.PI)), pp = [eq.yard[0] + eq.perp[0] * (eq.order.length * 17 * Math.max(1, sc * 0.75) + 90) / cell, eq.yard[1] + eq.perp[1] * (eq.order.length * 17 * Math.max(1, sc * 0.75) + 90) / cell];
+      eq.pile.scale.set(hgt * 2, hgt * Math.min(G3.ex, 1.6), hgt * 2); eq.pile.position.set(pp[0] * cell - G3.cx, seqY(pp[0], pp[1]) + hgt * Math.min(G3.ex, 1.6) / 2 - 0.5, -(pp[1] * cell - G3.cy)); }
+    // buildings rise once the pads are done
+    const bp2 = smooth01((fX - 0.5) / 0.45); eq.bld.visible = bp2 > 0.001; eq.bld.children.forEach(m => { m.scale.y = Math.max(0.001, bp2); });
+    // flags and labels
+    const lab = (l, col, row, up, on) => { l.visible = on; if (!on) return; l.position.set(col * cell - G3.cx, seqY(col, row) + up, -(row * cell - G3.cy)); const h = G3.sph.r * 0.03; l.scale.set(h * l.userData.aspect, h, 1); };
+    const fl = (f, col, row, on) => { f.visible = on; if (on) seqPut(f, col, row, 0, 1); f.rotation.z = 0; };
+    const sP0 = pl.start, ps0 = U.starts && U.starts[0];
+    fl(eq.flagEnt, en[0], en[1], true); lab(eq.lbEnt, en[0], en[1], 36 * Math.max(1, sc * 0.8), id === "mob" || id === "finish" || t < 0.5);
+    fl(eq.flagStart, sP0[0], sP0[1], (id === "grade" || id === "strip" || id === "mob") && !!pl.best); lab(eq.lbStart, sP0[0], sP0[1], 36 * Math.max(1, sc * 0.8), (id === "strip" || id === "mob" || (id === "grade" && fr < 0.35)) && !!pl.best);
+    if (ps0) { const cur = id === "util" && SQ.pipeNow ? U.starts.find(s2 => s2.sys === SQ.pipeNow.sys) || ps0 : ps0; fl(eq.flagPipe, cur.p[0], cur.p[1], id === "util" || id === "fine");
+      if (eq.lbPipe.userData.txt !== cur.sys) { eq.root2 = 1; const nl = mkLabel(`${SQSYS[cur.sys] || cur.sys} starts here (${cur.sys === "water" ? "tie-in" : "outfall"})`, "rgba(61,127,196,.95)"); SQ.root.remove(eq.lbPipe); eq.lbPipe = nl; nl.userData.txt = cur.sys; SQ.root.add(nl); }
+      lab(eq.lbPipe, cur.p[0], cur.p[1], 36 * Math.max(1, sc * 0.8), id === "util" || id === "fine"); } else { eq.flagPipe.visible = false; eq.lbPipe.visible = false; }
+    if (D) { if (SQ.play) dustStep(D, dt); D.pts.material.uniforms.uScale.value = (G3.renderer.domElement.height || 600) / (2 * Math.tan(20 * Math.PI / 180)); }
+    if (focus) { focus.y = seqY(focus.p[0], focus.p[1]); SQ.focus = focus; }
+    // ---- heads-up text
+    const moved = mv ? mv.c0 + mv.cy * cl01((gday - mv.a) / Math.max(1e-6, mv.b - mv.a)) : (fG >= 1 ? pl.cyTot : 0);
+    $("hud3dname").textContent = SQPH[id][0];
+    const parts = [`Day ${Math.min(Math.round(pl.D), Math.max(1, Math.ceil(day)))} of ${Math.round(pl.D)}`];
+    if (pl.cyTot > 0) parts.push(`${fmt(moved)} of ${fmt(pl.cyTot)} BCY hauled`);
+    if (U.lf > 0) parts.push(`${fmt(laid)} of ${fmt(U.lf)} LF pipe laid`);
+    if (mv) parts.push(mv.kind === "site" ? `move ${mi + 1} of ${movesNow.length}: ${fmt(mv.cy)} BCY, ${fmt(mv.L)} ft haul, ${seqRegName(pl.blk[mv.s].reg)} to ${seqRegName(pl.blk[mv.d].reg)}` : mv.kind === "export" ? `export ${fmt(mv.cy)} BCY off site` : `import ${fmt(mv.cy)} BCY`);
+    if (id === "util" && SQ.pipeNow) parts.push(`${SQSYS[SQ.pipeNow.sys] || SQ.pipeNow.sys} ${SQ.pipeNow.d} in, ${fmt(SQ.pipeNow.dep, 1)} ft deep`);
+    $("hud3dsub").textContent = parts.join(" \u00b7 ");
+    $("seqhead").style.left = (100 * t / pl.T) + "%"; $("seqday").textContent = `Day ${Math.min(Math.round(pl.D), Math.max(1, Math.ceil(day)))} / ${Math.round(pl.D)}`;
+    if (SQ.card !== idx) { SQ.card = idx; seqCard(SQPH[id][0], seqCardText(id)); }
+    if (t >= pl.T - 0.05 && SQ.card !== 99) { SQ.card = 99; seqCard("Ready for vertical construction", `About ${Math.round(pl.D)} working days from mobilization to finish out (estimated, one spread)`); }
+  }
+  function seqCardText(id) { const pl = SQ.plan, U = pl.util;
+    if (id === "mob") return "Equipment, the job trailer and the pipe arrive at the site entrance";
+    if (id === "strip") return `${fmt(pl.SY / 4840, 1)} acres cleared, ${fmt(pl.stripCY)} CY of topsoil stripped ${fmt(pl.stripFt * 12)} in deep and stockpiled for respread`;
+    if (id === "grade") return `${fmt(pl.onsite)} BCY cut to fill, average haul ${fmt(pl.avgHaul)} ft` + (pl.exp > 1 ? `, ${fmt(pl.exp)} BCY export` : "") + (pl.imp > 1 ? `, ${fmt(pl.imp)} BCY import` : "") + (pl.startBlk ? `, starting in the ${seqRegName(pl.startBlk.reg)} cut on the ${seqCompass(pl.start[0], pl.start[1])}` : "");
+    if (id === "fine") return `${fmt(pl.SY)} SY trimmed to subgrade and proof rolled`;
+    if (id === "util") return `${fmt(U.lf)} LF of pipe, ${U.sysOrder.map(s => (SQSYS[s] || s).toLowerCase()).join(", then ")}, each laid from the downstream end`;
+    return J.regions.some(r => r.type === "building_pad") ? "Topsoil respread, paving by others, building pads ready" : pl.earth ? "Topsoil respread and the site dressed to finish grade" : "Trenches backfilled and the ground restored"; }
+  function seqCard(h, s) { const c = $("seqcard"); $("seqcardh").textContent = h; $("seqcards").textContent = s; c.hidden = false; c.classList.remove("show"); void c.offsetWidth; c.classList.add("show"); }
+  function seqCamera(dt) { if (!SQ.cine || !SQ.focus) return; const f = SQ.focus, k = 1 - Math.exp(-dt * 1.3), tg = [f.p[0] * J.cell - G3.cx, f.y, -(f.p[1] * J.cell - G3.cy)];
+    for (let i = 0; i < 3; i++) G3.tgt[i] += (tg[i] - G3.tgt[i]) * k; G3.sph.r = Math.exp(Math.log(G3.sph.r) + (Math.log(f.r) - Math.log(G3.sph.r)) * k * 0.8); G3.sph.ph += (f.ph - G3.sph.ph) * k; G3.sph.th += dt * (f.spin || 0.035); G3.goal = null; }
+  function seqLoop(now) { SQ.raf = 0; if (!SQ.on || !G3.on || !SQ.plan) return; const dt = Math.min(0.1, Math.max(0, (now - (SQ.last || now)) / 1000)); SQ.last = now;
+    if (SQ.play) { SQ.t += dt * SQ.speed; if (SQ.t >= SQ.plan.T) { SQ.t = SQ.plan.T; SQ.play = false; seqPlayBtn(); } }
+    seqApply(SQ.t, dt * SQ.speed); seqCamera(dt); draw3D(); if (SQ.play) SQ.raf = requestAnimationFrame(seqLoop); }
+  function seqKick() { SQ.last = 0; if (!SQ.raf) SQ.raf = requestAnimationFrame(seqLoop); }
+  function seqPlayBtn() { $("seqplay").textContent = SQ.play ? "\u275a\u275a Pause" : SQ.t >= (SQ.plan ? SQ.plan.T : 0) - 0.05 ? "\u21bb Replay" : "\u25b6 Play"; }
+  function seqTimeline() { const pl = SQ.plan; $("seqsegs").innerHTML = pl.phases.map(p => `<div style="flex:${p.sec} 1 0;background:${SQPH[p.id][1]}" title="${SQPH[p.id][0]}: about ${fmt(p.days, 1)} working days"><span>${SQPH[p.id][0]}</span></div>`).join(""); }
+  function seqReport() {
+    const pl = SQ.plan, U = pl.util, E = (p) => `E ${fmt(J.x0 + p[0] * J.cell)} / N ${fmt(J.y0 + p[1] * J.cell)}`, saved = pl.best && pl.worst > 0 ? 100 * (1 - pl.best.cost / pl.worst) : 0;
+    const lines = [];
+    if (pl.best) lines.push(`<b>Best place to start the dirt:</b> the ${seqRegName(pl.startBlk.reg)} cut on the ${seqCompass(pl.start[0], pl.start[1])} of the site (${E(pl.start)}), feeding ${!pl.firstDst ? "the nearest fill" : pl.firstDst.tier === 0 ? "the building pad fills" : seqRegName(pl.blk[pl.firstDst.d].reg)} first.${pl.firstDst && pl.firstDst.tier === 0 ? " The pad fills go first because the pads are the critical path for the buildings." : ""} Of the ${pl.ntry} starting cuts tried, this one has the excavator walk ${fmt(pl.best.cost)} ft between cuts over the whole job, against ${fmt(pl.avg)} ft on average and ${fmt(pl.worst)} ft at worst (${fmt(saved)}% less).`);
+    if (pl.onsite + pl.exp + pl.imp + pl.local < 1) lines.push(`<b>Haul:</b> no mass grading on this job; finish grade follows the existing ground, so the work is the pipe.`); else lines.push(`<b>Haul:</b> ${fmt(pl.onsite)} BCY moved cut to fill on site in ${pl.moves.filter(m => m.kind === "site").length} moves, shortest pairs first, average haul ${fmt(pl.avgHaul)} ft; ${fmt(pl.local)} BCY more is cut and filled within 50 ft and pushed by dozer.` + (pl.exp > 1 ? ` ${fmt(pl.exp)} BCY left over is exported through the entrance.` : "") + (pl.imp > 1 ? ` ${fmt(pl.imp)} BCY is short and imported through the entrance.` : "") + ` Shrink ${fmt(pl.shrink * 100)}% (fill volumes converted to bank).`);
+    lines.push(`<b>Site entrance and yard:</b> ${E(pl.ent)}, ${pl.entWhy === "picked" ? "as picked" : pl.entWhy === "export" || pl.entWhy === "import" ? `the point on the limits line with the least haul for the ${pl.entWhy}` : `the point on the limits line ${pl.entWhy}`}. Use Pick site entrance to move it to the real construction entrance; the plan reruns.`);
+    if (U.runs.length) lines.push(`<b>Pipe:</b> ${U.starts.map(s => `${SQSYS[s.sys] || s.sys} from the ${s.sys === "water" ? "end nearest the entrance" : `outfall at invert ${fmt(s.z, 2)}`} (${E(s.p)}) upstream`).join("; ")}. ${U.sysOrder.length > 1 ? "Deepest system first, so shallower lines are not undermined; water last." : ""} Branches are laid after the main they tie into, downstream first.`);
+    lines.push(`<b>Durations</b> are rough production rates for the presentation (one excavator with ${pl.trucks} 40-ton trucks, about 18 BCY a load; 1,200 BCY a day for import or export; pipe 90 to 240 LF a day by depth and size, water 450). They are not a schedule.`);
+    $("seqsum").innerHTML = lines.map(l => `<p>${l}</p>`).join("");
+    const crew = { mob: "lowboys, pickup, job trailer",  strip: "2 dozers", grade: `excavator, ${pl.trucks} trucks, 2 dozers, padfoot roller`, fine: "motor grader, roller", util: "excavator, trench box, roller, truck", finish: "dozer, motor grader" };
+    $("seqtable").querySelector("tbody").innerHTML = pl.phases.map(p => `<tr><td><span class="sw" style="background:${SQPH[p.id][1]}"></span>${SQPH[p.id][0]}</td><td>${seqCardText(p.id)}</td><td>${fmt(p.days, 1)}</td><td>${fmt(p.d0, 0)} to ${fmt(p.d1, 0)}</td><td>${crew[p.id]}</td></tr>`).join("");
+    $("seqmovesn").textContent = `Haul moves in order (${pl.moves.length})`;
+    $("seqmoves").querySelector("tbody").innerHTML = pl.moves.slice(0, 600).map((m, i) => `<tr><td>${i + 1}</td><td>${m.kind === "import" ? "import" : seqRegName(pl.blk[m.s].reg) + " (" + E(pl.blk[m.s].cp) + ")"}</td><td>${m.kind === "export" ? "export" : seqRegName(pl.blk[m.d].reg) + " (" + E(pl.blk[m.d].fp) + ")"}</td><td>${fmt(m.cy)}</td><td>${fmt(m.L)}</td><td>${fmt(m.a, 1)}</td></tr>`).join("");
+  }
+  async function seqCSV() { const pl = SQ.plan; if (!pl) return; const q = (v) => `"${String(v).replace(/"/g, '""')}"`, E = (p) => [(J.x0 + p[0] * J.cell).toFixed(1), (J.y0 + p[1] * J.cell).toFixed(1)];
+    const rows = [["#", "Kind", "From", "From E", "From N", "To", "To E", "To N", "BCY", "Haul ft", "Start day", "End day"]].concat(pl.moves.map((m, i) => { const a = m.s >= 0 ? pl.blk[m.s].cp : pl.ent, b = m.d >= 0 ? pl.blk[m.d].fp : pl.ent;
+      return [i + 1, m.kind, m.s >= 0 ? seqRegName(pl.blk[m.s].reg) : "import", ...E(a), m.d >= 0 ? seqRegName(pl.blk[m.d].reg) : "export", ...E(b), m.cy.toFixed(0), m.L.toFixed(0), m.a.toFixed(2), m.b.toFixed(2)]; }));
+    const text = rows.map(r => r.map(q).join(",")).join("\r\n"), filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_haul_plan.csv`;
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+    if (dl) { try { await dl.save({ filename, data: text }); } catch (e) { /* the viewer declined */ } return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+  function seqEnter() {
+    if (!J || !res || !G3.on || !init3D()) return; if (G3.job !== J) update3D(); if (!G3.job) return;
+    SQ.plan = seqPlan(); SQ.job = J; SQ.on = true; SQ.t = 0; SQ.card = -1; SQ.play = true; SQ.cine = $("seqcine").checked; SQ.speed = +$("seqspeed").value || 1; SQ.pipeNow = null; SQ.lastExc = null;
+    seqBuild(); seqTimeline(); seqReport();
+    $("seqbox").hidden = false; $("seqbar").hidden = false; $("stage3d").classList.add("seq"); $("seq3d").textContent = "Rebuild job sequence"; $("clashbox").hidden = true;
+    seqPlayBtn(); seqKick();
+  }
+  function seqExit() { SQ.on = false; SQ.play = false; if (SQ.raf) cancelAnimationFrame(SQ.raf); SQ.raf = 0; seqClear(); SQ.picking = false;
+    $("seqbox").hidden = true; $("seqbar").hidden = true; $("seqcard").hidden = true; $("stage3d").classList.remove("seq", "picking"); $("seq3d").textContent = "\u25b6 Play job sequence";
+    if (G3.mesh) { G3.mesh.visible = G3.skirt.visible = true; } if (G3.on && J && res) update3D(); }
+  $("seq3d").addEventListener("click", seqEnter); $("seqexit").addEventListener("click", seqExit); $("seqcsv").addEventListener("click", seqCSV);
+  $("seqplay").addEventListener("click", () => { if (!SQ.on) return; if (!SQ.play && SQ.t >= SQ.plan.T - 0.05) { SQ.t = 0; SQ.card = -1; } SQ.play = !SQ.play; seqPlayBtn(); seqKick(); });
+  $("seqspeed").addEventListener("change", () => { SQ.speed = +$("seqspeed").value || 1; });
+  $("seqcine").addEventListener("change", () => { SQ.cine = $("seqcine").checked; seqKick(); });
+  $("seqroutes").addEventListener("change", () => { SQ.routesOn = $("seqroutes").checked; if (SQ.on) seqKick(); });
+  ["seqtrucks", "seqscale"].forEach(id => $(id).addEventListener("change", () => { if (SQ.on) { const t = SQ.t; seqEnter(); SQ.t = Math.min(t, SQ.plan.T); SQ.card = -1; } }));
+  $("seqpick").addEventListener("click", () => { if (!SQ.on) return; SQ.picking = !SQ.picking; $("stage3d").classList.toggle("picking", SQ.picking); $("seqpick").textContent = SQ.picking ? "Click the model at the entrance" : "Pick site entrance"; });
+  { let down = null; const gl = $("gl");
+    gl.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; if (SQ.on && SQ.cine && !SQ.picking) { SQ.cine = false; $("seqcine").checked = false; } }, true);
+    gl.addEventListener("wheel", () => { if (SQ.on && SQ.cine) { SQ.cine = false; $("seqcine").checked = false; } }, true);
+    gl.addEventListener("pointerup", (e) => { if (!SQ.on || !SQ.picking || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const h = pick3D(e); if (!h) return;
+      let bd = Infinity, best = null; (SQ.plan.per || []).forEach(p => { const d = Math.hypot(p[0] - h.col, p[1] - h.row); if (d < bd) { bd = d; best = p; } }); if (!best) return;
+      SQ.entrance = { col: best[0], row: best[1] }; SQ.picking = false; $("stage3d").classList.remove("picking"); $("seqpick").textContent = "Pick site entrance"; seqEnter(); }); }
+  { const tr = $("seqtrack"); let drag = false; const go = (e) => { if (!SQ.on) return; const r = tr.getBoundingClientRect(); SQ.t = cl01((e.clientX - r.left) / r.width) * SQ.plan.T; SQ.card = -1; seqPlayBtn(); seqKick(); };
+    tr.addEventListener("pointerdown", (e) => { drag = true; tr.setPointerCapture(e.pointerId); go(e); }); tr.addEventListener("pointermove", (e) => { if (drag) go(e); }); tr.addEventListener("pointerup", () => { drag = false; }); }
   document.querySelectorAll("#viewseg button").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("#viewseg button").forEach(x => x.setAttribute("aria-pressed", x === b)); G3.on = b.dataset.view === "3d";
     document.querySelector(".mapscroll").style.display = G3.on ? "none" : ""; $("legend").style.display = G3.on ? "none" : ""; $("view3d").hidden = !G3.on;
@@ -2874,6 +3510,7 @@ ${text}`;
 
   // ================================================================ open a job
   function openJob(job) {
+    if (SQ.on) seqExit(); SQ.entrance = null;
     J = job; const { nx, ny, eg, fg, reg, zbase } = J;
     if (api.on) { JB = job.savedBid && job.savedBid.items ? job.savedBid : { items: {}, custom: [], trucks: job.savedBid ? job.savedBid.trucks : null }; JBname = job.name; }
     zmin = Infinity; zmax = -Infinity;
