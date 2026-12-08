@@ -8,7 +8,7 @@
   "expires": "2027-01-08",
   "type": "material",
   "scope": "The Thomas at Westpointe: utility, erosion control, select fill and rock material budget prices",
-  "notes": "Rev 3 (2026-12-08): utility pipe, manholes, cleanouts, valves, hydrants, fittings, meter assembly, RPZ, risers and casing from Core & Main bid 5283990 (rev 12/2/26 per plans 10/23/26, SAWS spec, total $673,103.91, no tax). Assemblies are rolled into the takeoff's lines (restraints, boxes, risers per manhole). Storm structures, aggregate, select fill, riprap and erosion control are still estimator budget figures: replace with Rinker/Forterra and pit quotes. Tax not included. Each line's basis says where its price comes from.",
+  "notes": "Rev 4 (2026-12-08): manholes priced as 48 in x 6 ft, with the depth over 6 ft as its own line (manhole extra depth, VF, $128 per 1 ft riser section; depths from the plan tops and inverts). Rev 3 (2026-12-08): utility pipe, manholes, cleanouts, valves, hydrants, fittings, meter assembly, RPZ, risers and casing from Core & Main bid 5283990 (rev 12/2/26 per plans 10/23/26, SAWS spec, total $673,103.91, no tax). Assemblies are rolled into the takeoff's lines (restraints, boxes, risers per manhole). Storm structures, aggregate, select fill, riprap and erosion control are still estimator budget figures: replace with Rinker/Forterra and pit quotes. Tax not included. Each line's basis says where its price comes from.",
   "source": "projects/thomas_westpointe/export_app_data.py (PRICES)",
   "items": [
    {
@@ -364,30 +364,39 @@
    },
    {
     "id": "mh48",
-    "description": "48 in sanitary manhole to 10 ft, ring and cover, boots, wrap",
+    "description": "48 in x 6 ft sanitary manhole, ring and cover, boots, wrap (extra depth is its own VF line)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 3357.28,
+    "unitPrice": 2806.88,
     "ext": null,
-    "basis": "Core & Main 5283990 (rev 12/2/26): 10 private manholes $23,890 + I&I barriers and wraps $4,178.80 + 43 extra-depth risers at $128, per manhole"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 10 private 48 in x 6 ft manholes $23,890 + I&I barriers and wraps $4,178.80, per manhole; the 43 quoted extra-depth risers are carried as manhole extra depth VF"
    },
    {
     "id": "mh48d",
-    "description": "48 in sanitary manhole 10-17 ft (SAWS), extra risers, ring and cover",
+    "description": "48 in x 6 ft sanitary manhole (SAWS), ring and cover (extra depth is its own VF line)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 3493.01,
+    "unitPrice": 2843.16,
     "ext": null,
-    "basis": "Core & Main 5283990 (rev 12/2/26): 11 standard SAWS manholes $26,678.09 + I&I barrier and wrap $417.88 + 1/13 of the 66 extra-depth risers at $128, per manhole"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 11 standard SAWS 48 in x 6 ft manholes $26,678.09 + I&I barrier and wrap $417.88, per manhole; the 66 quoted extra-depth risers are carried as manhole extra depth VF"
    },
    {
     "id": "mhdrop",
-    "description": "48 in sanitary manhole with external drop assembly (SAWS)",
+    "description": "48 in x 6 ft sanitary manhole with external drop assembly (SAWS; extra depth is its own VF line)",
     "unit": "EA",
     "qty": null,
-    "unitPrice": 5230.35,
+    "unitPrice": 4580.5,
     "ext": null,
-    "basis": "Core & Main 5283990 (rev 12/2/26): 2 drop manholes with drop fittings $8,325.24 + I&I barrier and wrap $417.88 + 1/13 of the 66 extra-depth risers, per manhole"
+    "basis": "Core & Main 5283990 (rev 12/2/26): 2 drop manholes with drop fittings $8,325.24 + I&I barrier and wrap $417.88, per manhole"
+   },
+   {
+    "id": "mhvf",
+    "description": "48 in manhole extra depth over 6 ft (1 ft precast riser sections)",
+    "unit": "VF",
+    "qty": null,
+    "unitPrice": 128.0,
+    "ext": null,
+    "basis": "Core & Main 5283990 (rev 12/2/26): 48 in x 1 ft concrete manhole riser section $128 (the quoted manholes are 48 in x 6 ft)"
    },
    {
     "id": "co",
@@ -806,7 +815,7 @@
    "versions": [
     "ew-thomas-site"
    ],
-   "rev": 3
+   "rev": 4
   },
   {
    "line": "ss6",
@@ -1042,7 +1051,7 @@
    "versions": [
     "ew-thomas-sewer"
    ],
-   "rev": 3
+   "rev": 4
   },
   {
    "line": "mhdrop",
@@ -1052,7 +1061,7 @@
    "versions": [
     "ew-thomas-sewer"
    ],
-   "rev": 3
+   "rev": 4
   },
   {
    "line": "ss12",
@@ -1125,6 +1134,18 @@
     "ew-thomas-site"
    ],
    "rev": 3
+  },
+  {
+   "line": "mhvf",
+   "custom": {
+    "desc": "Onsite sewer manholes: extra depth over 6 ft, AA1 7.0, AA2 11.5, AA3 11.8, AA4 8.6, AA5 13.8, AA6 12.9, AA7 10.5, BB1 10.1, CC1 7.5, CC2 6.7 ft deep (top to lowest invert); 48 in x 6 ft manhole in the EA price",
+    "unit": "VF",
+    "qty": 40.7
+   },
+   "versions": [
+    "ew-thomas-site"
+   ],
+   "rev": 4
   },
   {
    "line": "gv6",
@@ -1516,6 +1537,18 @@
    "versions": [
     "ew-thomas-sewer"
    ]
+  },
+  {
+   "line": "mhvf",
+   "custom": {
+    "desc": "Line A manholes: extra depth over 6 ft, A1 12.3, A2 10.9, A3 9.6, A4 8.9, A5 9.3, A6 10.2, A7 8.4, A8 9.7, A9 12.2, A10 8.9, A11 10.1, A12 17.0, A13 15.9 ft deep (top to lowest invert); 48 in x 6 ft manhole in the EA price",
+    "unit": "VF",
+    "qty": 65.6
+   },
+   "versions": [
+    "ew-thomas-sewer"
+   ],
+   "rev": 4
   },
   {
    "line": "silt",
