@@ -276,6 +276,25 @@ const STUDIO_JOBS = [
     grading: null,
     extraFlags: ['Segment 1D: mainline 24 / 20 / 16 in, laterals 1D-05, 1D-10, 1D-11, well sites 5, 10, 11, roads D, D10, D11, crossings C and D'],
   },
+  {
+    // Methodist Hospital Parking Garage 4 and Support Services (HCA; Perkins&Will, Catalyst Design Group civil, permit
+    // set 11/06/2026, civil composite DWG 2026-11-24; ECS geotech 20:2587). CAD is Texas South Central GRID (no surface
+    // factor). Storm A1-A12, the sewer main reroute, gas and electric are in the early release package (ERP), not here.
+    key: 'methodist-garage',
+    file: 'methodist_garage.json',
+    projectId: 'proj-methodist-garage4',
+    projectName: 'Methodist Hospital - Parking Garage 4 and Support Services',
+    location: 'San Antonio TX (Bexar County)',
+    versionId: 'ew-methodist-garage4',
+    scenarioKey: 'permit-set',
+    scenarioRole: 'site',
+    sort: 17,
+    modelRev: 1,
+    aerial: 'methodist_garage_aerial.png',
+    grading: null,
+    projectFlags: ['grid is Texas South Central state plane GRID ft (EPSG:2278, no surface factor), 2 ft cells; outside the survey the ground is USGS 3DEP lidar for the picture only', 'starred C6.0 storm (A1-A12), the rerouted sewer main, gas and electric are installed with the early release package: listed, not priced', 'asphalt sections are the upper end of the C8.0 ranges (geotech has no pavement section): 5 on 8 in heavy, 3 on 6 in light', 'over-excavation of possible fill under Level 1 assumed 5 ft below existing (geotech 2.5-10 ft): ALLOWANCE', 'sub-level dewatering is an allowance; shoring flagged, not priced', 'not in scope: paving materials, walls, garage structure and drilled piers'],
+    extraFlags: [],
+  },
 ];
 
 module.exports = { STUDIO_JOBS, BUCEES_PROJECT_ID, INNOVATION_REF_FLAG };

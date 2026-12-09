@@ -3654,7 +3654,7 @@ ${text}`;
     try { const v = localStorage.getItem(BKEY); if (v) { const o = JSON.parse(v); if (o && o.equip && o.crews) B = o; } } catch (e) {}
     // quotes that ship with the page (db/build-quotes-json.js); read before any job opens so their prices can seed a new bid
     try { const r = await fetch("quotes.json"); if (r.ok) QSPECS = await r.json(); } catch (e) { QSPECS = []; }
-    for (const f of ["data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json", "thomas.json", "thomas_sewer.json", "thomas_tillman.json", "thomas_cottonwood.json", "carrizo_1c.json", "carrizo_1d.json"]) {
+    for (const f of ["data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json", "thomas.json", "thomas_sewer.json", "thomas_tillman.json", "thomas_cottonwood.json", "carrizo_1c.json", "carrizo_1d.json", "methodist_garage.json"]) {
       try { const D = await (await fetch(f)).json(); const job = jobFromExport(D); job.file = f; jobs.push(job); addJobOption(job); if (jobs.length === 1) { $("jobpick").value = "0"; openJob(job); } }
       catch (e) { $("status").textContent = `${f} could not load; upload a job above. ${e}`; }
     }
