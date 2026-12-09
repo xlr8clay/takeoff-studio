@@ -636,7 +636,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
   function jobFromExport(D) {
     const j = { name: D.name, sub: `${D.frame} \u00b7 ${fmt(D.nx)} \u00d7 ${fmt(D.ny)} cells at ${D.cell} ft`, nx: D.nx, ny: D.ny, x0: D.x0, y0: D.y0, cell: D.cell, zbase: D.zbase,
       eg: b64(D.eg, Int16Array), fg: b64(D.fg, Int16Array), reg: b64(D.reg, Uint8Array), dist10: b64(D.dist10, Uint8Array), near: b64(D.near, Uint8Array),
-      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, utilities: D.utilities || null, util3d: D.util3d || null, sequence: D.sequence || null, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
+      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, utilities: D.utilities || null, util3d: D.util3d || null, sequence: D.sequence || null, context3d: !!D.context3d, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
       defaults: { strip: D.spec.strip_in, shrink: 0, swell: 0, moist: 6, overbuild: 1 },
       basis: D.basis || [
         "Surfaces: existing ground from the C-GRAD-PL survey contours and shots; finish grade from the plan's 3D feature lines, 183 spot grades and contours. Both are constrained TINs sampled on a 1 ft grid, Texas South Central state plane feet.",
@@ -2549,7 +2549,7 @@ ${text}`;
   const egShort = (i) => J.egNames[i].split(" (")[0];
   function surfZ(which) {   // ft, NaN outside limits; subgrade and finish grade follow the panel settings
     const { nx, ny, fg, reg, zbase } = J, eg = which === "egalt" && J.egAll ? J.egAll[1 - (J.egSel || 0)] : J.eg, z = new Float32Array(nx * ny);
-    for (let k = 0; k < nx * ny; k++) { if (reg[k] === 255) { z[k] = NaN; continue; }
+    for (let k = 0; k < nx * ny; k++) { if (reg[k] === 255) { z[k] = J.context3d ? eg[k] / 100 + zbase : NaN; continue; }   // corridor jobs show the ground around the work
       z[k] = which === "eg" || which === "egalt" ? eg[k] / 100 + zbase : which === "strip" ? eg[k] / 100 + zbase - state.strip / 12 : which === "fg" ? fg[k] / 100 + zbase + state.dz : fg[k] / 100 + zbase + state.dz - res.secCell[k]; }
     return z;
   }
@@ -2628,7 +2628,7 @@ ${text}`;
     const nv = gx * gy, pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), samp = G3.samp = new Int32Array(nv);
     for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c, col = Math.min(nx - 1, c * s), row = Math.min(ny - 1, r * s); samp[v] = row * nx + col;
       pos[3 * v] = col * cell - G3.cx; pos[3 * v + 2] = -(row * cell - G3.cy); uv[2 * v] = (col + .5) / nx; uv[2 * v + 1] = (row + .5) / ny; }
-    const qw = gx - 1, inq = new Uint8Array(Math.max(1, qw * (gy - 1))), inside = (r, c) => reg[samp[r * gx + c]] !== 255;
+    const qw = gx - 1, inq = new Uint8Array(Math.max(1, qw * (gy - 1))), inside = J.context3d ? () => true : (r, c) => reg[samp[r * gx + c]] !== 255;
     let idx = new Uint32Array(Math.max(6, qw * (gy - 1) * 6)), ni = 0;
     const inv = G3.inv = new Uint8Array(nv); for (let v = 0; v < nv; v++) inv[v] = reg[samp[v]] !== 255 ? 1 : 0;
     for (let r = 0; r + 1 < gy; r++) for (let c = 0; c + 1 < gx; c++) { if (!(inside(r, c) && inside(r, c + 1) && inside(r + 1, c) && inside(r + 1, c + 1))) continue; inq[r * qw + c] = 1; const a = r * gx + c, b = a + 1, d = a + gx, e = d + 1; idx[ni++] = a; idx[ni++] = d; idx[ni++] = b; idx[ni++] = b; idx[ni++] = d; idx[ni++] = e; }
@@ -3181,7 +3181,11 @@ ${text}`;
     let lo = Infinity, hi = -Infinity;
     for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c, ci = Math.min(nx - 1, c * s), ri = Math.min(ny - 1, r * s), k = ri * nx + ci;
       pos[3 * v] = ci * cell - G3.cx; pos[3 * v + 2] = -(ri * cell - G3.cy); uv[2 * v] = ci * cell / 22; uv[2 * v + 1] = ri * cell / 22;
-      if (reg[k] === 255) continue;
+      if (reg[k] === 255 && !J.context3d) continue;
+      if (reg[k] === 255) { // context ground around a corridor job (job key context3d): never worked, grass at every stage
+        zE[v] = zS[v] = zF[v] = zG[v] = eg[k] / 100 + zbase; vb[v] = ((ri / pl.bs) | 0) * pl.bx + ((ci / pl.bs) | 0); if (zE[v] < lo) lo = zE[v]; if (zE[v] > hi) hi = zE[v];
+        const h1 = Math.abs(Math.sin(ci * 12.9898 + ri * 78.233) * 43758.5453) % 1, h2 = 0.5 + 0.5 * Math.sin(ci * cell / 37) * Math.sin(ri * cell / 53), j = 0.9 + 0.2 * h1, g0 = grassA.clone().lerp(grassB, h2 * 0.7);
+        for (let i = 0; i < 5; i++) { C[15 * v + 3 * i] = g0.r * j; C[15 * v + 3 * i + 1] = g0.g * j; C[15 * v + 3 * i + 2] = g0.b * j; } continue; }
       zE[v] = eg[k] / 100 + zbase; zS[v] = zE[v] - stripFt; zF[v] = fg[k] / 100 + zbase + state.dz; zG[v] = zF[v] - res.secCell[k]; vb[v] = ((ri / pl.bs) | 0) * pl.bx + ((ci / pl.bs) | 0);
       [zE[v], zG[v], zF[v]].forEach(z => { if (z < lo) lo = z; if (z > hi) hi = z; });
       const h1 = Math.abs(Math.sin(ci * 12.9898 + ri * 78.233) * 43758.5453) % 1, h2 = 0.5 + 0.5 * Math.sin(ci * cell / 37) * Math.sin(ri * cell / 53), j = 0.9 + 0.2 * h1;

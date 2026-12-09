@@ -244,9 +244,10 @@ const STUDIO_JOBS = [
   },
   {
     // Carrizo System Expansion raw water pipeline and well sites (Alliance Regional Water Authority, Kimley-Horn,
-    // stamped 5/22/2026, Addendum 5). Two jobs, one per pipeline segment. Each grid is stacked station / offset strips at
-    // 3 ft: the mainline in the top band, laterals to the well sites and road C1 in the bottom band. Existing ground is
-    // the Civil 3D survey surface; roads and well sites are box-cut for 9 in flex base on 6 in lime.
+    // stamped 5/22/2026, Addendum 5). Two jobs, one per pipeline segment. Existing ground is the Civil 3D survey surface
+    // (topo DWG); roads and well sites are box-cut for 9 in flex base on 6 in lime.
+    // modelRev 2 (both): rebuilt in real coordinates (state plane surface ft, 5 ft cells) instead of straightened strips;
+    // lidar ground around the survey corridor for the picture (job key context3d), aerial from Esri Wayback 2026-01-29.
     key: 'carrizo-1c',
     file: 'carrizo_1c.json',
     projectId: 'proj-carrizo-arwa',
@@ -256,10 +257,10 @@ const STUDIO_JOBS = [
     scenarioKey: 'segment-1c',
     scenarioRole: 'site',
     sort: 15,
-    modelRev: 1,
+    modelRev: 2,
     aerial: 'carrizo_1c_aerial.png',
     grading: null,
-    projectFlags: ['grids are station / offset strips along the pipeline runs, not state plane; laterals and off-corridor roads sit in the lower band', 'access roads follow existing grade (plan FG within about 0.1 ft of EG), so road earthwork is the 9 in base box', 'well pads: existing-ground plane raised by mean proposed spot minus mean existing spot, 4:1 tie-in', 'survey gaps (1C STA 87+40 to 108+20, ends of 1C-02 and 1D-05, well site 5) use the plan profile existing ground', 'valve counts halve the callouts (each appears on the plan and the profile); silt fence and lime tons are estimates', 'not in scope: well drilling, pumps, well head and yard piping, slabs, electrical'],
+    projectFlags: ['grids are Texas South Central state plane, surface ft (x 1.00013), 5 ft cells; outside the survey corridor the ground is USGS 3DEP lidar for the picture only', 'access roads follow existing grade (plan FG within about 0.1 ft of EG), so road earthwork is the 9 in base box', 'well pads: existing-ground plane raised by mean proposed spot minus mean existing spot, 4:1 tie-in', 'survey gaps (1C STA 87+40 to 108+20, ends of 1C-02 and 1D-05, well site 5) use the plan profile existing ground', 'valve counts halve the callouts (each appears on the plan and the profile); silt fence and lime tons are estimates', 'not in scope: well drilling, pumps, well head and yard piping, slabs, electrical'],
     extraFlags: ['Segment 1C: mainline 20 / 16 / 12 in, laterals 1C-02, 1C-03, 1C-04, well sites 1-4, roads C, C1, C2, C3, crossings A and B'],
   },
   {
@@ -270,7 +271,7 @@ const STUDIO_JOBS = [
     scenarioKey: 'segment-1d',
     scenarioRole: 'alternate',
     sort: 16,
-    modelRev: 1,
+    modelRev: 2,
     aerial: 'carrizo_1d_aerial.png',
     grading: null,
     extraFlags: ['Segment 1D: mainline 24 / 20 / 16 in, laterals 1D-05, 1D-10, 1D-11, well sites 5, 10, 11, roads D, D10, D11, crossings C and D'],
