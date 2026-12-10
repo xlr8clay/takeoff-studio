@@ -314,6 +314,25 @@ const STUDIO_JOBS = [
     projectFlags: ['AGTEK model placed on Texas South Central grid (EPSG:2278) by a lidar fit: rotation 10.508 deg, median 0.32 ft; 5 ft cells', '30% set: no pipe sizes or structure labels; footage split in the proposal size mix, structure types read from symbol size (confirm the 10x10 symbols as 6x6 junction boxes)', 'items not shown at 30% (valves, SETs, downspouts, castings, meters, septic) carry the proposal quantity', 'earthwork is reference only: the proposal is utilities', 'utility depths assumed (no profiles); the clash check reflects the assumed cover'],
     extraFlags: [],
   },
+  {
+    // HMT: 4454 FM 482 grading project, New Braunfels TX. One sheet (C2.0 floodplain mitigation grading exhibit, no CAD).
+    // Existing contours solved from 45 labels plus lidar steps between neighbours; the storage yard is its own area so it
+    // can be raised or lowered in the page for the LOMR / CLOMR cut-fill balance.
+    key: 'hmt',
+    file: 'hmt.json',
+    projectId: 'proj-hmt-fm482',
+    projectName: 'HMT - 4454 FM 482 Floodplain Mitigation Grading',
+    location: 'New Braunfels TX (Comal County)',
+    versionId: 'ew-hmt',
+    scenarioKey: 'exhibit-c2',
+    scenarioRole: 'site',
+    sort: 19,
+    modelRev: 1,
+    aerial: 'hmt_aerial.png',
+    grading: 'hmt_grading.png',
+    projectFlags: ['plans only: one exhibit sheet placed by its own state plane tie (EPSG:2278), 2 ft cells', 'the exhibit shows no base flood elevation: all cut and fill inside the limits is read as floodplain storage', 'unlabelled contours: existing from labelled neighbours and lidar steps, proposed from the existing contour they end on', 'no pavement section shown: the yard is carried at 0 in'],
+    extraFlags: [],
+  },
 ];
 
 module.exports = { STUDIO_JOBS, BUCEES_PROJECT_ID, INNOVATION_REF_FLAG };

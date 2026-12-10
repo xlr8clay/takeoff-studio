@@ -344,6 +344,13 @@ td.num { font-family: var(--mono); font-size: 12.5px }
     <div class="btnrow"><button id="balance" class="primary">Balance the site</button><button id="zero">Back to plan grade</button></div>
     <p class="hint">One offset on the whole design surface. Pads keep their FFE offset with it.</p>
   </div>
+  <div class="panel" id="areadzpanel" hidden>
+    <h2>Raise / lower an area</h2>
+    <div id="areadz"></div>
+    <div class="ctl"><label for="tieslope">Tie-in slope around a moved area</label><span><input type="number" id="tieslope" min="1" max="10" step="0.5" value="3"><span class="unit">H:1V</span></span></div>
+    <div class="btnrow"><button id="areadz0">Areas back to plan grade</button></div>
+    <p class="hint">Moves one area's finish grade up or down, slopes and cross-fall kept. The ground around it is regraded on the tie-in slope until it meets the plan grade (fill slope when raised, cut slope when lowered), inside the grading limits. Cut, fill and balance update with it.</p>
+  </div>
   <div class="panel">
     <h2>Subgrade depth below finish grade</h2>
     <div id="sections"></div>
@@ -1812,7 +1819,7 @@ ${text}`;
   });
 
   // ================================================================ calculator
-  function defaults() { return { ...J.defaults, dz: 0, sec: J.regions.map(r => r.section_in) }; }
+  function defaults() { return { ...J.defaults, dz: 0, sec: J.regions.map(r => r.section_in), rdz: J.regions.map(() => 0), tie: 3 }; }
   function compute(p) {
     const { nx, ny, cell, eg, fg, reg, dist10, near } = J;
     const nr = J.regions.length, OB = nr + 1;
@@ -2087,7 +2094,7 @@ ${text}`;
   function collectState() {
     const T = res && res.T;
     return {
-      rev: J.rev, factors: { strip: state.strip, shrink: state.shrink, swell: state.swell, moist: state.moist, overbuild: state.overbuild, dz: state.dz, sec: state.sec ? state.sec.slice() : [] },
+      rev: J.rev, factors: { strip: state.strip, shrink: state.shrink, swell: state.swell, moist: state.moist, overbuild: state.overbuild, dz: state.dz, sec: state.sec ? state.sec.slice() : [], rdz: state.rdz ? state.rdz.slice() : [], tie: state.tie },
       utilities: J.utilities || null, utilParams: { side: parseFloat($("u-side").value), bed: parseFloat($("u-bed").value), cov: parseFloat($("u-cov").value), den: parseFloat($("u-den").value) },
       balance: T ? { cut_cy: T.cut, fill_cy: T.fill, fill_bank_cy: T.fillBank, balance_cy: T.balance, import_cy: T.balance < 0 ? Math.abs(T.balance) : 0, export_cy: T.balance > 0 ? T.balance : 0, loose_cy: T.loose, strip_cy: T.strip, area_sy: T.area, moist_sy: T.moistSY, shrink_pct: state.shrink, swell_pct: state.swell } : null,
       phases: res && res.phases ? res.phases.map(h => ({ name: h.name, sy: h.sy, strip_cy: h.strip, cut_cy: h.cut, fill_cy: h.fill })) : null,
@@ -2143,7 +2150,7 @@ ${text}`;
     const ed = job.savedEditor;
     if (ed && ed.utilities) job.utilities = ed.utilities;
     if (ed && ed.utilParams) { const p = ed.utilParams; if (p.side != null) $("u-side").value = p.side; if (p.bed != null) $("u-bed").value = p.bed; if (p.cov != null) $("u-cov").value = p.cov; if (p.den != null) $("u-den").value = p.den; }
-    if (ed && ed.factors && state) { const f = ed.factors; ["strip", "shrink", "swell", "moist", "overbuild", "dz"].forEach(k => { if (f[k] != null) state[k] = f[k]; }); if (Array.isArray(f.sec)) state.sec = f.sec.map(v => v == null ? 0 : v); }
+    if (ed && ed.factors && state) { const f = ed.factors; ["strip", "shrink", "swell", "moist", "overbuild", "dz"].forEach(k => { if (f[k] != null) state[k] = f[k]; }); if (Array.isArray(f.sec)) state.sec = f.sec.map(v => v == null ? 0 : v); if (Array.isArray(f.rdz)) state.rdz = J.regions.map((r, i) => +f.rdz[i] || 0); if (f.tie != null) state.tie = f.tie; }
     const oc = $("bid-outcome"); if (oc) { oc.value = job.outcome || ""; $("outcomelabel").hidden = !api.on; }
   }
   // Labor burden and work week (company-wide, kept in the rate card as B.labor). Laborer wages are raised for overtime
@@ -2368,6 +2375,7 @@ ${text}`;
       [`Trucked, loose at ${state.swell}% swell`, fmt(T.loose) + " CY"],
       ["Stripping (kept out of the balance)", fmt(T.strip) + " CY"],
       ["Finish grade offset", (state.dz >= 0 ? "+" : "") + fmt(state.dz, 2) + " ft"],
+      ...(state.rdz || []).map((v, i) => v ? [`${J.regions[i].name} moved`, (v >= 0 ? "+" : "") + fmt(v, 2) + ` ft, ${state.tie}:1 tie-in`] : null).filter(Boolean),
     ].map(([k, v], i) => `<span class="${i === 3 ? "sum" : ""}">${k}</span><span class="n ${i === 3 ? "sum" : ""}">${v}</span>`).join("") + `<span></span><span>${pill}</span>`;
     { const box = $("phasebox"); box.hidden = !res.phases;
       if (res.phases) { const used = res.regNames.map((n, q) => q).filter(q => res.phases.some(h => h.reg[q] > 0.5));
@@ -3608,7 +3616,45 @@ ${text}`;
 
   // ================================================================ controls
   function bindNum(id, key, after) { $(id).addEventListener("input", () => { const v = parseFloat($(id).value); if (!isNaN(v) && J) { state[key] = v; if (after) after(v); render(); scheduleSync(); } }); }
+  // ---- raise / lower one area: the area's finish grade moves by state.rdz[i] ft; around it the ground is regraded on a
+  // tie-in slope (state.tie H:1V) until it meets the plan grade. J.fg0 keeps the plan surface; J.fg is rebuilt from it.
+  function areaReach(i, R) {   // cells within R ft of area i (inside the limits, outside the area): nearest area edge cell and distance
+    J.reach = J.reach || {}; const key = i + ":" + R; if (J.reach[key]) return J.reach[key];
+    const { nx, ny, reg, cell } = J, N = nx * ny, src = new Int32Array(N).fill(-1), dist = new Float32Array(N).fill(Infinity), q = [];
+    for (let k = 0; k < N; k++) { if (reg[k] !== i) continue; const c = k % nx, r = (k / nx) | 0;
+      if ((c > 0 && reg[k - 1] !== i) || (c < nx - 1 && reg[k + 1] !== i) || (r > 0 && reg[k - nx] !== i) || (r < ny - 1 && reg[k + nx] !== i)) { src[k] = k; dist[k] = 0; q.push(k); } }
+    for (let h = 0; h < q.length; h++) { const k = q[h], s0 = src[k], c = k % nx, r = (k / nx) | 0, sc = s0 % nx, sr = (s0 / nx) | 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const r2 = r + dr, c2 = c + dc; if (!(dr || dc) || r2 < 0 || c2 < 0 || r2 >= ny || c2 >= nx) continue;
+        const k2 = r2 * nx + c2; if (reg[k2] === i || reg[k2] === 255) continue; const d = Math.hypot(c2 - sc, r2 - sr) * cell;
+        if (d > R || d >= dist[k2]) continue; const fresh = dist[k2] === Infinity; dist[k2] = d; src[k2] = s0; if (fresh) q.push(k2); } }
+    const cells = [], ds = [], ss = []; for (let k = 0; k < N; k++) if (reg[k] !== i && src[k] >= 0) { cells.push(k); ds.push(dist[k]); ss.push(src[k]); }
+    return (J.reach[key] = { cells: Int32Array.from(cells), dist: Float32Array.from(ds), src: Int32Array.from(ss) });
+  }
+  function applyAreaDz() {
+    if (!J || !state || !state.rdz) return; const any = state.rdz.some(v => v);
+    if (!J.fg0) { if (!any) return; J.fg0 = J.fg.slice(); }
+    const { reg } = J, fg = J.fg, f0 = J.fg0, S = Math.max(0.5, +state.tie || 3); fg.set(f0);
+    state.rdz.forEach((dz, i) => { if (!dz) return; const dzc = Math.round(dz * 100);
+      for (let k = 0; k < fg.length; k++) if (reg[k] === i) fg[k] = f0[k] + dzc;
+      const D = areaReach(i, Math.ceil(Math.abs(dz) * S / J.cell + 1) * J.cell);
+      for (let q = 0; q < D.cells.length; q++) { const k = D.cells[q], t = fg[D.src[q]] - Math.sign(dz) * Math.round(D.dist[q] / S * 100); if (dz > 0 ? t > fg[k] : t < fg[k]) fg[k] = t; } });
+    J.gridDirty = true;
+  }
+  function buildAreaDz() {
+    const box = $("areadz"); box.innerHTML = ""; const show = !!(J && J.regions.length); $("areadzpanel").hidden = !show; if (!show) return;
+    if (!state.rdz || state.rdz.length !== J.regions.length) state.rdz = J.regions.map((r, i) => (state.rdz && state.rdz[i]) || 0);
+    J.regions.forEach((r, i) => {
+      const div = document.createElement("div"); div.className = "ctl";
+      div.innerHTML = `<label for="rdz${i}"><span class="sw" style="background:${colors[r.type] || colors.other}"></span>${r.name}</label><span><input type="number" id="rdz${i}" min="-5" max="5" step="0.05" value="${state.rdz[i]}"><span class="unit">ft</span></span><input type="range" id="rdzr${i}" min="-3" max="3" step="0.05" value="${state.rdz[i]}" aria-label="${r.name} raise or lower">`;
+      box.appendChild(div);
+      const go = (v) => { if (isNaN(v)) return; state.rdz[i] = v; $(`rdz${i}`).value = v; $(`rdzr${i}`).value = v; applyAreaDz(); render(); scheduleSync(); };
+      $(`rdz${i}`).addEventListener("input", () => go(parseFloat($(`rdz${i}`).value)));
+      $(`rdzr${i}`).addEventListener("input", () => go(parseFloat($(`rdzr${i}`).value)));
+    });
+    $("tieslope").value = state.tie || 3;
+  }
   function buildSections() {
+    buildAreaDz();
     const box = $("sections"); box.innerHTML = "";
     if (!J.regions.length) { box.innerHTML = `<p class="hint" style="margin:0">No areas in this job: the whole site is graded to finish grade (subgrade depth 0). Load an areas file to set pavement sections.</p>`; return; }
     J.regions.forEach((r, i) => {
@@ -3619,6 +3665,7 @@ ${text}`;
     });
   }
   function syncInputs() {
+    if (state.rdz) state.rdz.forEach((v, i) => { if ($(`rdz${i}`)) { $(`rdz${i}`).value = v; $(`rdzr${i}`).value = v; } }); if ($("tieslope")) $("tieslope").value = state.tie || 3;
     $("strip").value = state.strip; $("overbuild").value = state.overbuild; $("dz").value = state.dz; $("dzr").value = state.dz; $("shrink").value = state.shrink; $("swell").value = state.swell; $("moist").value = state.moist;
     state.sec.forEach((s, i) => { const el = $(`sec${i}`); if (el) el.value = s; });
   }
@@ -3626,7 +3673,9 @@ ${text}`;
   bindNum("dz", "dz", v => { $("dzr").value = v; }); bindNum("dzr", "dz", v => { $("dz").value = v; });
   $("balance").addEventListener("click", () => { if (!J) return; const z = balanceDz(); if (z === null) { $("status").textContent = "No balance within \u00b13 ft."; return; } state.dz = z; syncInputs(); render(); $("status").textContent = `Balanced at ${z >= 0 ? "+" : ""}${z.toFixed(2)} ft on the finish grade.`; });
   $("zero").addEventListener("click", () => { if (!J) return; state.dz = 0; syncInputs(); render(); $("status").textContent = "Plan grade as drawn."; });
-  $("reset").addEventListener("click", () => { if (!J) return; state = defaults(); syncInputs(); render(); $("status").textContent = "Job defaults restored."; });
+  $("tieslope").addEventListener("input", () => { const v = parseFloat($("tieslope").value); if (!J || isNaN(v) || v < 0.5) return; state.tie = v; applyAreaDz(); render(); scheduleSync(); });
+  $("areadz0").addEventListener("click", () => { if (!J || !state.rdz) return; state.rdz = state.rdz.map(() => 0); applyAreaDz(); syncInputs(); render(); scheduleSync(); $("status").textContent = "Areas back to plan grade."; });
+  $("reset").addEventListener("click", () => { if (!J) return; state = defaults(); applyAreaDz(); buildSections(); syncInputs(); render(); $("status").textContent = "Job defaults restored."; });
   $("copy").addEventListener("click", () => {
     const rows = [...$("regtable").querySelectorAll("tr")].map(tr => [...tr.children].map(td => td.textContent.replace(/,/g, "")).join("\t")).join("\n");
     const done = () => { $("copymsg").textContent = "Table copied as tab-separated text."; }, fail = () => { $("copymsg").textContent = "Copy was refused here. Select the table and copy it."; };
@@ -3646,7 +3695,7 @@ ${text}`;
     if (J.egAll) { $("egpick").innerHTML = J.egNames.map((n, i) => `<option value="${i}">${n}</option>`).join(""); $("egpick").value = String(J.egSel || 0); }
     sync3DOptions();
     if (!J.egAll && layer === "egd") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
-    state = defaults(); applySaved(job);
+    state = defaults(); applySaved(job); J.fg0 = null; J.reach = null; applyAreaDz();
     renderUtilities(); $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan"; $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     tool.trace = [];
     $("jobtitle").textContent = J.name; $("jobsub").textContent = J.sub; $("jobinfo").textContent = `${J.regions.length} areas`;
@@ -3675,7 +3724,7 @@ ${text}`;
     try { const v = localStorage.getItem(BKEY); if (v) { const o = JSON.parse(v); if (o && o.equip && o.crews) B = o; } } catch (e) {}
     // quotes that ship with the page (db/build-quotes-json.js); read before any job opens so their prices can seed a new bid
     try { const r = await fetch("quotes.json"); if (r.ok) QSPECS = await r.json(); } catch (e) { QSPECS = []; }
-    for (const f of ["data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json", "thomas.json", "thomas_sewer.json", "thomas_tillman.json", "thomas_cottonwood.json", "carrizo_1c.json", "carrizo_1d.json", "methodist_garage.json", "lytle_project1.json"]) {
+    for (const f of ["data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json", "thomas.json", "thomas_sewer.json", "thomas_tillman.json", "thomas_cottonwood.json", "carrizo_1c.json", "carrizo_1d.json", "methodist_garage.json", "lytle_project1.json", "hmt.json"]) {
       try { const D = await (await fetch(f)).json(); const job = jobFromExport(D); job.file = f; jobs.push(job); addJobOption(job); if (jobs.length === 1) { $("jobpick").value = "0"; openJob(job); } }
       catch (e) { $("status").textContent = `${f} could not load; upload a job above. ${e}`; }
     }

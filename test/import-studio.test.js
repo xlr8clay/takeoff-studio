@@ -11,9 +11,9 @@ const root = path.join(__dirname, '..');
 
 test('studio catalog covers every shipped job file once', () => {
   const files = STUDIO_JOBS.map((j) => j.file).sort();
-  assert.deepEqual(files, ['alamo_alt.json', 'alamo_base.json', 'bucees.json', 'carrizo_1c.json', 'carrizo_1d.json', 'data.json', 'dunant.json', 'innovation.json', 'innovation_p2.json', 'innovation_p3.json', 'lytle_project1.json', 'methodist_garage.json', 'rudeloff.json', 'stony.json', 'thomas.json', 'thomas_cottonwood.json', 'thomas_sewer.json', 'thomas_tillman.json', 'va.json']);
+  assert.deepEqual(files, ['alamo_alt.json', 'alamo_base.json', 'bucees.json', 'carrizo_1c.json', 'carrizo_1d.json', 'data.json', 'dunant.json', 'hmt.json', 'innovation.json', 'innovation_p2.json', 'innovation_p3.json', 'lytle_project1.json', 'methodist_garage.json', 'rudeloff.json', 'stony.json', 'thomas.json', 'thomas_cottonwood.json', 'thomas_sewer.json', 'thomas_tillman.json', 'va.json']);
   const projects = new Set(STUDIO_JOBS.map((j) => j.projectId));
-  assert.equal(projects.size, 12); // sample Buc-ee's plus eleven new projects
+  assert.equal(projects.size, 13); // sample Buc-ee's plus twelve new projects
   assert.equal(STUDIO_JOBS.filter((j) => j.projectId === 'proj-alamo-church-p7').length, 2);
   assert.equal(STUDIO_JOBS.filter((j) => j.projectId === 'proj-innovation-b2').length, 3);
   assert.equal(STUDIO_JOBS.filter((j) => j.projectId === 'proj-thomas-westpointe').length, 4);
@@ -23,7 +23,7 @@ test('import is idempotent and does not move the Buc-ee\'s sample tie-out', { ti
   const repo = await freshRepo({ withSeed: true });
   try {
     const first = await runWithContext({ request_id: 'import-1', employee_id: 'emp-clay' }, () => importStudio(repo, { root }));
-    assert.equal(first.length, 19);
+    assert.equal(first.length, 20);
     assert.equal(first.filter((r) => r.skipped).length, 0);
     const before = await repo.handle.query('select count(*)::int n from activity_log');
     const second = await runWithContext({ request_id: 'import-2' }, () => importStudio(repo, { root }));
@@ -32,7 +32,7 @@ test('import is idempotent and does not move the Buc-ee\'s sample tie-out', { ti
     assert.equal(after[0].n, before[0].n);
 
     const projects = await repo.handle.query('select id, name from projects where deleted_at is null order by id');
-    assert.equal(projects.length, 12);
+    assert.equal(projects.length, 13);
     const names = Object.fromEntries(projects.map((p) => [p.id, p.name]));
     assert.equal(names['proj-brooks-820'], 'Building 820 Parking Lot - Brooks City Base');
     assert.equal(names['proj-alamo-church-p7'], 'Alamo Church Phase 7');
@@ -41,7 +41,7 @@ test('import is idempotent and does not move the Buc-ee\'s sample tie-out', { ti
     assert.match(names.ce08cc827c, /Buc-ee/);
 
     const versions = await repo.handle.query('select project_id, scenario_key, scenario_role from ew_versions where deleted_at is null order by sort_order');
-    assert.equal(versions.length, 19);
+    assert.equal(versions.length, 20);
     assert.deepEqual(versions.filter((v) => v.project_id === 'proj-alamo-church-p7').map((v) => v.scenario_role), ['base', 'alternate']);
     assert.equal(versions.filter((v) => v.project_id === 'proj-innovation-b2').length, 3);
 
