@@ -349,7 +349,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
     <div id="areadz"></div>
     <div class="ctl"><label for="tieslope">Tie-in slope around a moved area</label><span><input type="number" id="tieslope" min="1" max="10" step="0.5" value="3"><span class="unit">H:1V</span></span></div>
     <div class="btnrow"><button id="areadz0">Areas back to plan grade</button><button id="dxfout">Download CAD (DXF)</button></div>
-    <p class="hint">Download CAD writes the finish grade as it stands now (area moves, tie-ins and the overall offset included): a triangle surface, 1 ft finish and existing contours, area outlines and the grading limits, in the job's coordinates.</p>
+    <p class="hint">Download CAD saves a zip with a DXF of the finish grade as it stands now (area moves, tie-ins and the overall offset included): a triangle surface, 1 ft finish and existing contours, area outlines and the grading limits, in the job's coordinates.</p>
     <p class="hint">Moves one area's finish grade up or down, slopes and cross-fall kept. The ground around it is regraded on the tie-in slope until it meets the plan grade (fill slope when raised, cut slope when lowered), inside the grading limits. Cut, fill and balance update with it.</p>
   </div>
   <div class="panel">
@@ -3667,7 +3667,9 @@ ${text}`;
     const X = c => x0 + c * cell, Y = r => y0 + r * cell, fgz = k => J.fg[k] / 100 + zbase + (state.dz || 0), egz = k => J.eg[k] / 100 + zbase, inn = k => reg[k] !== 255;
     const LAY = [["FG-SURFACE", 8], ["FG-CONTOUR-MAJOR", 1], ["FG-CONTOUR-MINOR", 9], ["EG-CONTOUR-MAJOR", 252], ["EG-CONTOUR-MINOR", 253], ["GRADING-LIMITS", 2], ["NOTES", 7]];
     J.regions.forEach((r, i) => LAY.push(["AREA-" + (i + 1) + "-" + r.name.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 40), 3 + (i % 4)]));
-    const o = ["0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", String(LAY.length)];
+    const o = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$EXTMIN", "10", f3(X(0)), "20", f3(Y(0)), "30", "0", "9", "$EXTMAX", "10", f3(X(nx - 1)), "20", f3(Y(ny - 1)), "30", "0", "0", "ENDSEC",
+      "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LTYPE", "70", "1", "0", "LTYPE", "2", "CONTINUOUS", "70", "0", "3", "Solid line", "72", "65", "73", "0", "40", "0.0", "0", "ENDTAB",
+      "0", "TABLE", "2", "LAYER", "70", String(LAY.length)];
     LAY.forEach(([n, col]) => o.push("0", "LAYER", "2", n, "70", "0", "62", String(col), "6", "CONTINUOUS"));
     o.push("0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES");
     const pl = (layer, pts, z, closed) => { o.push("0", "POLYLINE", "8", layer, "66", "1", "10", "0", "20", "0", "30", "0", "70", String(8 | (closed ? 1 : 0)));
@@ -3691,14 +3693,36 @@ ${text}`;
     note.forEach((t, i) => o.push("0", "TEXT", "8", "NOTES", "10", f3(X(0) + 10), "20", f3(Y(0) + 10 + (note.length - 1 - i) * 12), "30", "0", "40", "8", "1", t.replace(/[^\x20-\x7e]/g, "-")));
     o.push("0", "ENDSEC", "0", "EOF"); return o.join("\r\n") + "\r\n";
   }
+  // one-file zip (deflate where the browser has CompressionStream, else stored): the claude.ai viewer saves .zip but not .dxf
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  async function zipOne(name, bytes) {
+    let crc = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) crc = CRC_T[(crc ^ bytes[i]) & 255] ^ (crc >>> 8); crc = (crc ^ 0xFFFFFFFF) >>> 0;
+    let data = bytes, method = 0;
+    if (typeof CompressionStream === "function") { try { data = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; } catch (e) { data = bytes; method = 0; } }
+    const nm = new TextEncoder().encode(name), d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    const hdr = (sig, central) => { const b = new DataView(new ArrayBuffer(central ? 46 : 30)); let p = 0; const u32 = v => { b.setUint32(p, v, true); p += 4; }, u16 = v => { b.setUint16(p, v, true); p += 2; };
+      u32(sig); if (central) u16(20); u16(20); u16(0); u16(method); u16(dt); u16(dd); u32(crc); u32(data.length); u32(bytes.length); u16(nm.length); u16(0);
+      if (central) { u16(0); u16(0); u16(0); u32(0); u32(0); } return new Uint8Array(b.buffer); };
+    const loc = hdr(0x04034b50, false), cen = hdr(0x02014b50, true), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, 1, true); end.setUint16(10, 1, true); end.setUint32(12, cen.length + nm.length, true); end.setUint32(16, loc.length + nm.length + data.length, true);
+    return new Blob([loc, nm, data, cen, nm, new Uint8Array(end.buffer)], { type: "application/zip" });
+  }
   async function saveDXF() {
-    if (!J) return; $("status").textContent = "Writing the CAD file..."; await new Promise(r => setTimeout(r, 30));
-    const text = buildDXF(), moved = (state.rdz || []).map((v, i) => v ? `_area${i + 1}_${v > 0 ? "up" : "down"}${Math.abs(v)}ft` : "").join("");
-    const filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 50)}_finish_grade${moved}.dxf`, blob = new Blob([text], { type: "application/dxf" });
-    const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
-    if (dl) { try { await dl.save({ filename, data: blob }); } catch (er) { /* the viewer declined */ } }
-    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-    $("status").textContent = `CAD file ${filename} (${(blob.size / 1e6).toFixed(1)} MB).`;
+    if (!J) return; const btn = $("dxfout"); btn.disabled = true; $("status").textContent = "Writing the CAD file..."; await new Promise(r => setTimeout(r, 30));
+    try {
+      const moved = (state.rdz || []).map((v, i) => v ? `_area${i + 1}_${v > 0 ? "up" : "down"}${Math.abs(v)}ft` : "").join("");
+      const stem = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 50)}_finish_grade${moved}`;
+      const blob = await zipOne(stem + ".dxf", new TextEncoder().encode(buildDXF())), filename = stem + ".zip";
+      const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+      if (dl) {
+        try { await dl.save({ filename, data: blob }); $("status").textContent = `CAD file saved: ${filename} (${(blob.size / 1e6).toFixed(1)} MB zip with the DXF inside).`; }
+        catch (er) { $("status").textContent = er && er.code === "declined" ? "CAD file not saved (the save was declined)." : `CAD file could not be saved here (${(er && (er.code || er.message)) || "unknown error"}).`; }
+      } else {
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        $("status").textContent = `CAD file downloaded: ${filename} (${(blob.size / 1e6).toFixed(1)} MB zip with the DXF inside).`;
+      }
+    } catch (er) { $("status").textContent = "CAD export failed: " + (er && er.message || er); console.error(er); }
+    finally { btn.disabled = false; }
   }
   function buildAreaDz() {
     const box = $("areadz"); box.innerHTML = ""; const show = !!(J && J.regions.length); $("areadzpanel").hidden = !show; if (!show) return;
