@@ -348,7 +348,8 @@ td.num { font-family: var(--mono); font-size: 12.5px }
     <h2>Raise / lower an area</h2>
     <div id="areadz"></div>
     <div class="ctl"><label for="tieslope">Tie-in slope around a moved area</label><span><input type="number" id="tieslope" min="1" max="10" step="0.5" value="3"><span class="unit">H:1V</span></span></div>
-    <div class="btnrow"><button id="areadz0">Areas back to plan grade</button></div>
+    <div class="btnrow"><button id="areadz0">Areas back to plan grade</button><button id="dxfout">Download CAD (DXF)</button></div>
+    <p class="hint">Download CAD writes the finish grade as it stands now (area moves, tie-ins and the overall offset included): a triangle surface, 1 ft finish and existing contours, area outlines and the grading limits, in the job's coordinates.</p>
     <p class="hint">Moves one area's finish grade up or down, slopes and cross-fall kept. The ground around it is regraded on the tie-in slope until it meets the plan grade (fill slope when raised, cut slope when lowered), inside the grading limits. Cut, fill and balance update with it.</p>
   </div>
   <div class="panel">
@@ -3640,6 +3641,65 @@ ${text}`;
       for (let q = 0; q < D.cells.length; q++) { const k = D.cells[q], t = fg[D.src[q]] - Math.sign(dz) * Math.round(D.dist[q] / S * 100); if (dz > 0 ? t > fg[k] : t < fg[k]) fg[k] = t; } });
     J.gridDirty = true;
   }
+  // ---- CAD export (DXF R12): finish surface as 3DFACE triangles, 1 ft contours as 3D polylines, area outlines
+  function gridContours(val, ok, level) {   // marching squares over cell centres; val(k) in ft, ok(k) cell usable; returns [[x,y],...] chains in grid units
+    const { nx, ny } = J, segs = [], ends = new Map(), P = new Map();
+    const pt = (id, ka, kb, va, vb) => { if (!P.has(id)) { const t = (level - va) / (vb - va), ca = ka % nx, ra = (ka / nx) | 0, cb = kb % nx, rb = (kb / nx) | 0; P.set(id, [ca + (cb - ca) * t, ra + (rb - ra) * t]); } return id; };
+    for (let r = 0; r < ny - 1; r++) for (let c = 0; c < nx - 1; c++) {
+      const k0 = r * nx + c, k1 = k0 + 1, k2 = k0 + nx + 1, k3 = k0 + nx; if (!ok(k0) || !ok(k1) || !ok(k2) || !ok(k3)) continue;
+      const v0 = val(k0), v1 = val(k1), v2 = val(k2), v3 = val(k3); const m = (v0 > level) | (v1 > level) << 1 | (v2 > level) << 2 | (v3 > level) << 3; if (m === 0 || m === 15) continue;
+      const eB = () => pt(2 * k0, k0, k1, v0, v1), eR = () => pt(2 * k1 + 1, k1, k2, v1, v2), eT = () => pt(2 * k3, k3, k2, v3, v2), eL = () => pt(2 * k0 + 1, k0, k3, v0, v3);
+      const add = (a, b) => segs.push([a, b]); const ctr = (v0 + v1 + v2 + v3) / 4 > level;
+      switch (m) { case 1: case 14: add(eL(), eB()); break; case 2: case 13: add(eB(), eR()); break; case 3: case 12: add(eL(), eR()); break; case 4: case 11: add(eR(), eT()); break;
+        case 6: case 9: add(eB(), eT()); break; case 7: case 8: add(eL(), eT()); break;
+        case 5: if (ctr) { add(eL(), eT()); add(eB(), eR()); } else { add(eL(), eB()); add(eR(), eT()); } break;
+        case 10: if (ctr) { add(eL(), eB()); add(eR(), eT()); } else { add(eL(), eT()); add(eB(), eR()); } break; }
+    }
+    segs.forEach((sg, i) => sg.forEach(e => { const l = ends.get(e); if (l) l.push(i); else ends.set(e, [i]); }));
+    const used = new Uint8Array(segs.length), out = [];
+    for (let i = 0; i < segs.length; i++) { if (used[i]) continue; used[i] = 1; const chain = [segs[i][0], segs[i][1]];
+      for (const dir of [1, 0]) { for (;;) { const tip = dir ? chain[chain.length - 1] : chain[0]; const nxt = (ends.get(tip) || []).find(j => !used[j]); if (nxt == null) break; used[nxt] = 1; const o = segs[nxt][0] === tip ? segs[nxt][1] : segs[nxt][0]; if (dir) chain.push(o); else chain.unshift(o); } }
+      out.push(chain.map(e => P.get(e))); }
+    return out;
+  }
+  function buildDXF() {
+    const { nx, ny, reg, cell, x0, y0, zbase } = J, f3 = v => (Math.round(v * 1000) / 1000).toString();
+    const X = c => x0 + c * cell, Y = r => y0 + r * cell, fgz = k => J.fg[k] / 100 + zbase + (state.dz || 0), egz = k => J.eg[k] / 100 + zbase, inn = k => reg[k] !== 255;
+    const LAY = [["FG-SURFACE", 8], ["FG-CONTOUR-MAJOR", 1], ["FG-CONTOUR-MINOR", 9], ["EG-CONTOUR-MAJOR", 252], ["EG-CONTOUR-MINOR", 253], ["GRADING-LIMITS", 2], ["NOTES", 7]];
+    J.regions.forEach((r, i) => LAY.push(["AREA-" + (i + 1) + "-" + r.name.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 40), 3 + (i % 4)]));
+    const o = ["0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", String(LAY.length)];
+    LAY.forEach(([n, col]) => o.push("0", "LAYER", "2", n, "70", "0", "62", String(col), "6", "CONTINUOUS"));
+    o.push("0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES");
+    const pl = (layer, pts, z, closed) => { o.push("0", "POLYLINE", "8", layer, "66", "1", "10", "0", "20", "0", "30", "0", "70", String(8 | (closed ? 1 : 0)));
+      pts.forEach(([c, r, zz]) => o.push("0", "VERTEX", "8", layer, "10", f3(X(c)), "20", f3(Y(r)), "30", f3(zz != null ? zz : z), "70", "32")); o.push("0", "SEQEND", "8", layer); };
+    let n = 0; for (let k = 0; k < nx * ny; k++) if (inn(k)) n++;
+    const st = n > 150000 ? 2 : 1;   // big jobs: every other cell for the surface
+    for (let r = 0; r + st < ny; r += st) for (let c = 0; c + st < nx; c += st) {
+      const a = r * nx + c, b = a + st, d = a + st * nx, e = d + st; if (!inn(a) || !inn(b) || !inn(d) || !inn(e)) continue;
+      for (const [p, q, w] of [[a, b, e], [a, e, d]]) { o.push("0", "3DFACE", "8", "FG-SURFACE"); [p, q, w, w].forEach((k, i) => o.push(String(10 + i), f3(X(k % nx)), String(20 + i), f3(Y((k / nx) | 0)), String(30 + i), f3(fgz(k)))); }
+    }
+    const lines = (val, maj, mnr) => { let lo = Infinity, hi = -Infinity; for (let k = 0; k < nx * ny; k++) if (inn(k)) { const v = val(k); if (v < lo) lo = v; if (v > hi) hi = v; }
+      for (let z = Math.ceil(lo); z <= Math.floor(hi); z++) gridContours(val, inn, z + 1e-6).forEach(ch => { if (ch.length > 1) pl(z % 5 === 0 ? maj : mnr, ch, z); }); };
+    lines(fgz, "FG-CONTOUR-MAJOR", "FG-CONTOUR-MINOR"); lines(egz, "EG-CONTOUR-MAJOR", "EG-CONTOUR-MINOR");
+    J.regions.forEach((r, i) => { const lay = LAY[7 + i][0];
+      gridContours(k => reg[k] === i ? 1 : 0, () => true, 0.5).forEach(ch => { if (ch.length > 2) pl(lay, ch.map(([c, rr]) => { const k = Math.round(rr) * nx + Math.round(c); return [c, rr, fgz(Math.min(nx * ny - 1, Math.max(0, k)))]; }), 0, true); }); });
+    (J.limitsRings || J.limits || []).forEach(poly => poly.forEach(ring => pl("GRADING-LIMITS", ring.map(([c, r]) => [c, r]), 0, true)));
+    const moved = (state.rdz || []).map((v, i) => v ? `${J.regions[i].name} ${v > 0 ? "+" : ""}${v} ft` : null).filter(Boolean);
+    const T = res && res.T ? res.T : null;
+    const note = [`${J.name}`, `Finish grade ${moved.length ? "with " + moved.join(", ") + `, ${state.tie || 3}:1 tie-in` : "as planned"}${state.dz ? `, overall ${state.dz > 0 ? "+" : ""}${state.dz} ft` : ""}`,
+      T ? `Cut ${fmt(T.cut)} CY, fill ${fmt(T.fill)} CY, net ${T.balance >= 0 ? "+" : "-"}${fmt(Math.abs(T.balance))} CY` : "", `${J.sub || ""}`, `Exported ${new Date().toISOString().slice(0, 10)} from Earthwork Takeoff Studio`].filter(Boolean);
+    note.forEach((t, i) => o.push("0", "TEXT", "8", "NOTES", "10", f3(X(0) + 10), "20", f3(Y(0) + 10 + (note.length - 1 - i) * 12), "30", "0", "40", "8", "1", t.replace(/[^\x20-\x7e]/g, "-")));
+    o.push("0", "ENDSEC", "0", "EOF"); return o.join("\r\n") + "\r\n";
+  }
+  async function saveDXF() {
+    if (!J) return; $("status").textContent = "Writing the CAD file..."; await new Promise(r => setTimeout(r, 30));
+    const text = buildDXF(), moved = (state.rdz || []).map((v, i) => v ? `_area${i + 1}_${v > 0 ? "up" : "down"}${Math.abs(v)}ft` : "").join("");
+    const filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 50)}_finish_grade${moved}.dxf`, blob = new Blob([text], { type: "application/dxf" });
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch (er) { /* the viewer declined */ } }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    $("status").textContent = `CAD file ${filename} (${(blob.size / 1e6).toFixed(1)} MB).`;
+  }
   function buildAreaDz() {
     const box = $("areadz"); box.innerHTML = ""; const show = !!(J && J.regions.length); $("areadzpanel").hidden = !show; if (!show) return;
     if (!state.rdz || state.rdz.length !== J.regions.length) state.rdz = J.regions.map((r, i) => (state.rdz && state.rdz[i]) || 0);
@@ -3674,6 +3734,7 @@ ${text}`;
   $("balance").addEventListener("click", () => { if (!J) return; const z = balanceDz(); if (z === null) { $("status").textContent = "No balance within \u00b13 ft."; return; } state.dz = z; syncInputs(); render(); $("status").textContent = `Balanced at ${z >= 0 ? "+" : ""}${z.toFixed(2)} ft on the finish grade.`; });
   $("zero").addEventListener("click", () => { if (!J) return; state.dz = 0; syncInputs(); render(); $("status").textContent = "Plan grade as drawn."; });
   $("tieslope").addEventListener("input", () => { const v = parseFloat($("tieslope").value); if (!J || isNaN(v) || v < 0.5) return; state.tie = v; applyAreaDz(); render(); scheduleSync(); });
+  $("dxfout").addEventListener("click", saveDXF);
   $("areadz0").addEventListener("click", () => { if (!J || !state.rdz) return; state.rdz = state.rdz.map(() => 0); applyAreaDz(); syncInputs(); render(); scheduleSync(); $("status").textContent = "Areas back to plan grade."; });
   $("reset").addEventListener("click", () => { if (!J) return; state = defaults(); applyAreaDz(); buildSections(); syncInputs(); render(); $("status").textContent = "Job defaults restored."; });
   $("copy").addEventListener("click", () => {
