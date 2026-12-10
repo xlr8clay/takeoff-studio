@@ -295,6 +295,25 @@ const STUDIO_JOBS = [
     projectFlags: ['grid is Texas South Central state plane GRID ft (EPSG:2278, no surface factor), 2 ft cells; outside the survey the ground is USGS 3DEP lidar for the picture only', 'starred C6.0 storm (A1-A12), the rerouted sewer main, gas and electric are installed with the early release package: listed, not priced', 'asphalt sections are the upper end of the C8.0 ranges (geotech has no pavement section): 5 on 8 in heavy, 3 on 6 in light', 'over-excavation of possible fill under Level 1 assumed 5 ft below existing (geotech 2.5-10 ft): ALLOWANCE', 'sub-level dewatering is an allowance; shoring flagged, not priced', 'not in scope: paving materials, walls, garage structure and drilled piers'],
     extraFlags: [],
   },
+  {
+    // Lytle Project 1: LYT 100 data center buildings 01 and 02, Lytle TX (Westwood 30% schematic 11/06/2026). The CAD is
+    // the user's AGTEK model in a local frame, placed on state plane by fitting its existing contours to USGS lidar.
+    // Utilities from the 30% sheet linework; prices backed into the WPM utility budget (rev per meeting 12/9/2026).
+    key: 'lytle-project1',
+    file: 'lytle_project1.json',
+    projectId: 'proj-lytle-lyt100',
+    projectName: 'Lytle Project 1 - LYT100 Data Center Buildings 01 and 02',
+    location: 'Lytle TX (Atascosa County)',
+    versionId: 'ew-lytle-project1',
+    scenarioKey: 'schematic-30',
+    scenarioRole: 'site',
+    sort: 18,
+    modelRev: 1,
+    aerial: 'lytle_project1_aerial.png',
+    grading: null,
+    projectFlags: ['AGTEK model placed on Texas South Central grid (EPSG:2278) by a lidar fit: rotation 10.508 deg, median 0.32 ft; 5 ft cells', '30% set: no pipe sizes or structure labels; footage split in the proposal size mix, structure types read from symbol size (confirm the 10x10 symbols as 6x6 junction boxes)', 'items not shown at 30% (valves, SETs, downspouts, castings, meters, septic) carry the proposal quantity', 'earthwork is reference only: the proposal is utilities', 'utility depths assumed (no profiles); the clash check reflects the assumed cover'],
+    extraFlags: [],
+  },
 ];
 
 module.exports = { STUDIO_JOBS, BUCEES_PROJECT_ID, INNOVATION_REF_FLAG };
