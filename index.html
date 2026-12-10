@@ -427,7 +427,7 @@ td.num { font-family: var(--mono); font-size: 12.5px }
         <table id="clashtable"><thead><tr><th>#</th><th>Status</th><th>Where</th><th>Pipes</th><th>Clear ft</th><th>Upper pipe cover ft</th><th>E / N</th><th>Note</th></tr></thead><tbody></tbody></table>
         <p class="hint" id="clashnote" style="margin:8px 10px"></p></div>
       <div class="tablebox seqbox" id="seqbox" hidden>
-        <div class="seqctl"><b>Job sequence</b><label>Haul trucks <input type="number" id="seqtrucks" value="4" min="1" max="16" step="1" style="width:56px"></label><label>Pipe crews <select id="seqcrews"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Equipment size <select id="seqscale"><option value="1">true size</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label><label class="chk"><input type="checkbox" id="seqcine" checked>Cinematic camera</label><label class="chk"><input type="checkbox" id="seqroutes">All haul routes</label><button type="button" id="seqpick">Pick site entrance</button><button type="button" id="seqcsv">Download haul plan CSV</button><label>Video <select id="seqres"><option value="720">1280 x 720</option><option value="1080" selected>1920 x 1080</option></select></label><button type="button" id="seqvideo" title="Plays the job from the start with the cinematic camera and saves it as a video file (keep this tab in front while it records)">Export video</button><button type="button" id="seqexit">Back to 3D</button></div>
+        <div class="seqctl"><b>Job sequence</b><label>Haul trucks <input type="number" id="seqtrucks" value="4" min="1" max="16" step="1" style="width:56px"></label><label>Pipe crews <select id="seqcrews"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Equipment size <select id="seqscale"><option value="1">true size</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label><label class="chk"><input type="checkbox" id="seqcine" checked>Cinematic camera</label><label>Camera <select id="seqdist"><option value="close">close</option><option value="site" selected>site</option><option value="wide">wide</option></select></label><label class="chk"><input type="checkbox" id="seqaer" checked>Aerial</label><label class="chk"><input type="checkbox" id="seqplan" checked>Plan sheet</label><label class="chk"><input type="checkbox" id="seqroutes">All haul routes</label><button type="button" id="seqpick">Pick site entrance</button><button type="button" id="seqcsv">Download haul plan CSV</button><label>Video <select id="seqres"><option value="720">1280 x 720</option><option value="1080" selected>1920 x 1080</option></select></label><button type="button" id="seqvideo" title="Plays the job from the start with the cinematic camera and saves it as a video file (keep this tab in front while it records)">Export video</button><button type="button" id="seqexit">Back to 3D</button></div>
         <div class="seqsum" id="seqsum"></div>
         <table id="seqtable"><thead><tr><th>Phase</th><th>Work</th><th>Days</th><th>Day</th><th>Equipment</th></tr></thead><tbody></tbody></table>
         <details style="margin:8px 10px"><summary id="seqmovesn">Haul moves</summary><table id="seqmoves"><thead><tr><th>#</th><th>Cut from</th><th>Fill to</th><th>BCY</th><th>Haul ft</th><th>Start day</th></tr></thead><tbody></tbody></table></details>
@@ -3198,7 +3198,16 @@ ${text}`;
     idx = idx.slice(0, ni);
     for (let v = 0; v < nv; v++) pos[3 * v + 1] = vb[v] >= 0 ? (zE[v] - zc) * ex : base;
     const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const guv = new Float32Array(nv * 2), aw = new Float32Array(nv).fill(1), pw = new Float32Array(nv), ctx = new Uint8Array(nv);
+    for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c, ci = Math.min(nx - 1, c * s), ri = Math.min(ny - 1, r * s); guv[2 * v] = (ci + 0.5) / nx; guv[2 * v + 1] = (ri + 0.5) / ny; if (reg[ri * nx + ci] === 255) ctx[v] = 1; }
+    geo.setAttribute("guv", new THREE.BufferAttribute(guv, 2)); geo.setAttribute("aw", new THREE.BufferAttribute(aw, 1)); geo.setAttribute("pw", new THREE.BufferAttribute(pw, 1));
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: seqNoiseTex(), roughness: 0.97, metalness: 0, side: THREE.DoubleSide });
+    const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); blank.needsUpdate = true;
+    const DU = { aerMap: { value: blank }, planMap: { value: blank }, uAer: { value: 0 }, uPlan: { value: 0 } };
+    mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, DU);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 guv; attribute float aw; attribute float pw; varying vec2 vGuv; varying float vAw; varying float vPw;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGuv = guv; vAw = aw; vPw = pw;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D aerMap; uniform sampler2D planMap; uniform float uAer; uniform float uPlan; varying vec2 vGuv; varying float vAw; varying float vPw;").replace("#include <color_fragment>",
+        "#include <color_fragment>\nif (uAer > 0.5) { vec3 ae = pow(texture2D(aerMap, vGuv).rgb, vec3(2.2)); diffuseColor.rgb = mix(diffuseColor.rgb, ae, vAw); }\nif (uPlan > 0.5) { vec4 pl = texture2D(planMap, vGuv); diffuseColor.rgb = mix(diffuseColor.rgb, pow(pl.rgb, vec3(2.2)), pl.a * vPw); }"); };
     const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh);
     const Q = (r, c) => r >= 0 && c >= 0 && r < gy - 1 && c < qw && inq[r * qw + c] === 1, ed = [];
     for (let r = 0; r < gy; r++) for (let c = 0; c + 1 < gx; c++) if (Q(r, c) !== Q(r - 1, c)) ed.push(r * gx + c, r * gx + c + 1);
@@ -3208,7 +3217,7 @@ ${text}`;
       sidx.set([4 * e, 4 * e + 2, 4 * e + 1, 4 * e + 1, 4 * e + 2, 4 * e + 3], 6 * e); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.BufferAttribute(scol, 3)); sg.setIndex(new THREE.BufferAttribute(sidx, 1));
     const skirt = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide })); skirt.castShadow = skirt.receiveShadow = true; root.add(skirt);
-    SQ.terr = { geo, mesh, skirt, src, nv, gx, gy, s, zE, zS, zG, zF, vb, C, base, sP: new Float32Array(pl.nb), gP: new Float32Array(pl.nb), fP: new Float32Array(pl.nb), xP: new Float32Array(pl.nb) };
+    SQ.terr = { geo, mesh, skirt, src, nv, gx, gy, s, ctx, DU, zE, zS, zG, zF, vb, C, base, sP: new Float32Array(pl.nb), gP: new Float32Array(pl.nb), fP: new Float32Array(pl.nb), xP: new Float32Array(pl.nb) };
     const T = SQ.terr, P3 = (q) => new THREE.Vector3(q[0] * cell - G3.cx, (q[2] - zc) * ex, -(q[1] * cell - G3.cy));
     // pipes in lay order, drawn one and a half times true size; manholes and inlets
     const U = pl.util; if (U.segs.length) {
@@ -3281,6 +3290,11 @@ ${text}`;
     T.key = ""; SQ.routesOn = $("seqroutes").checked;
   }
   // ---- heights on the playback terrain (display units), bilinear between its vertices
+  function seqTex(img) { const t = new THREE.Texture(img); t.flipY = false; t.anisotropy = G3.renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true; return t; }
+  function seqDrape() { const T = SQ.terr; if (!T) return; const U = T.DU, wa = $("seqaer").checked, wp = $("seqplan").checked;
+    if (wa && !T.texA) { if (J.aerial) U.aerMap.value = T.texA = seqTex(J.aerial); else wantAerial(); }
+    if (wp && !T.texP) { if (J.grading) U.planMap.value = T.texP = seqTex(J.grading); else wantGrading(); }
+    U.uAer.value = wa && T.texA ? 1 : 0; U.uPlan.value = wp && T.texP ? 1 : 0; }
   function seqY(col, row) { const T = SQ.terr, s = T.s, fx = Math.min(T.gx - 1.001, Math.max(0, col / s)), fy = Math.min(T.gy - 1.001, Math.max(0, row / s)), c = Math.floor(fx), r = Math.floor(fy), u = fx - c, w = fy - r, P = T.geo.attributes.position.array;
     const v = [r * T.gx + c, r * T.gx + c + 1, (r + 1) * T.gx + c, (r + 1) * T.gx + c + 1], ok = v.map(i => T.vb[i] >= 0);
     if (ok.every(Boolean)) return (P[3 * v[0] + 1] * (1 - u) + P[3 * v[1] + 1] * u) * (1 - w) + (P[3 * v[2] + 1] * (1 - u) + P[3 * v[3] + 1] * u) * w;
@@ -3304,6 +3318,7 @@ ${text}`;
     const gday = id === "grade" ? day - ph.d0 : fG >= 1 ? Infinity : -1, uday = id === "util" ? day - ph.d0 : fU >= 1 ? Infinity : -1;
     // ---- terrain: heights and colours from each block's stage
     const key = [fS, gday, fF, fX].map(v => isFinite(v) ? v.toFixed(5) : v).join("|");
+    seqDrape();
     if (key !== T.key) { T.key = key;
       const nb = pl.nb, sP = T.sP, gP = T.gP, fP = T.fP, xP = T.xP, sw = (S, f, out) => { for (let b = 0; b < nb; b++) out[b] = S.e[b] > S.s[b] ? cl01((f - S.s[b]) / (S.e[b] - S.s[b])) : (f > 0 ? 1 : 0); };
       sw(pl.swS, fS, sP); sw(pl.swF, fF, fP); sw(pl.swX, fX, xP);
@@ -3311,11 +3326,12 @@ ${text}`;
         for (let j = pl.bmo[b]; j < pl.bmo[b + 1]; j++) { const mv = pl.moves[pl.bmi[j]]; m += pl.bmc[j] * cl01((gday - mv.a) / Math.max(1e-6, mv.b - mv.a)); }
         const gs = pl.swG.e[b] > pl.swG.s[b] ? cl01((fG - pl.swG.s[b]) / (pl.swG.e[b] - pl.swG.s[b])) : fG, lf = pl.bmv[b] > 0 ? m / pl.bmv[b] : gs, tot = pl.bmv[b] + pl.loc[b];
         gP[b] = tot > 0 ? (m + pl.loc[b] * lf) / tot : gs; }
-      const P = T.geo.attributes.position.array, Cc = T.geo.attributes.color.array, C = T.C, zc = G3.zc, ex = G3.ex;
+      const P = T.geo.attributes.position.array, Cc = T.geo.attributes.color.array, C = T.C, zc = G3.zc, ex = G3.ex, AW = T.geo.attributes.aw.array, PW = T.geo.attributes.pw.array;
       for (let v = 0; v < T.nv; v++) { const b = T.vb[v]; if (b < 0) continue; const s = sP[b], g = gP[b], f = fP[b], x = xP[b];
         let z = T.zE[v] - s * (T.zE[v] - T.zS[v]); if (g > 0) z = T.zS[v] + g * (T.zG[v] - T.zS[v]); if (x > 0) z = T.zG[v] + x * (T.zF[v] - T.zG[v]); P[3 * v + 1] = (z - zc) * ex;
+        if (!T.ctx[v]) { const dis = pl.stripFt > 0 ? s : Math.min(1, g * 4); AW[v] = 1 - dis; PW[v] = Math.min(1, 0.75 * (1 - dis) + 0.9 * x); } else PW[v] = 0.75;
         const o = 15 * v; for (let c = 0; c < 3; c++) { let q = C[o + c]; q += (C[o + 3 + c] - q) * s; q += (C[o + 6 + c] - q) * g; q += (C[o + 9 + c] - q) * f; q += (C[o + 12 + c] - q) * x; Cc[3 * v + c] = q; } }
-      T.geo.attributes.position.needsUpdate = true; T.geo.attributes.color.needsUpdate = true; T.geo.computeVertexNormals(); T.geo.computeBoundingSphere();
+      T.geo.attributes.position.needsUpdate = true; T.geo.attributes.color.needsUpdate = true; T.geo.attributes.aw.needsUpdate = T.geo.attributes.pw.needsUpdate = true; T.geo.computeVertexNormals(); T.geo.computeBoundingSphere();
       const sp = T.skirt.geometry.attributes.position.array; for (let i = 0; i < T.src.length; i++) if (i % 4 < 2) sp[3 * i + 1] = P[3 * T.src[i] + 1];
       T.skirt.geometry.attributes.position.needsUpdate = true; T.skirt.geometry.computeVertexNormals(); }
     const see = id === "util", tm = T.mesh.material; if (tm.transparent !== see) { tm.transparent = see; tm.depthWrite = !see; tm.needsUpdate = true; } tm.opacity = see ? 0.55 : 1;
@@ -3403,7 +3419,7 @@ ${text}`;
     if (id === "finish") { const a = seqSweepPos(pl.swX, fX), b = seqSweepPos(pl.swX, fX - 0.03);
       if (a) { work(eq.dozer); seqPut(eq.dozer, a.col, a.row, a.hd, 8); if (SQ.play && Math.random() < 0.3) dustEmit(D, eq.dozer.position, 1, 9 * sc); }
       if (b) { work(eq.grader); seqPut(eq.grader, b.col, b.row + 0.3 * pl.bs, b.hd, 12); seqSpin(eq.grader, fX * 2e4); }
-      focus = { p: eq.C0, r: Math.hypot(J.nx, J.ny) * cell * 0.62, ph: 0.62, spin: 0.05 }; }
+      focus = { p: eq.C0, r: Math.hypot(J.nx, J.ny) * cell * 0.62, ph: 0.62, spin: 0.05, all: true }; }
     parked.forEach(o => { const sl = eq.slot.get(o); if (sl) { seqPut(o, sl[0], sl[1], hdOf(en, eq.C0), 10); if (o.userData.kind === "exc") poseExc(o, 0.9, 0); } });
     // topsoil stockpile beside the yard: grows with the strip, goes back out at the finish
     const vol = pl.stripCY * 27 * cl01(fS) * (1 - cl01(fX)); eq.pile.visible = vol > 50;
@@ -3421,7 +3437,11 @@ ${text}`;
       if (eq.lbPipe.userData.txt !== cur.sys) { eq.root2 = 1; const nl = mkLabel(`${SQSYS[cur.sys] || cur.sys} starts here (${cur.sys === "water" ? "tie-in" : "outfall"})`, "rgba(61,127,196,.95)"); SQ.root.remove(eq.lbPipe); eq.lbPipe = nl; nl.userData.txt = cur.sys; SQ.root.add(nl); }
       lab(eq.lbPipe, cur.p[0], cur.p[1], 36 * Math.max(1, sc * 0.8), id === "util" || id === "fine"); } else { eq.flagPipe.visible = false; eq.lbPipe.visible = false; }
     if (D) { if (SQ.play) dustStep(D, dt); D.pts.material.uniforms.uScale.value = (G3.renderer.domElement.height || 600) / (2 * Math.tan(20 * Math.PI / 180)); }
-    if (focus) { focus.y = seqY(focus.p[0], focus.p[1]); SQ.focus = focus; }
+    if (focus) { const dist = $("seqdist").value, siteD = Math.hypot(J.nx, J.ny) * cell;
+      if (focus.all) focus.r = siteD * (dist === "close" ? 0.62 : dist === "wide" ? 1.15 : 0.95);
+      else if (dist !== "close") focus.r = Math.max(focus.r * (dist === "wide" ? 3 : 2), siteD * (dist === "wide" ? 0.65 : 0.42));
+      focus.ph = Math.min(1.2, focus.ph + (dist === "close" ? 0 : dist === "wide" ? 0.35 : 0.22));
+      focus.y = seqY(focus.p[0], focus.p[1]); SQ.focus = focus; }
     // ---- heads-up text
     const moved = mv ? mv.c0 + mv.cy * cl01((gday - mv.a) / Math.max(1e-6, mv.b - mv.a)) : (fG >= 1 ? pl.cyTot : 0);
     $("hud3dname").textContent = SQPH[id][0];
@@ -3540,6 +3560,7 @@ ${text}`;
   $("seqplay").addEventListener("click", () => { if (!SQ.on) return; if (!SQ.play && SQ.t >= SQ.plan.T - 0.05) { SQ.t = 0; SQ.card = -1; } SQ.play = !SQ.play; seqPlayBtn(); seqKick(); });
   $("seqspeed").addEventListener("change", () => { SQ.speed = +$("seqspeed").value || 1; });
   $("seqcine").addEventListener("change", () => { SQ.cine = $("seqcine").checked; seqKick(); });
+  ["seqaer", "seqplan", "seqdist"].forEach(id => $(id).addEventListener("change", () => { if (SQ.on) { seqApply(SQ.t, 0); draw3D(); seqKick(); } }));
   $("seqroutes").addEventListener("change", () => { SQ.routesOn = $("seqroutes").checked; if (SQ.on) seqKick(); });
   ["seqtrucks", "seqscale", "seqcrews"].forEach(id => $(id).addEventListener("change", () => { if (SQ.on) { const t = SQ.t; seqEnter(); SQ.t = Math.min(t, SQ.plan.T); SQ.card = -1; } }));
   $("seqpick").addEventListener("click", () => { if (!SQ.on) return; SQ.picking = !SQ.picking; $("stage3d").classList.toggle("picking", SQ.picking); $("seqpick").textContent = SQ.picking ? "Click the model at the entrance" : "Pick site entrance"; });
