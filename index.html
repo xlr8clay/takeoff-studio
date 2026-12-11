@@ -1,6 +1,8 @@
+<meta charset="utf-8">
 <title>Earthwork Takeoff Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Martian+Mono:wdth,wght@75,400..600&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/d3-delaunay@6.0.4/dist/d3-delaunay.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -10,10 +12,17 @@
    sticky control rail. One light theme by decision (the estimator reads this next to plan sheets): cool paper
    ground, white cards, survey-stake amber accent; cut = iron red, fill = creek blue. */
 :root {
-  --bg: #f4f5f7; --panel: #ffffff; --panel-2: #eceef2; --line: #d7dbe2; --line-2: #e6e9ee; --fg: #1b2330; --muted: #5c6878;
-  --accent: #d98a1f; --accent-fg: #ffffff; --accent-soft: #fbf1e1; --cut: #c2503a; --fill: #3474b8; --ok: #2f8a5b; --warn: #c08a12; --err: #c2503a;
-  --display: "Barlow Condensed", "Arial Narrow", sans-serif; --body: "IBM Plex Sans", "Segoe UI", sans-serif; --mono: "IBM Plex Mono", Consolas, monospace;
-  --r: 8px; --shadow: 0 1px 2px rgba(27, 35, 48, .06), 0 4px 14px rgba(27, 35, 48, .05);
+  /* paper and ink. --panel, --panel-2, --cut, --fill must stay 6-digit hex: the map canvas reads them with hexToRgb(cssVar()) */
+  --bg: #e6dece; --panel: #f7f2e7; --panel-2: #e0dacb; --field: #fffdf7; --line: #94856b; --line-2: #d3c9b4; --fg: #1f1811; --ink-2: #33291f; --muted: #5d5142;
+  --accent: #d99a00; --accent-fg: #1f1811; --accent-soft: #f3e3b3; --accent-ink: #7a5200; --cut: #a83e22; --fill: #1d5c87; --ok: #2f6f4a; --warn: #8a5a00; --err: #a12a1c;
+  --s-top: #33291f; --s-loam: #6b5539; --s-clay: #a08a63; --s-cal: #cdbf9f; --s-lime: #e9dfc8;
+  --hatch-cut: repeating-linear-gradient(135deg, var(--cut) 0 1.5px, transparent 1.5px 6px);
+  --stipple-fill: radial-gradient(circle at 1.5px 1.5px, var(--fill) 1.1px, transparent 1.5px) 0 0 / 6px 6px, radial-gradient(circle at 1.5px 1.5px, var(--fill) 1.1px, transparent 1.5px) 3px 3px / 6px 6px;
+  --earth-hatch: repeating-linear-gradient(135deg, var(--fg) 0 1px, transparent 1px 6px);
+  --bedding: repeating-linear-gradient(0deg, transparent 0 23px, rgba(51, 41, 31, .055) 23px 24px);
+  --display: "Archivo", "Arial Narrow", "Segoe UI", Arial, sans-serif; --label: "Archivo", "Segoe UI", Arial, sans-serif; --body: "Archivo", "Segoe UI", Arial, sans-serif; --mono: "Martian Mono", Consolas, "Cascadia Mono", ui-monospace, monospace;
+  --r: 0px; --r-ctl: 2px; --shadow: none; --rule: 1px solid var(--fg); --rule-heavy: 3px solid var(--fg);
+  --batter: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); --scrim: rgba(31, 24, 17, .6);
   color-scheme: light;
 }
 * { box-sizing: border-box }
@@ -268,6 +277,133 @@ td.num { font-family: var(--mono); font-size: 12.5px }
   #bidbox .bwarn { color: #b45309; font-size: 11px; font-weight: 600; cursor: help; }
   #bidwarn { margin: 6px 0; padding: 7px 10px; border-left: 3px solid #d97706; background: rgba(217,119,6,.12); }
   #bidwarn[hidden] { display: none; }
+/* ===== CUT BANK: the page is a section through the ground. The header is the surface (ground line and earth hatch),
+   the control rail is a boring log, excavation stands above the line and embankment hangs below it.
+   No radii, shadows or blur: hard horizontal contacts and ink rules only. Patterns are rationed: earth hatch once
+   (header), lithology only in the rail strip, cut hatch and fill stipple only on the two tiles. ===== */
+body { background: var(--bedding), var(--bg); font: 13.5px/1.45 var(--body); font-variant-numeric: tabular-nums lining-nums }
+.wrap { padding-block: 18px 56px } .wrap::after { content: ""; display: block; margin-top: 34px; border-top: 3px double var(--fg) }
+header { position: relative; border-bottom: var(--rule-heavy); padding-bottom: 10px; margin-bottom: 30px }
+header::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 3px); height: 8px; background: var(--earth-hatch); opacity: .6; pointer-events: none }
+h1 { font: 800 condensed 36px/1 var(--display); letter-spacing: 0 }
+header .sub, #status { font: 11.5px var(--mono); color: var(--muted) }
+#persist { border-radius: 0; font: 600 11px var(--mono) }
+#persist.db { color: var(--ok); border-color: currentColor; background: color-mix(in srgb, var(--ok) 10%, var(--panel)) }
+#persist.local { color: var(--accent-ink); border-color: currentColor; background: color-mix(in srgb, var(--accent) 14%, var(--panel)) }
+#persist.readonly { color: var(--cut); border-color: currentColor; background: color-mix(in srgb, var(--cut) 10%, var(--panel)) }
+/* cards and stratum tabs */
+.card { border: var(--rule); border-radius: 0; box-shadow: none; margin-bottom: 22px }
+.card h2, .panel h2 { display: block; width: fit-content; font: 700 semi-expanded 11px/1 var(--label); text-transform: uppercase; letter-spacing: .09em; color: var(--panel); background: var(--ink-2); padding: 7px 24px 6px 10px; clip-path: var(--batter); margin: -16px 0 12px -18px }
+.panel h2 { margin: -14px 0 10px -16px }
+.cardhead { margin: -16px -18px 12px; padding: 0 18px; border-bottom: 1px solid var(--line-2); align-items: stretch } .cardhead h2 { margin: 0 0 0 -18px; display: flex; align-items: center } .cardhead .jobsel { padding: 6px 0 } .cardhead > .hint { padding: 6px 0; align-self: center }
+#gate h2, #people h2, #qform h2 { font: 800 condensed 26px/1 var(--display) }
+#gate, #people, #qform { background: var(--scrim) }
+#gate form, #people .peoplebox, #qform .qbox { border: 2px solid var(--fg); border-radius: 0; box-shadow: none }
+#people th { background: none; color: var(--muted) }
+.hint { font-size: 11.5px; line-height: 1.4 }
+/* plate buttons */
+button { font: 600 12.5px var(--body); border: var(--rule); border-radius: var(--r-ctl); background: var(--panel); padding: 6px 12px }
+button:hover { background: var(--accent-soft); border-color: var(--fg) } button:active { transform: translateY(1px) }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--fg); font-weight: 700; box-shadow: inset 0 -3px 0 rgba(31, 24, 17, .28) } button.primary:hover { background: #e6a80c; filter: none }
+button.quiet { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 3px } button.quiet:hover { background: var(--accent-soft) }
+button:disabled { transform: none }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, .dropzone:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent) }
+/* field-book entry inputs */
+input[type=number], input[type=text], input[type=password], input[type=date], select, textarea { border: 1px solid var(--line-2); border-bottom: 2px solid var(--fg); border-radius: 0; background: var(--field); font: 12.5px var(--mono); padding: 4px 7px; color: var(--fg) }
+input[type=range], input[type=checkbox], input[type=radio], .ctl input[type=range], .ctl3d input[type=range], .ctl3d input[type=checkbox] { accent-color: var(--fg) }
+.jobsel select, #jobpick { font: 600 13px var(--body); flex: 1 1 200px; min-width: 0 }
+/* intake */
+.dropzone { border: 2px dashed var(--fg); border-radius: 0; background: var(--bedding), var(--bg) } .dropzone.over { border-style: solid; border-color: var(--fg); background: var(--accent-soft) }
+.dropzone strong { font: 700 condensed 25px/1.1 var(--display) }
+.drop { border: 1px dashed var(--fg); border-radius: 0 } .drop.over { border-style: solid; border-color: var(--fg); background: var(--accent-soft) } .drop strong { font: 700 semi-expanded 11px var(--label) }
+.dot { width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg) } .dot.warn { background: transparent; border: 2.5px solid var(--warn) }
+.finding summary { color: var(--accent-ink); text-decoration: underline }
+.progress { height: 6px; border-radius: 0; border: 1px solid var(--line) } .progress i { background: repeating-linear-gradient(135deg, rgba(31, 24, 17, .3) 0 2px, transparent 2px 7px), var(--accent) }
+/* boring-log rail */
+.layout { grid-template-columns: 300px minmax(0, 1fr); gap: 22px }
+.rail { gap: 0; border: var(--rule); background: var(--panel); top: calc(env(safe-area-inset-top, 0px) + 10px); max-height: calc(100vh - 24px) }
+.rail .panel { border: 0; border-bottom: var(--rule); border-radius: 0; box-shadow: none; position: relative; padding: 14px 14px 14px 30px } .rail .panel:last-child { border-bottom: 0 }
+.rail .panel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; border-right: var(--rule); background: var(--s-lime) }
+.rail .panel:nth-child(1)::before { background: radial-gradient(circle at 2px 2px, #6b5539 1px, transparent 1.3px) 0 0 / 5px 5px, var(--s-top) }
+.rail .panel:nth-child(2)::before { background: repeating-linear-gradient(135deg, rgba(247, 242, 231, .4) 0 1px, transparent 1px 5px), var(--s-loam) }
+.rail .panel:nth-child(3)::before { background: repeating-linear-gradient(0deg, rgba(31, 24, 17, .5) 0 1px, transparent 1px 5px), var(--s-clay) }
+.rail .panel:nth-child(4)::before { background: radial-gradient(circle at 2px 2px, rgba(31, 24, 17, .55) .9px, transparent 1.2px) 0 0 / 6px 6px, var(--s-cal) }
+.rail .panel:nth-child(n+5)::before { background: repeating-linear-gradient(90deg, rgba(31, 24, 17, .25) 0 1px, transparent 1px 7px), repeating-linear-gradient(0deg, rgba(31, 24, 17, .25) 0 1px, transparent 1px 4px), var(--s-lime) }
+.ctl label { font-size: 12.5px }
+.panel { border: var(--rule); border-radius: 0; box-shadow: none }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr } .rail { max-height: none; overflow: visible } }
+/* section-profile quantity tiles: cut stands above the line, fill hangs below it */
+.tiles { gap: 26px 0; margin: 14px 0 32px; padding-right: 1px }
+.tile { position: relative; border: var(--rule); border-top: var(--rule); border-radius: 0; box-shadow: none; margin-right: -1px; padding: 9px 12px 10px; background: var(--panel) }
+.tile.cut { margin-top: -12px; padding-top: 21px; background: linear-gradient(var(--fg), var(--fg)) 0 12px / 100% 1px no-repeat, var(--hatch-cut) 0 0 / 100% 12px no-repeat, var(--panel) }
+.tile.fill { margin-bottom: -12px; padding-bottom: 22px; background: linear-gradient(var(--fg), var(--fg)) 0 calc(100% - 12px) / 100% 1px no-repeat, var(--panel) }
+.tile.fill::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: var(--stipple-fill) }
+.tile.bal { background: linear-gradient(var(--accent), var(--accent)) 0 0 / 6px 100% no-repeat, var(--panel); padding-left: 18px }
+.tile.cut, .tile.fill, .tile.bal { border-top-color: var(--fg) }
+.tile .k { font: 600 11px/1.2 var(--mono); letter-spacing: .06em }
+.tile .v { font: 700 condensed 34px/1.05 var(--display); font-variant-numeric: tabular-nums lining-nums; color: var(--fg) }
+.tile .u { font-size: 11.5px }
+@media (max-width: 600px) { h1 { font-size: 28px } }
+@media (max-width: 520px) { .tile .v { font-size: 28px } .tile { padding: 8px 10px } }
+/* map and 3D stage */
+.mapbox { border: var(--rule); border-radius: 0; box-shadow: none; padding: 0; margin-bottom: 22px }
+.maphead { padding: 8px 10px; margin: 0; border-bottom: var(--rule); background: var(--s-lime) }
+.mapscroll { background: var(--panel-2) } .mapscroll canvas, #map { border-radius: 0 }
+#view3d { padding: 10px } .ctl3d { font-size: 12px }
+.mapbox > .legend { margin: 0; padding: 8px 10px; border-top: 1px solid var(--line-2) }
+.ramp { width: 180px; height: 12px; border-radius: 0; border: 1px solid var(--fg) }
+.legend .aerialbtn { border: var(--rule); border-radius: 2px; background: var(--panel) } .sw { border-radius: 0; border-color: var(--fg) }
+.readout { font: 11.5px var(--mono) }
+.seg, .segv, .views3d { border: var(--rule); border-radius: 0; background: var(--panel); box-shadow: none; backdrop-filter: none; max-width: 100% }
+.seg { overflow-x: auto }
+.seg button, .segv button, .views3d button { border: 0; border-radius: 0; background: transparent; box-shadow: none; white-space: nowrap } .seg button:hover, .segv button:hover, .views3d button:hover { background: var(--accent-soft) }
+.seg button + button, .segv button + button, .views3d button + button { border-left: 1px solid var(--line) }
+.seg button[aria-pressed=true], .segv button[aria-pressed=true], .views3d button[aria-pressed=true] { background: var(--fg); color: var(--panel) }
+.stage3d { border: var(--rule); border-radius: 0; box-shadow: none; background: linear-gradient(180deg, #d3d8d0 0 22%, #dcdfd4 22% 44%, #e6e4d6 44% 66%, #eee8d8 66% 100%) }
+.stage3d.seq { background: linear-gradient(180deg, #c4d2d6 0 22%, #d3dcd9 22% 44%, #e2e3d8 44% 66%, #eee8d8 66% 100%) }
+.stage3d::after { inset: 6px; background: none; border: 1px solid rgba(31, 24, 17, .35) }
+.hud3d.tl { background: var(--panel); border: var(--rule); border-radius: 0; box-shadow: none; backdrop-filter: none } .hud3d.tl b { font: 700 condensed 19px/1.05 var(--display); letter-spacing: 0 }
+.hud3d.bl { background: var(--fg); color: var(--panel); border-radius: 0 } .hud3d.br { color: var(--fg); background: var(--panel); border: var(--rule); padding: 3px 7px }
+@media (max-width: 860px) { .hud3d.tr { top: 10px; bottom: auto; right: 10px } .hud3d.tl { top: 48px; max-width: calc(100% - 20px) } }
+.seqbar { background: var(--fg); border-radius: 0; backdrop-filter: none } .seqbar button { background: var(--accent); color: var(--accent-fg); border: 0 } .seqsegs { border-radius: 0 }
+.seqbar select { background: rgba(247, 242, 231, .12); color: var(--panel); border-color: rgba(247, 242, 231, .3) }
+.seqcard { border-radius: 0; box-shadow: none; backdrop-filter: none }
+/* tables: stratum-cap heads, field-book totals */
+.tablebox { border: var(--rule); border-radius: 0; box-shadow: none; margin-bottom: 22px }
+table { font-size: 12.5px }
+th, td { padding: 5px 10px; border-bottom: 1px solid var(--line-2) }
+th { font: 700 semi-expanded 11px/1.2 var(--label); letter-spacing: .07em; color: var(--panel); background: var(--ink-2); padding: 6px 10px; border-bottom: 0 }
+td.num, .kv .n { font: 12px var(--mono) }
+tr.total td { font-weight: 700; border-top: 3px double var(--fg); background: var(--s-lime) }
+tbody tr:hover, #clashtable tbody tr:hover { background: var(--accent-soft) }
+.clashhead, .profhead, .seqctl { background: var(--s-lime); border-bottom: 1px solid var(--line) }
+.clashhead > b, .profhead > b, .seqctl > b { font: 700 semi-expanded 11px var(--label); text-transform: uppercase; letter-spacing: .08em }
+.two { gap: 22px } .kv .sum { border-top: 3px double var(--fg); font-weight: 600 } .notes { font-size: 12.5px }
+.cl-clash { color: var(--err) } .cl-tight { color: var(--warn) } .cl-rule { color: #5f3a8a }
+.pill { border-radius: 0; font: 600 11px var(--mono); padding: 1px 7px; border: 1px solid currentColor }
+/* profile panel */
+.profscroll { background: var(--panel); border-top: var(--rule); border-bottom: var(--rule) }
+#profread { font: 11.5px var(--mono); background: var(--fg); color: var(--panel); padding: 5px 10px }
+/* bid and floating pieces */
+#bidwarn { border-left: 6px solid var(--accent); background: var(--accent-soft); border-radius: 0 }
+#bidbox h3 { display: flex; align-items: center; gap: 10px; font: 700 semi-expanded 11.5px var(--label); text-transform: uppercase; letter-spacing: .07em } #bidbox h3::after { content: ""; flex: 1; border-top: var(--rule) }
+#aibtn { border-radius: 0; background: var(--fg); color: var(--panel); box-shadow: none; padding: 0 16px 0 26px; clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); font: 700 12.5px var(--body) }
+#aibtn:hover { background: var(--ink-2) }
+#aibtn:focus-visible { clip-path: none; outline: 2px solid var(--fg); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent) }
+#aichat { border: 2px solid var(--fg); border-radius: 0; box-shadow: none; background: var(--panel); font: 13px/1.45 var(--body) }
+#aihead, #aisend { background: var(--fg); color: var(--panel) } .aimsg { border-radius: 0 } .aimsg.u { background: var(--ink-2); color: var(--panel) } .aimsg.a { background: var(--field); border: 1px solid var(--line); color: var(--fg) } #ailog { background: var(--bg) }
+#egg { background: var(--fg); color: var(--panel); border: var(--rule); font: 12px/1.25 var(--body); backdrop-filter: none } #egg button { border-radius: 0 } #egg #eggplay { background: var(--accent); color: var(--accent-fg) } #eggbars i, #eggfill { background: var(--accent) } #eggsub { font-family: var(--mono) }
+details.adv summary { font: 12px var(--mono); text-decoration: underline }
+#aiform { background: var(--panel); border-top: var(--rule) } #aitext { background: var(--field); color: var(--fg); border: 1px solid var(--line-2); border-bottom: 2px solid var(--fg); border-radius: 0 } #aisend { border-radius: var(--r-ctl) } .aimsg.n { color: var(--muted) }
+.seqcard b, .seqcard span { display: table; margin-inline: auto; background: var(--fg); color: var(--panel); text-shadow: none; padding: 4px 12px } .seqcard span { margin-top: 0; padding-top: 0 } .seqcard span:empty { display: none }
+#bidbox .bwarn { color: var(--accent-ink) } .pill.import, .pill.export, .pill.even { background: none } #bidbox .bx { opacity: 1; color: var(--muted) } ::placeholder { color: var(--muted); opacity: 1 }
+button.primary:disabled, button.primary:disabled:hover { opacity: 1; background: var(--panel-2); color: var(--muted); border-color: var(--line); box-shadow: none } #aisend:disabled { opacity: 1; background: var(--s-loam); color: var(--panel) }
+.dot.run { box-shadow: 0 0 0 1.5px var(--fg) } .progress { border-color: var(--fg) } .progress i { box-shadow: 1px 0 0 var(--fg) }
+.tools select, .tools input[type=text], .tools input[type=number] { font-size: 12px; padding: 3px 5px }
+.filerow, #bidbox .chip, canvas, .seqbox .sw, .seqhead { border-radius: 0 } .seqhead { box-shadow: none }
+@media (max-width: 600px) { .jobgrid .ctl { grid-template-columns: minmax(0, 1fr) } .jobgrid .ctl select, .jobgrid .ctl input[type=text] { width: 100% !important; min-width: 0 } }
+@media (pointer: coarse) { button, select, input[type=number], input[type=text], input[type=password], input[type=date] { min-height: 36px } button.quiet, .seg button, .segv button, .views3d button, .tools button { min-width: 36px } .legend .aerialbtn { min-height: 36px; display: inline-flex; align-items: center } #eggdot, #egg button, #bidbox .bx { min-height: 0 } }
+.cardhead .jobsel { flex: 1 1 260px; min-width: 0 } .jobsel select, #jobpick { flex: 1 1 160px; min-width: 0; width: 0; max-width: 100% } .seg button, .segv button { flex: 0 0 auto }
 </style>
 
 <div class="wrap">
@@ -2490,7 +2626,7 @@ ${text}`;
     ctx.lineWidth = 1; ctx.strokeStyle = cssVar("--fg");
     const path = (polys) => (polys || []).forEach(poly => poly.forEach(ring => { ctx.beginPath(); ring.forEach(([x, y], i) => { const X = (x + .5) * DS, Y = (ny - 1 - y + .5) * DS; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.stroke(); }));
     ctx.globalAlpha = 0.9; path(J.limitsRings); ctx.globalAlpha = 0.6; J.regions.forEach(r => path(r.rings)); ctx.globalAlpha = 1;
-    if (tool.trace.length) { ctx.strokeStyle = cssVar("--accent"); ctx.lineWidth = 2; ctx.beginPath(); tool.trace.forEach(([c, r], i) => { const X = (c + .5) * DS, Y = (ny - 1 - r + .5) * DS; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); tool.trace.forEach(([c, r]) => { ctx.fillStyle = cssVar("--accent"); ctx.fillRect((c + .5) * DS - 2, (ny - 1 - r + .5) * DS - 2, 4, 4); }); }
+    if (tool.trace.length) { ctx.strokeStyle = cssVar("--accent-ink"); ctx.lineWidth = 2; ctx.beginPath(); tool.trace.forEach(([c, r], i) => { const X = (c + .5) * DS, Y = (ny - 1 - r + .5) * DS; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); tool.trace.forEach(([c, r]) => { ctx.fillStyle = cssVar("--accent-ink"); ctx.fillRect((c + .5) * DS - 2, (ny - 1 - r + .5) * DS - 2, 4, 4); }); }
     const lg = $("legend");
     if (layer === "grading") lg.innerHTML = J.grading ? `<span>${J.gradingNote || "Overall grading plan (1\" = 60') registered to the job by the building outlines"}; linework only, drawn over the map.</span>` : `<span class="${J.gradingErr ? "err" : ""}">${J.gradingErr || "Loading grading plan\u2026"}</span>`;
     else if (layer === "aerial") lg.innerHTML = J.aerial ? `<span>${/^loaded from/.test(J.aerialInfo || "") ? "Aerial image from a file" : AERIAL_CREDIT}. ${J.crsName || (isStationFrame() ? "draped on the road straightened along its centreline" : "custom projection")}, ${J.aerialInfo}; areas tinted, grey = outside limits.</span>` + (/^zoom/.test(J.aerialInfo || "") ? `<button type="button" class="aerialbtn" id="aerialsave" title="Saves this imagery as a PNG fitted to the job grid, to load on the shared page">Save aerial PNG</button>` : "") : `<span class="${J.aerialErr ? "err" : ""}">${J.aerialErr || "Loading imagery\u2026"}</span>` + (J.aerialErr ? `<label class="aerialbtn" title="A PNG saved with Save aerial PNG from the hosted or GitHub Pages copy of this job (any other image is stretched over the grid extent)">Load aerial PNG<input type="file" id="aerialload" accept="image/png,image/jpeg,image/webp" hidden></label>` : "");
@@ -2565,7 +2701,7 @@ ${text}`;
   const G3 = { on: false, renderer: null, scene: null, cam: null, mesh: null, ghost: null, skirt: null, plane: null, marker: null, stake: null, tex: null, job: null, zc: null,
     cx: 0, cy: 0, ext: 1000, long: false, gx: 0, gy: 0, ex: 3, base: 0, ylo: 0, yhi: 1, zDisp: null, fresh: false, samp: null, ssrc: null,
     sph: { th: -0.6, ph: 0.6, r: 1000 }, tgt: [0, 0, 0], goal: null, raf: 0, hoverRaf: 0, hoverEv: null, bld: null, inv: null, uni: { uInt: { value: 1 }, uOn: { value: 1 } } };
-  const G3C = { eg: 0x8d6e63, strip: 0xa1887f, sg: 0x90a4ae, fg: 0x81c784, egalt: 0xffa726 };
+  const G3C = { eg: 0x7a6248, strip: 0x9c8560, sg: 0xc9b78f, fg: 0xe6dcc6, egalt: 0xd99a00 };
   const S3NAME = { fg: "Finish grade", sg: "Subgrade", strip: "Stripped existing", eg: "Existing ground", egalt: "Other existing ground" };
   const lin3 = (hex) => new THREE.Color(hex).convertSRGBToLinear();
   const egShort = (i) => J.egNames[i].split(" (")[0];
@@ -2588,7 +2724,7 @@ ${text}`;
     const R = G3.renderer; R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setClearColor(0x000000, 0);
     R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.95;
-    G3.scene = new THREE.Scene(); G3.scene.fog = new THREE.Fog(lin3(0xe7edf3), 1e5, 2e5);
+    G3.scene = new THREE.Scene(); G3.scene.fog = new THREE.Fog(lin3(0xeee8d8), 1e5, 2e5);
     G3.cam = new THREE.PerspectiveCamera(40, 1.6, 1, 1e6);
     G3.scene.add(new THREE.HemisphereLight(lin3(0xeaf2ff), lin3(0x7d6a55), 0.62));
     G3.sun = new THREE.DirectionalLight(lin3(0xffefd6), 1.05); G3.sun.castShadow = true;
@@ -2742,7 +2878,7 @@ ${text}`;
     if (G3.bld) { G3.scene.remove(G3.bld); G3.bld.traverse(o => { if (o.geometry) o.geometry.dispose(); }); G3.bld = null; }
     const ht = parseFloat($("bh3d").value) || 0; if (!$("bl3d").checked || ht <= 0 || !J.regions) return;
     const { nx, ny, cell } = J, grp = new THREE.Group(), mat = G3.bmat || (G3.bmat = new THREE.MeshStandardMaterial({ color: lin3(0xe9e4dc), roughness: 0.8, metalness: 0 })),
-      roof = G3.rmat || (G3.rmat = new THREE.MeshStandardMaterial({ color: lin3(0x9aa3ad), roughness: 0.7, metalness: 0 })), edge = G3.emat || (G3.emat = new THREE.LineBasicMaterial({ color: lin3(0x55606e) }));
+      roof = G3.rmat || (G3.rmat = new THREE.MeshStandardMaterial({ color: lin3(0x8c867b), roughness: 0.7, metalness: 0 })), edge = G3.emat || (G3.emat = new THREE.LineBasicMaterial({ color: lin3(0x4a3f33) }));
     let nb = 0;
     J.regions.forEach(rg => { if (rg.type !== "building_pad" || !rg.rings) return;
       rg.rings.forEach(poly => { const ring = poly[0]; if (!ring || ring.length < 4) return;
@@ -2760,7 +2896,7 @@ ${text}`;
         grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edge)); nb++; }); });
     if (nb) { G3.bld = grp; G3.scene.add(grp); }
   }
-  const U3C = { storm: 0xa35bc4, sewer: 0x3d9a40, water: 0x1f6fd1 };
+  const U3C = { storm: 0x7a3fa0, sewer: 0x5f9a22, water: 0x2a8fd0 };
   function utils3D(zc, ex) {   // pipes and structures at their plan depths (job key util3d), instanced; the ground goes see-through with X-ray
     if (G3.util) { G3.scene.remove(G3.util); G3.util.traverse(o => { if (o.geometry) o.geometry.dispose(); }); G3.util = null; }
     const U = J.util3d, has = !!(U && (U.pipes || []).length); $("u3drow").hidden = $("xr3drow").hidden = !has;
@@ -2770,7 +2906,7 @@ ${text}`;
     const { cell } = J, P = (x, y, z) => new THREE.Vector3(x * cell - G3.cx, (z - zc) * ex, -(y * cell - G3.cy));
     const segs = [], joints = [];
     U.pipes.forEach(pp => { const r = Math.max(0.75, pp.d / 24) * 2, faint = /assumed|no label/.test(pp.how || ""), c = new THREE.Color(U3C[pp.sys] || 0x888888).convertSRGBToLinear();
-      if (faint) c.lerp(new THREE.Color(0xd8d8d8).convertSRGBToLinear(), 0.45);
+      if (faint) c.lerp(new THREE.Color(0xd6cdbb).convertSRGBToLinear(), 0.45);
       const v = pp.p.map(q => P(q[0], q[1], q[2])); for (let i = 0; i + 1 < v.length; i++) segs.push([v[i], v[i + 1], r, c]); v.forEach(q => joints.push([q, r, c])); });
     const grp = new THREE.Group(), mat = G3.umat || (G3.umat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 })), m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), qn = new THREE.Quaternion(), sc = new THREE.Vector3();
     const cyl = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), mat, Math.max(1, segs.length));
@@ -2781,14 +2917,14 @@ ${text}`;
     const S = U.structs || [], smat = G3.smat || (G3.smat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0 }));
     ["round", "box"].forEach(shape => { const L = S.filter(s => s.shape === shape); if (!L.length) return;
       const im = new THREE.InstancedMesh(shape === "round" ? new THREE.CylinderGeometry(0.5, 0.5, 1, 16) : new THREE.BoxGeometry(1, 1, 1), smat, L.length);
-      L.forEach((s, i) => { const t = (s.top - zc) * ex, b = (s.bot - zc) * ex, c = new THREE.Color(U3C[s.sys] || 0x888888).convertSRGBToLinear().lerp(new THREE.Color(0xbdbdbd).convertSRGBToLinear(), 0.5);
+      L.forEach((s, i) => { const t = (s.top - zc) * ex, b = (s.bot - zc) * ex, c = new THREE.Color(U3C[s.sys] || 0x888888).convertSRGBToLinear().lerp(new THREE.Color(0xd6cdbb).convertSRGBToLinear(), 0.5);
         m4.compose(new THREE.Vector3(s.x * cell - G3.cx, (t + b) / 2 + 0.15, -(s.y * cell - G3.cy)), qn.identity(), sc.set(s.w, Math.max(0.5, t - b + 0.3), s.w)); im.setMatrixAt(i, m4); im.setColorAt(i, c); });
       grp.add(im); });
     G3.util = grp; G3.scene.add(grp);
   }
   const SYSN = { storm: "Storm", sewer: "Sewer", water: "Water" };
   // ---- utility profiles (job key profiles): ground, pipes, structures with top and invert elevations, slopes, crossings
-  const PROFC = { storm: "#a35bc4", sewer: "#3d9a40", water: "#1f6fd1" }, PF = { run: null, geom: null };
+  const PROFC = { storm: "#7a3fa0", sewer: "#5f9a22", water: "#2a8fd0" }, PF = { run: null, geom: null };
   const sta = (v) => { const a = Math.floor(v / 100), b = v - a * 100; return `${a}+${b < 10 ? "0" : ""}${b.toFixed(1)}`; };
   function buildProfiles() {
     const P = J && J.profiles, has = !!(P && (P.runs || []).length); $("profbox").hidden = !has; if (!has) return;
@@ -2810,7 +2946,7 @@ ${text}`;
     const P = J && J.profiles; if (!P || $("profbox").hidden) return; const r = P.runs[+$("profrun").value || 0]; if (!r) return; PF.run = r;
     const cv = $("profcv"), box = $("profscroll"), dpr = window.devicePixelRatio || 1, W = Math.max(600, (box.clientWidth || 900)) * (+$("profzoom").value || 1), H = 440;
     cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+    const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = "#f7f2e7"; c.fillRect(0, 0, W, H);
     const col = PROFC[r.sys], grav = r.sys !== "water", mL = 52, mR = 16, mT = 118, mB = grav ? 96 : 40;
     let zlo = Infinity, zhi = -Infinity; r.ground.forEach(g => { zlo = Math.min(zlo, g[1]); zhi = Math.max(zhi, g[1]); });
     if (grav) r.pipes.forEach(p => { zlo = Math.min(zlo, p.inv0, p.inv1); }); else r.wprof.forEach(w => { zlo = Math.min(zlo, w[1]); });
@@ -2820,18 +2956,18 @@ ${text}`;
     // grid
     c.font = "11px " + getComputedStyle(document.body).fontFamily; c.textBaseline = "middle"; c.lineWidth = 1;
     const dz = (zhi - zlo) > 40 ? 10 : (zhi - zlo) > 16 ? 5 : 2;
-    for (let z = Math.ceil(zlo / dz) * dz; z <= zhi; z += dz) { c.strokeStyle = "#e6e9ee"; c.beginPath(); c.moveTo(mL, Y(z)); c.lineTo(W - mR, Y(z)); c.stroke(); c.fillStyle = "#6b7482"; c.textAlign = "right"; c.fillText(z.toFixed(0), mL - 6, Y(z)); }
+    for (let z = Math.ceil(zlo / dz) * dz; z <= zhi; z += dz) { c.strokeStyle = "#e3dac8"; c.beginPath(); c.moveTo(mL, Y(z)); c.lineTo(W - mR, Y(z)); c.stroke(); c.fillStyle = "#5d5142"; c.textAlign = "right"; c.fillText(z.toFixed(0), mL - 6, Y(z)); }
     const ds = [50, 100, 200, 500, 1000].find(d => (W - mL - mR) * d / Math.max(1, r.len) > 70) || 1000;
     c.textAlign = "center"; c.textBaseline = "top";
-    for (let s = 0; s <= r.len; s += ds) { c.strokeStyle = "#eef0f4"; c.beginPath(); c.moveTo(X(s), mT); c.lineTo(X(s), H - mB); c.stroke(); c.fillStyle = "#6b7482"; c.fillText(sta(s).replace(".0", ""), X(s), H - mB + (grav ? 78 : 6)); }
-    c.strokeStyle = "#9aa3b0"; c.strokeRect(mL, mT, W - mL - mR, H - mT - mB);
+    for (let s = 0; s <= r.len; s += ds) { c.strokeStyle = "#ece4d3"; c.beginPath(); c.moveTo(X(s), mT); c.lineTo(X(s), H - mB); c.stroke(); c.fillStyle = "#5d5142"; c.fillText(sta(s).replace(".0", ""), X(s), H - mB + (grav ? 78 : 6)); }
+    c.strokeStyle = "#1f1811"; c.strokeRect(mL, mT, W - mL - mR, H - mT - mB);
     // pipes
     c.fillStyle = col + "55"; c.strokeStyle = col; c.lineWidth = 1.2;
     const band = (pts) => { c.beginPath(); pts.forEach(([s, z], i) => i ? c.lineTo(X(s), Y(z)) : c.moveTo(X(s), Y(z))); c.closePath(); c.fill(); c.stroke(); };
     if (grav) r.pipes.forEach(p => band([[p.s0, p.inv0], [p.s1, p.inv1], [p.s1, p.inv1 + p.d / 12], [p.s0, p.inv0 + p.d / 12]]));
     else band(r.wprof.map(w => [w[0], w[1]]).concat(r.wprof.slice().reverse().map(w => [w[0], w[1] + r.d / 12])));
     // ground
-    c.strokeStyle = "#5b7a3a"; c.lineWidth = 1.6; c.beginPath(); r.ground.forEach((g, i) => i ? c.lineTo(X(g[0]), Y(g[1])) : c.moveTo(X(g[0]), Y(g[1]))); c.stroke();
+    c.strokeStyle = "#4a3828"; c.lineWidth = 1.6; c.beginPath(); r.ground.forEach((g, i) => i ? c.lineTo(X(g[0]), Y(g[1])) : c.moveTo(X(g[0]), Y(g[1]))); c.stroke();
     // crossings of other pipes, to scale vertically
     r.cross.forEach(x => { const ry = Math.max(2.5, x.d / 24 * pxFt), cy = Y(x.inv + x.d / 24); c.fillStyle = PROFC[x.sys] || "#888"; c.globalAlpha = 0.85; c.beginPath(); c.ellipse(X(x.s), cy, Math.max(2.5, Math.min(ry, 7)), ry, 0, 0, 6.2832); c.fill(); c.globalAlpha = 1; });
     // structures and labels
@@ -2839,18 +2975,18 @@ ${text}`;
     if (grav) {
       let lastTop = -99, lastBot = -99;
       r.nodes.forEach(n => { const x = X(n.s), low = Math.min(...n.inv_in.concat(n.inv_out)), wpx = Math.max(3, n.size / Math.max(1, r.len) * (W - mL - mR));
-        if (n.size > 0) { c.fillStyle = "#ffffffcc"; c.strokeStyle = "#1b2330"; c.lineWidth = 1.2; c.fillRect(x - wpx / 2, Y(n.rim), wpx, Y(low - 0.5) - Y(n.rim)); c.strokeRect(x - wpx / 2, Y(n.rim), wpx, Y(low - 0.5) - Y(n.rim)); }
-        if (x - lastTop >= 13) { lastTop = x; c.save(); c.translate(x, mT - 6); c.rotate(-Math.PI / 2); c.textAlign = "left"; c.fillStyle = "#1b2330"; c.font = "600 10.5px " + getComputedStyle(document.body).fontFamily;
-          c.fillText(`${n.id}  TOP ${n.rim.toFixed(2)}`, 0, 0); c.restore(); c.strokeStyle = "#c5cad3"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, mT - 4); c.lineTo(x, Y(n.rim)); c.stroke(); }
+        if (n.size > 0) { c.fillStyle = "#f7f2e7cc"; c.strokeStyle = "#1f1811"; c.lineWidth = 1.2; c.fillRect(x - wpx / 2, Y(n.rim), wpx, Y(low - 0.5) - Y(n.rim)); c.strokeRect(x - wpx / 2, Y(n.rim), wpx, Y(low - 0.5) - Y(n.rim)); }
+        if (x - lastTop >= 13) { lastTop = x; c.save(); c.translate(x, mT - 6); c.rotate(-Math.PI / 2); c.textAlign = "left"; c.fillStyle = "#1f1811"; c.font = "600 10.5px " + getComputedStyle(document.body).fontFamily;
+          c.fillText(`${n.id}  TOP ${n.rim.toFixed(2)}`, 0, 0); c.restore(); c.strokeStyle = "#94856b"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, mT - 4); c.lineTo(x, Y(n.rim)); c.stroke(); }
         if (x - lastBot >= 13) { lastBot = x; const t = [n.inv_in.length ? "IN " + n.inv_in.map(v => v.toFixed(2)).join("/") : "", n.inv_out.length ? "OUT " + n.inv_out[0].toFixed(2) : ""].filter(Boolean).join("  ");
-          c.save(); c.translate(x, H - mB + 4); c.rotate(-Math.PI / 2); c.textAlign = "right"; c.fillStyle = "#3a4250"; c.font = "10px " + getComputedStyle(document.body).fontFamily; c.fillText(t.length > 15 ? (n.inv_out.length ? "INV " + n.inv_out[0].toFixed(2) : "INV " + low.toFixed(2)) : t, 0, 0); c.restore(); }
+          c.save(); c.translate(x, H - mB + 4); c.rotate(-Math.PI / 2); c.textAlign = "right"; c.fillStyle = "#4a3f33"; c.font = "10px " + getComputedStyle(document.body).fontFamily; c.fillText(t.length > 15 ? (n.inv_out.length ? "INV " + n.inv_out[0].toFixed(2) : "INV " + low.toFixed(2)) : t, 0, 0); c.restore(); }
       });
-      c.font = "10.5px " + getComputedStyle(document.body).fontFamily; c.textAlign = "center"; c.fillStyle = "#1b2330";
+      c.font = "10.5px " + getComputedStyle(document.body).fontFamily; c.textAlign = "center"; c.fillStyle = "#1f1811";
       r.pipes.forEach(p => { const t = `${p.d}" ${p.mat}  ${fmt(p.L)}'  ${p.slope.toFixed(2)}%`, t2 = `${p.d}"  ${p.slope.toFixed(2)}%`, w = X(p.s1) - X(p.s0) - 6, xm = (X(p.s0) + X(p.s1)) / 2, ym = Y((p.inv0 + p.inv1) / 2 + p.d / 24);
         const use = c.measureText(t).width <= w ? t : c.measureText(t2).width <= w ? t2 : null; if (!use) return;
         const a = Math.atan2(Y(p.inv1) - Y(p.inv0), X(p.s1) - X(p.s0)); c.save(); c.translate(xm, ym - Math.max(9, p.d / 24 * pxFt + 8)); c.rotate(a); c.fillText(use, 0, 0); c.restore(); });
-    } else { c.font = "11px " + getComputedStyle(document.body).fontFamily; c.textAlign = "left"; c.fillStyle = "#1b2330"; c.fillText(`${r.name}: ${r.d} in ${r.kind || "water"} line, 4.0 ft cover, ${fmt(r.len)} LF. Dots = pipes it crosses.`, mL + 8, mT - 14); }
-    c.textAlign = "left"; c.textBaseline = "top"; c.font = "600 12px " + getComputedStyle(document.body).fontFamily; c.fillStyle = col;
+    } else { c.font = "11px " + getComputedStyle(document.body).fontFamily; c.textAlign = "left"; c.fillStyle = "#1f1811"; c.fillText(`${r.name}: ${r.d} in ${r.kind || "water"} line, 4.0 ft cover, ${fmt(r.len)} LF. Dots = pipes it crosses.`, mL + 8, mT - 14); }
+    c.textAlign = "left"; c.textBaseline = "top"; c.font = "600 12px " + getComputedStyle(document.body).fontFamily; c.fillStyle = "#1f1811";
     c.fillText(`${r.name}  ${SYSN[r.sys] || r.sys}  ${fmt(r.len)} LF   STA 0+00 = downstream end   vertical ${((W - mL - mR) / Math.max(1, r.len) > 0 ? (pxFt / ((W - mL - mR) / Math.max(1, r.len))).toFixed(0) : "")}x`, 6, 4);
     profTable(r);
   }
@@ -2980,7 +3116,7 @@ ${text}`;
   // ================================================================ Job sequence: a haul plan from the best starting point, the pipe lay order, and a start-to-finish
   // playback with the equipment working the site. Everything is worked out in the page from the grids and the pipes, so it works on any job.
   const SQ = { on: false, job: null, plan: null, t: 0, play: false, last: 0, raf: 0, cine: true, root: null, terr: null, eq: null, picking: false, entrance: null, card: -1, focus: null, tkey: "", speed: 1, builtEx: 0 };
-  const SQPH = { mob: ["Mobilize", "#7b8794"], strip: ["Clear and strip", "#6f9a4c"], grade: ["Mass grading", "#d98a1f"], fine: ["Fine grade and proof roll", "#9a8466"], util: ["Underground utilities", "#3d7fc4"], finish: ["Finish out", "#2f8a5b"] };
+  const SQPH = { mob: ["Mobilize", "#6b6258"], strip: ["Clear and strip", "#55702a"], grade: ["Mass grading", "#a8621a"], fine: ["Fine grade and proof roll", "#7d6a4c"], util: ["Underground utilities", "#1d5c87"], finish: ["Finish out", "#2f6f4a"] };
   const SQSYS = { storm: "Storm", sewer: "Sanitary sewer", water: "Water" };
   const cl01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
   const smooth01 = (v) => { v = cl01(v); return v * v * (3 - 2 * v); };
@@ -3339,13 +3475,13 @@ ${text}`;
       const up = new THREE.Vector3(0, 1, 0), qn = new THREE.Quaternion(), m4 = new THREE.Matrix4(), scv = new THREE.Vector3(), pm = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.1 });
       const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14, 1, false), pm, U.segs.length), full = new Float32Array(U.segs.length * 16);
       U.segs.forEach((g, i) => { const a = P3(g.a), b = P3(g.b), d = b.clone().sub(a), L = d.length(), r = Math.max(0.6, g.d / 24) * 1.5; qn.setFromUnitVectors(up, L > 1e-6 ? d.clone().divideScalar(L) : up);
-        m4.compose(a.clone().add(b).multiplyScalar(0.5), qn, scv.set(r, L, r)); im.setMatrixAt(i, m4); m4.toArray(full, i * 16); const c = new THREE.Color(U3C[g.sys] || 0x888888).convertSRGBToLinear(); if (g.faint) c.lerp(new THREE.Color(0xd8d8d8).convertSRGBToLinear(), 0.4); im.setColorAt(i, c);
+        m4.compose(a.clone().add(b).multiplyScalar(0.5), qn, scv.set(r, L, r)); im.setMatrixAt(i, m4); m4.toArray(full, i * 16); const c = new THREE.Color(U3C[g.sys] || 0x888888).convertSRGBToLinear(); if (g.faint) c.lerp(new THREE.Color(0xd6cdbb).convertSRGBToLinear(), 0.4); im.setColorAt(i, c);
         g.A = a; g.B = b; g.r = r; });
       const z0 = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < U.segs.length; i++) im.setMatrixAt(i, z0);
       im.castShadow = true; root.add(im); T.pipes = im; T.pfull = full; T.pst = new Float32Array(U.segs.length);
       const S = U.structs; if (S.length) { const sim = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }), S.length);
         S.forEach((s, i) => { const t = (s.top - zc) * ex, b = (s.bot - zc) * ex; m4.compose(new THREE.Vector3(s.x * cell - G3.cx, (t + b) / 2 + 0.2, -(s.y * cell - G3.cy)), qn.identity(), scv.set(s.w * 1.2, Math.max(0.5, t - b + 0.4), s.w * 1.2)); sim.setMatrixAt(i, m4);
-          sim.setColorAt(i, new THREE.Color(U3C[s.sys] || 0x888888).convertSRGBToLinear().lerp(new THREE.Color(0xc9c9c9).convertSRGBToLinear(), 0.55)); });
+          sim.setColorAt(i, new THREE.Color(U3C[s.sys] || 0x888888).convertSRGBToLinear().lerp(new THREE.Color(0xd6cdbb).convertSRGBToLinear(), 0.55)); });
         sim.count = 0; root.add(sim); T.structs = sim; }
     }
     // haul routes: chevrons that flow from cut to fill
@@ -3401,7 +3537,7 @@ ${text}`;
       const k = Math.min(ny - 1, Math.max(0, Math.round((y0 + y1) / 2))) * nx + Math.min(nx - 1, Math.max(0, Math.round((x0 + x1) / 2))), zb = reg[k] === 255 ? zc : fg[k] / 100 + zbase + state.dz;
       const shp = new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x * cell - G3.cx, y * cell - G3.cy))); poly.slice(1).forEach(h => { if (h.length > 3) shp.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x * cell - G3.cx, y * cell - G3.cy)))); });
       const g2 = new THREE.ExtrudeGeometry(shp, { depth: ht, bevelEnabled: false }); g2.rotateX(-Math.PI / 2);
-      const m = new THREE.Mesh(g2, [new THREE.MeshStandardMaterial({ color: lin3(0x9aa3ad), roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: lin3(0xe9e4dc), roughness: 0.8 })]); m.position.y = (zb - zc) * ex; m.castShadow = m.receiveShadow = true; eq.bld.add(m); }); });
+      const m = new THREE.Mesh(g2, [new THREE.MeshStandardMaterial({ color: lin3(0x8c867b), roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: lin3(0xe9e4dc), roughness: 0.8 })]); m.position.y = (zb - zc) * ex; m.castShadow = m.receiveShadow = true; eq.bld.add(m); }); });
     T.key = ""; SQ.routesOn = $("seqroutes").checked;
   }
   // ---- heights on the playback terrain (display units), bilinear between its vertices
@@ -3634,7 +3770,7 @@ ${text}`;
     x.font = `${14 * k}px system-ui, sans-serif`; const sl = wrap(sub, 520 * k).slice(0, 4), bw = Math.max(nw, 300 * k, ...sl.map(l => x.measureText(l).width), ...(x.font = `600 ${15 * k}px system-ui, sans-serif`, jl.map(l => x.measureText(l).width))) + 32 * k, bh = (24 + jl.length * 19 + 34 + sl.length * 19) * k;
     x.fillStyle = "rgba(255,255,255,.88)"; rr(18 * k, 18 * k, bw, bh, 12 * k); x.fill();
     let y = 30 * k; x.fillStyle = "#5b6574"; x.font = `600 ${15 * k}px system-ui, sans-serif`; jl.forEach(l => { x.fillText(l, 34 * k, y); y += 19 * k; });
-    y += 4 * k; x.fillStyle = "#1b2330"; x.font = `700 ${26 * k}px system-ui, sans-serif`; x.fillText(name, 34 * k, y); y += 34 * k;
+    y += 4 * k; x.fillStyle = "#1f1811"; x.font = `700 ${26 * k}px system-ui, sans-serif`; x.fillText(name, 34 * k, y); y += 34 * k;
     x.fillStyle = "#3d4757"; x.font = `${14 * k}px system-ui, sans-serif`; sl.forEach(l => { x.fillText(l, 34 * k, y); y += 19 * k; });
     // phase card, centred, fading like the page
     const ca = SQ.cardAt ? (now - SQ.cardAt) / 1000 : 99, al = ca < 0.6 ? ca / 0.6 : ca < 4.2 ? 1 : ca < 5.4 ? (5.4 - ca) / 1.2 : 0;
