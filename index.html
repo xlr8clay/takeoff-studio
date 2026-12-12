@@ -2003,7 +2003,7 @@ ${text}`;
     dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("over"); addFiles(e.dataTransfer.files); });
     dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
     document.addEventListener("dragover", (e) => { if (!e.target.closest(".dropzone,.drop")) e.preventDefault(); });
-    document.addEventListener("drop", (e) => { if (!e.target.closest(".dropzone,.drop")) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
+    document.addEventListener("drop", (e) => { if (!e.target.closest(".dropzone,.drop")) { e.preventDefault(); if (!e.dataTransfer.files.length) return; showMod("model"); $("docscard").open = true; window.scrollTo(0, 0); addFiles(e.dataTransfer.files); } });
   }
   $("buildall").addEventListener("click", buildAll);
   $("clearall").addEventListener("click", () => { intake.files = []; renderFiles(); plan.pages = []; plan.files = []; $("findcard").hidden = true; $("buildmsg").textContent = ""; });
@@ -2354,7 +2354,7 @@ ${text}`;
       });
     });
   }
-  const QKEY = "wpm_quotes_v1", today = () => new Date().toISOString().slice(0, 10);
+  const QKEY = "wpm_quotes_v1", today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);   // the local calendar date
   const qJobKey = () => (J && (J.projectId || J.name)) || "";
   const qForJob = (q) => (q.projectIds || []).includes(qJobKey());
   const qTotal = (q) => (q.items || []).reduce((a, l) => a + (l.ext != null ? l.ext : (l.qty || 0) * (l.unitPrice || 0)), 0);
@@ -4508,17 +4508,18 @@ ${text}`;
     const add = (id, name, d, pred, o) => { const a = Object.assign({ id, name, d: Math.max(1, Math.ceil(d)), pred: pred.filter(p => by[p]), ss: null, men: 0 }, o || {}); if (a.ss && !by[a.ss]) a.ss = null; acts.push(a); by[id] = a; return a; };
     const item = (r, pred, ss) => { const ov = +C.dur[r.key]; let d, how;
       if (ov > 0) { d = ov; how = "typed"; } else if (r.c && r.c.prod > 0 && r.qty > 0) { d = r.qty / r.c.prod / C.hrs - 1e-9; how = "crew"; }
-      else if (r.d > 0 && /^(area:|extra:|q:|x)/.test(r.key)) { d = 1; how = "assumed"; } else return null;
+      else if (r.d > 0) { d = 1; how = "assumed"; } else return null;
       const busy = r.c && crewLast[r.c.id], a = add(r.key, r.desc, d, busy ? pred.concat([busy]) : pred, { r, how, ss: ss || null, men: headCount(r.c) }); if (r.c) crewLast[r.c.id] = a.id; return a; };
     const row = (k) => EST.rows.find(r => r.key === k), ids = (a) => a.filter(Boolean).map(x => x.id);
     add("__mob", "Mobilization", +C.dur.__mob > 0 ? +C.dur.__mob : 1, [], { how: +C.dur.__mob > 0 ? "typed" : "fixed", men: 2, crewTxt: "Equipment moved in, site set up, erosion control" });
     const strip = row("strip") && item(row("strip"), ["__mob"]), p0 = strip ? ["strip"] : ["__mob"];
-    const cut = row("cut") && item(row("cut"), p0), fill = row("fill") && item(row("fill"), p0, cut && "cut"), exp = row("export") && item(row("export"), p0, cut && "cut");
-    const earthDone = ids([cut, fill, exp]).length ? ids([cut, fill, exp]) : p0;
+    const cut = row("cut") && item(row("cut"), p0), fill = row("fill") && item(row("fill"), p0, cut && "cut"), exp = row("export") && item(row("export"), p0, cut && "cut"), imp = row("import") && item(row("import"), p0, cut && "cut");
+    const earthDone = ids([cut, fill, exp, imp]).length ? ids([cut, fill, exp, imp]) : p0;
     let prevP = null, firstP = null, prevS = null, prevO = null;
     EST.rows.filter(r => r.key.startsWith("pipe:")).forEach(r => { const a = item(r, prevP ? [prevP] : earthDone); if (a) { prevP = a.id; firstP = firstP || a.id; } });
     EST.rows.filter(r => r.key.startsWith("st:")).forEach(r => { const a = item(r, prevS ? [prevS] : earthDone, prevS ? null : firstP); if (a) prevS = a.id; });
-    const utilDone = [prevP, prevS].filter(Boolean), preP = earthDone.concat(utilDone);
+    const agg = row("uagg") && item(row("uagg"), earthDone, firstP);
+    const utilDone = [prevP, prevS, agg && agg.id].filter(Boolean), preP = earthDone.concat(utilDone);
     const prep = row("prep") && item(row("prep"), preP), p2 = prep ? ["prep"] : preP;
     let prevA = null; EST.rows.filter(r => r.key.startsWith("area:")).forEach(r => { const a = item(r, prevA ? [prevA] : p2); if (a) prevA = a.id; });
     EST.rows.filter(r => bidGroup(r.key) === "other" && !TIMEUNIT.test(r.unit)).forEach(r => { const a = item(r, prevO ? [prevO] : earthDone); if (a) prevO = a.id; });
@@ -4564,7 +4565,7 @@ ${text}`;
     $("sc-crew").innerHTML = `<div class="bars" role="img" aria-label="Workers per week, peaking at ${peak.men} in the week of ${dShort(dates[peak.d])}">` + weeks.map(w => `<div><span>${weeks.length > 26 ? "" : w.men}</span><i style="height:${Math.round(w.men / mx * 118)}px"></i></div>`).join("") +
       `</div><div class="barsx"><span>${dShort(dates[0])}</span><span>${dShort(dates[Math.floor(weeks.length / 2) * C.dpw] || dates[0])}</span><span>${dShort(dates[weeks[weeks.length - 1].d])}</span></div>`;
     $("sc-basis").innerHTML = ["Durations are the estimate quantity divided by crew production and the shift, rounded up to whole days.",
-      "Order of work: mobilize, strip, mass earthwork (fill and load-out start with the cut), pipe and structures, subgrade prep, paving areas in turn, cleanup.",
+      "Order of work: mobilize, strip, mass earthwork (fill, import and load-out start with the cut), pipe and structures, subgrade prep, paving areas in turn, cleanup.",
       "Each kind of work is one front: pipe runs, structures, paving areas and the other items each follow one another in bid order, and the fronts run side by side.",
       "Items paid by time (months, weeks, days, hours) run the length of the job and are left out.",
       "Workers count one operator for each machine in a crew, plus its laborers and foremen.",
@@ -4603,8 +4604,10 @@ ${text}`;
   function linesFor(r) {
     const want = new Set(qTok(r.desc)), unit = String(r.unit).toUpperCase(), out = [];
     QUOTES.forEach(q => (q.items || []).forEach(l => { if (l.unitPrice == null || String(l.unit || "").toUpperCase() !== unit) return;
-      const carried = !!(r.o.matQuote && r.o.matQuote.id === q.id && r.o.matQuote.line === l.id), score = new Set(qTok(l.description || q.scope).filter(w => want.has(w))).size;
-      if (score >= Math.min(2, want.size) || carried) out.push({ q, l, score, carried, mine: qForJob(q) }); }));
+      const carried = !!(r.o.matQuote && r.o.matQuote.id === q.id && r.o.matQuote.line === l.id), ld = l.description || q.scope, score = new Set(qTok(ld).filter(w => want.has(w))).size;
+      // a name with no usable words (an area called "A") matches only a line that carries the same name
+      const hit = want.size ? score >= Math.min(2, want.size) : !!String(r.desc || "").trim() && String(ld || "").trim().toLowerCase() === String(r.desc).trim().toLowerCase();
+      if (hit || carried) out.push({ q, l, score, carried, mine: qForJob(q) }); }));
     const best = Math.max(0, ...out.map(x => x.score));
     return out.filter(x => x.carried || x.score >= best * 0.6).sort((a, b) => a.l.unitPrice - b.l.unitPrice);
   }
@@ -4703,7 +4706,7 @@ ${text}`;
     $("sec-tiles").innerHTML = tileHtml("Invited", fmt(tot.invited), `vendors across ${K.length} item${K.length === 1 ? "" : "s"}`) + tileHtml("Responded", fmt(tot.responded), "answered either way") +
       tileHtml("Intend to bid", fmt(tot.intend), n ? `${tot.ack} acknowledged addendum ${n}` : "no addenda issued") + tileHtml("Quotes in", fmt(tot.quotes), "filed to the price book") +
       tileHtml("Due", R.due ? dueText(R).replace(/^\w+, /, "").replace(/,.*$/, "") : "\u2013", R.due ? `${dueText(R).split(",")[0]}${R.dueTime ? "," + dueText(R).split(",").pop() : ""} \u00b7 ${out === 0 ? "today" : out > 0 ? `${out} day${out === 1 ? "" : "s"} out` : `${-out} day${out === -1 ? "" : "s"} ago`}` : "set the date in the rules", "bal");
-    $("sec-add").innerHTML = (R.addenda || []).length ? kvHtml(R.addenda.map(a => [`Addendum ${a.n}`, esc(a.date), "m"])) : "";
+    $("sec-add").innerHTML = (R.addenda || []).length ? kvHtml(R.addenda.map(a => [`Addendum ${esc(a.n)}`, esc(a.date), "m"])) : "";
     $("sec-log").innerHTML = (R.log || []).length ? R.log.slice(0, 8).map(l => `<div${/bounced/i.test(l.text) ? ' class="b"' : ""}>${esc(l.t.replace("T", " "))} \u00b7 ${esc(l.text)}</div>`).join("") : `<div>Nothing logged yet.</div>`;
     const r = K.find(x => x.key === SE.sel);
     $("sec-rfqhead").textContent = r ? `Request for quote \u00b7 ${r.desc}` : "Request for quote";
@@ -4712,7 +4715,7 @@ ${text}`;
     const pick = s.vs.filter((v, i) => s.st[i] === "new" || s.st[i] === "sent" || s.st[i] === "intend").length;
     $("sec-rfq").innerHTML = `<div class="rfq"><fieldset><legend>To, from the vendor list</legend><div class="vlist">` +
       s.vs.map((v, i) => { const q = s.st[i] === "quoted", on = s.st[i] === "new" || s.st[i] === "sent" || s.st[i] === "intend";
-        return `<div class="vrow"><input type="checkbox" data-vi="${i}"${on ? " checked" : ""} aria-label="Include ${esc(v.name)}"><span class="vn">${esc(v.name)}<small>${esc(v.email || "no email on file")}${v.sent ? " \u00b7 sent " + esc(v.sent) : ""}</small></span>` +
+        return `<div class="vrow"><input type="checkbox" data-vi="${i}"${on ? " checked" : ""} aria-label="Include ${esc(v.name)}"><span class="vn">${esc(v.name)}<small>${esc(vendorEmail(v.name) || v.email || "no email on file")}${v.sent ? " \u00b7 sent " + esc(v.sent) : ""}</small></span>` +
           (q ? `<span class="st q">Quoted</span>` : `<select data-sv="${i}" aria-label="Status of ${esc(v.name)}">${VSTAT.map(o => `<option value="${o[0]}"${o[0] === (v.status || "new") ? " selected" : ""}>${o[1]}</option>`).join("")}</select>`) +
           (n ? `<label style="display:inline-flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-ack="${i}"${(v.ack || 0) >= n ? " checked" : ""}>add. ${n}</label>` : "") +
           `<button type="button" class="quiet" data-sa="rmvendor" data-i="${i}" aria-label="Remove ${esc(v.name)}">x</button></div>`; }).join("") +
@@ -4735,7 +4738,7 @@ ${text}`;
     if (a === "addendum") { const R = rfqW(); R.addenda = (R.addenda || []).concat([{ n: lastAdd(R) + 1, date: today() }]); secLog(`addendum ${lastAdd(R)} recorded`); say("sec-msg", `Addendum ${lastAdd(R)} recorded. Tick each vendor as they acknowledge it.`); }
     else if (a === "remind") { const R = rfq(), names = new Map(); keyItems().forEach(x => { const s = secStats(x); s.vs.forEach((v, i) => { if (s.st[i] === "sent" || s.st[i] === "intend") names.set(vendorKey(v.name), v); }); });
       if (!names.size) { say("sec-msg", "No open vendors to remind: nobody is waiting on a request."); return; }
-      const em = [...names.values()].map(v => v.email || vendorEmail(v.name)).filter(Boolean), due = dueText(R);
+      const em = [...names.values()].map(v => vendorEmail(v.name) || v.email).filter(Boolean), due = dueText(R);
       openDraft(em, `Reminder: quotes for ${J.name}${due ? " due " + due : ""}`, `A reminder that we are looking for your quote on ${J.name}.${due ? ` Quotes are due ${due}.` : ""}\nReply with a unit price, your exclusions and how long the price is good.${lastAdd(R) ? `\nPlease confirm you have addenda 1 to ${lastAdd(R)}.`.replace("1 to 1.", "1.") : ""}\n${api.user && api.user.name ? "\n" + api.user.name + "\n" : ""}`);
       secLog(`reminder drafted \u00b7 ${names.size} vendor${names.size === 1 ? "" : "s"}`); say("sec-msg", `Reminder drafted in your mail program for ${names.size} vendor${names.size === 1 ? "" : "s"}${em.length < names.size ? `; ${names.size - em.length} with no email on file` : ""}. The text is on the clipboard too.`); }
     else if (!r) return;
@@ -4747,7 +4750,7 @@ ${text}`;
     else if (a === "copyrfq") { copyText(rfqSubject(r) + "\n\n" + $("sec-body").value, "sec-msg", "Request text copied."); return; }
     else if (a === "draft") { const it = secItemW(r.key), on = [...document.querySelectorAll("#sec-rfq [data-vi]")].filter(x => x.checked).map(x => it.vendors[+x.dataset.vi]).filter(Boolean);
       if (!on.length) { say("sec-msg", "Check at least one vendor."); return; }
-      const em = on.map(v => v.email || vendorEmail(v.name)).filter(Boolean); openDraft(em, rfqSubject(r), $("sec-body").value);
+      const em = on.map(v => vendorEmail(v.name) || v.email).filter(Boolean); openDraft(em, rfqSubject(r), $("sec-body").value);
       on.forEach(v => { if (!v.status || v.status === "new") v.status = "sent"; v.sent = today(); }); secLog(`RFQ drafted \u00b7 ${r.desc} \u00b7 ${on.length} vendor${on.length === 1 ? "" : "s"}`);
       say("sec-msg", `Request drafted in your mail program for ${on.length} vendor${on.length === 1 ? "" : "s"}${em.length < on.length ? `; ${on.length - em.length} with no email on file, add them there` : ""}. The text is on the clipboard too.`); }
     else return;
@@ -4782,7 +4785,7 @@ ${text}`;
   { const openJob0 = openJob; openJob = function (job) { openJob0(job); if (!$("findcard").hidden) renderFindings(); }; }
 
   $("bid-outcome").addEventListener("change", () => { if (!api.on || !J || !J.studioKey || !$("bid-outcome").value) return; const status = $("bid-outcome").value;
-    apiFetch("/api/studio/jobs/" + encodeURIComponent(J.studioKey) + "/outcome", { method: "POST", body: JSON.stringify({ status }) }).then(() => { jobs.forEach(j => { if (j.projectId === J.projectId) j.outcome = status; }); showPersist(); }).catch(e => { $("status").textContent = e.message; }); });
+    apiFetch("/api/studio/jobs/" + encodeURIComponent(J.studioKey) + "/outcome", { method: "POST", body: JSON.stringify({ status }) }).then(() => { jobs.forEach(j => { if (j.projectId === J.projectId) j.outcome = status; }); showPersist(); }).catch(e => { $("status").textContent = e.message; say("est-msg", "Project outcome was not saved. " + e.message); }); });
   $("signout").addEventListener("click", () => { apiFetch("/api/logout", { method: "POST", body: "{}" }).finally(() => location.reload()); });
 
   function rememberJob(meta, D) {
@@ -4800,8 +4803,9 @@ ${text}`;
     try { const r = await fetch("quotes.json"); if (r.ok) QSPECS = await r.json(); } catch (e) { QSPECS = []; }
     for (const f of ["tesla_dc.json", "data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json", "thomas.json", "thomas_sewer.json", "thomas_tillman.json", "thomas_cottonwood.json", "carrizo_1c.json", "carrizo_1d.json", "methodist_garage.json", "lytle_project1.json", "hmt.json"]) {
       try { const D = await (await fetch(f)).json(); const job = jobFromExport(D); job.file = f; jobs.push(job); addJobOption(job); if (jobs.length === 1) { $("jobpick").value = "0"; openJob(job); } }
-      catch (e) { $("status").textContent = `${f} could not load; upload a job above. ${e}`; }
+      catch (e) { $("status").textContent = `${f} could not load; build a job from the Documents card. ${e}`; }
     }
+    if (!jobs.length) say("est-msg", $("status").textContent);
   }
   function showGate() {
     return new Promise((resolve) => {
@@ -4831,8 +4835,8 @@ ${text}`;
         const rates = await apiFetch("/api/studio/rates"); api.ratesRev = rates.rev || 0; if (rates.document && rates.document.equip && rates.document.crews) B = rates.document;
         const list = await apiFetch("/api/studio/jobs");
         for (const meta of list) rememberJob(meta, await apiFetch("/api/studio/jobs/" + encodeURIComponent(meta.key) + "/document"));
-        if (!jobs.length) $("status").textContent = "No jobs in the database yet. Build one above, or run the import.";
-      } catch (e) { $("status").textContent = "The database did not load the jobs. " + e.message; api.mode = "local"; api.on = false; showPersist(); await loadLocalFiles(); }
+        if (!jobs.length) { const t = "No jobs in the database yet. Build one in 3D model & earthwork, or run the import."; $("status").textContent = t; say("est-msg", t); }
+      } catch (e) { const t = "The database did not load the jobs. " + e.message; $("status").textContent = t; api.mode = "local"; api.on = false; showPersist(); await loadLocalFiles(); say("est-msg", t); }
     } else { api.mode = "local"; showPersist(); await loadLocalFiles(); }
     persistArmed = true; window.__wpm.ready = true; loadQuotes();
   })();
