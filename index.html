@@ -3039,7 +3039,7 @@ ${text}`;
         grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edge)); nb++; }); });
     if (nb) { G3.bld = grp; G3.scene.add(grp); }
   }
-  const U3C = { storm: 0x7a3fa0, sewer: 0x5f9a22, water: 0x2a8fd0 };
+  const U3C = { storm: 0x7a3fa0, sewer: 0x5f9a22, water: 0x2a8fd0, elec: 0xb13549 };
   function utils3D(zc, ex) {   // pipes and structures at their plan depths (job key util3d), instanced; the ground goes see-through with X-ray
     if (G3.util) { G3.scene.remove(G3.util); G3.util.traverse(o => { if (o.geometry) o.geometry.dispose(); }); G3.util = null; }
     const U = J.util3d, has = !!(U && (U.pipes || []).length); $("u3drow").hidden = $("xr3drow").hidden = !has;
@@ -3047,8 +3047,14 @@ ${text}`;
     [G3.mesh, G3.skirt].forEach(m => { const mt = m.material; if (mt.transparent !== xr) { mt.transparent = xr; mt.depthWrite = !xr; mt.needsUpdate = true; } mt.opacity = xr ? 0.33 : 1; });
     if (!has || !$("u3d").checked) return;
     const { cell } = J, P = (x, y, z) => new THREE.Vector3(x * cell - G3.cx, (z - zc) * ex, -(y * cell - G3.cy));
-    const segs = [], joints = [];
-    U.pipes.forEach(pp => { const r = Math.max(0.75, pp.d / 24) * 2, faint = /assumed|no label/.test(pp.how || ""), c = new THREE.Color(U3C[pp.sys] || 0x888888).convertSRGBToLinear();
+    const segs = [], joints = [], banks = [], ducts = [], up0 = new THREE.Vector3(0, 1, 0);
+    U.pipes.forEach(pp => { if (pp.shape === "bank") { const c = new THREE.Color(U3C[pp.sys] || 0x888888).convertSRGBToLinear(), v = pp.p.map(q => P(q[0], q[1], q[2])), k = 2, nc = pp.cols || 3, nr = pp.rows || 2, sp = 0.625 * k, rd = (pp.cd || 6) / 24 * 1.1 * k;
+        for (let i = 0; i + 1 < v.length; i++) { const a = v[i], b = v[i + 1], d = b.clone().sub(a), L = d.length(); if (L < 1e-6) continue; d.divideScalar(L);
+          const sx = new THREE.Vector3().crossVectors(d, up0); if (sx.lengthSq() < 1e-9) sx.set(1, 0, 0); sx.normalize(); const sz = new THREE.Vector3().crossVectors(sx, d);
+          banks.push([a, b, d, sx, sz, L, pp.w * k, pp.h * k, c]);
+          for (let ci = 0; ci < nc; ci++) for (let ri = 0; ri < nr; ri++) { const o = sx.clone().multiplyScalar((ci - (nc - 1) / 2) * sp).add(sz.clone().multiplyScalar((ri - (nr - 1) / 2) * sp)); ducts.push([a.clone().add(o), b.clone().add(o), rd]); } }
+        return; }
+      const r = Math.max(0.75, pp.d / 24) * 2, faint = /assumed|no label/.test(pp.how || ""), c = new THREE.Color(U3C[pp.sys] || 0x888888).convertSRGBToLinear();
       if (faint) c.lerp(new THREE.Color(0xd6cdbb).convertSRGBToLinear(), 0.45);
       const v = pp.p.map(q => P(q[0], q[1], q[2])); for (let i = 0; i + 1 < v.length; i++) segs.push([v[i], v[i + 1], r, c]); v.forEach(q => joints.push([q, r, c])); });
     const grp = new THREE.Group(), mat = G3.umat || (G3.umat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 })), m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), qn = new THREE.Quaternion(), sc = new THREE.Vector3();
@@ -3057,6 +3063,13 @@ ${text}`;
     const sph = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), mat, Math.max(1, joints.length));
     joints.forEach(([q, r, c], i) => { m4.compose(q, qn.identity(), sc.set(r, r, r)); sph.setMatrixAt(i, m4); sph.setColorAt(i, c); });
     grp.add(cyl, sph);
+    if (banks.length) {   // encasement boxes (X across, Y along the run, Z up) and the conduits inside them
+      const bmat = G3.bmat || (G3.bmat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, transparent: true, opacity: 0.42, depthWrite: false })), dmat = G3.dmat || (G3.dmat = new THREE.MeshStandardMaterial({ color: 0x8c8478, roughness: 0.5, metalness: 0.05 }));
+      const bx = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bmat, banks.length), bm = new THREE.Matrix4();
+      banks.forEach(([a, b, d, sx, sz, L, w, h, c], i) => { bm.makeBasis(sx.clone().multiplyScalar(w), d.clone().multiplyScalar(L + w * 0.5), sz.clone().multiplyScalar(h)); bm.setPosition(a.clone().add(b).multiplyScalar(0.5)); bx.setMatrixAt(i, bm); bx.setColorAt(i, c); });
+      const dc = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), dmat, ducts.length);
+      ducts.forEach(([a, b, r], i) => { const d = b.clone().sub(a), L = d.length(); qn.setFromUnitVectors(up, d.divideScalar(L)); m4.compose(a.clone().add(b).multiplyScalar(0.5), qn, sc.set(r, L, r)); dc.setMatrixAt(i, m4); });
+      bx.renderOrder = 2; grp.add(dc, bx); }
     const S = U.structs || [], smat = G3.smat || (G3.smat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0 }));
     ["round", "box"].forEach(shape => { const L = S.filter(s => s.shape === shape); if (!L.length) return;
       const im = new THREE.InstancedMesh(shape === "round" ? new THREE.CylinderGeometry(0.5, 0.5, 1, 16) : new THREE.BoxGeometry(1, 1, 1), smat, L.length);
@@ -3065,22 +3078,23 @@ ${text}`;
       grp.add(im); });
     G3.util = grp; G3.scene.add(grp);
   }
-  const SYSN = { storm: "Storm", sewer: "Sewer", water: "Water" };
+  const SYSN = { storm: "Storm", sewer: "Sewer", water: "Water", elec: "Duct bank" };
   // ---- utility profiles (job key profiles): ground, pipes, structures with top and invert elevations, slopes, crossings
-  const PROFC = { storm: "#7a3fa0", sewer: "#5f9a22", water: "#2a8fd0" }, PF = { run: null, geom: null };
+  const PROFC = { storm: "#7a3fa0", sewer: "#5f9a22", water: "#2a8fd0", elec: "#b13549" }, PF = { run: null, geom: null };
   const sta = (v) => { const a = Math.floor(v / 100), b = v - a * 100; return `${a}+${b < 10 ? "0" : ""}${b.toFixed(1)}`; };
   function buildProfiles() {
     const P = J && J.profiles, has = !!(P && (P.runs || []).length); $("profbox").hidden = !has; if (!has) return;
-    const sel = $("profrun"), grp = { storm: "Storm", sewer: "Sanitary sewer", water: "Water" }; sel.innerHTML = "";
-    ["storm", "sewer", "water"].forEach(sys => { const og = document.createElement("optgroup"); og.label = grp[sys];
+    const sel = $("profrun"), grp = { storm: "Storm", sewer: "Sanitary sewer", water: "Water", elec: "Electrical duct banks" }; sel.innerHTML = "";
+    ["storm", "sewer", "water", "elec"].forEach(sys => { const og = document.createElement("optgroup"); og.label = grp[sys];
       P.runs.forEach((r, i) => { if (r.sys !== sys) return; const o = document.createElement("option"); o.value = i;
         const big = r.pipes && r.pipes.length ? Math.max(...r.pipes.map(p => p.d)) : r.d;
-        o.textContent = `${r.name}  ${fmt(r.len)} LF, ${r.sys === "water" ? r.d + " in " + (r.kind || "") : (r.nodes.length + " structures, to " + big + " in")}`; og.appendChild(o); });
+        o.textContent = `${r.name}  ${fmt(r.len)} LF, ${r.sys === "elec" ? (r.nodes.length - 1) + " manholes" : r.sys === "water" ? r.d + " in " + (r.kind || "") : (r.nodes.length + " structures, to " + big + " in")}`; og.appendChild(o); });
       if (og.children.length) sel.appendChild(og); });
     $("profnote").textContent = P.note || ""; drawProfile();
   }
+  const FLATP = (r) => r.sys === "water" || r.sys === "elec";   // follows the ground at a set cover (no slope schedule)
   function profInv(r, s) {   // invert and diameter of the run's pipe at station s
-    if (r.sys === "water") { const w = r.wprof; if (!w.length || s < w[0][0] || s > w[w.length - 1][0]) return null;
+    if (FLATP(r)) { const w = r.wprof; if (!w.length || s < w[0][0] || s > w[w.length - 1][0]) return null;
       for (let i = 0; i + 1 < w.length; i++) if (s <= w[i + 1][0]) { const t = (s - w[i][0]) / Math.max(1e-6, w[i + 1][0] - w[i][0]); return { inv: w[i][1] + t * (w[i + 1][1] - w[i][1]), d: r.d, p: null }; } return null; }
     const p = r.pipes.find(p => s >= p.s0 && s <= p.s1); if (!p) return null; return { inv: p.inv0 + (p.inv1 - p.inv0) * (s - p.s0) / Math.max(1e-6, p.s1 - p.s0), d: p.d, p };
   }
@@ -3090,7 +3104,7 @@ ${text}`;
     const cv = $("profcv"), box = $("profscroll"), dpr = window.devicePixelRatio || 1, W = Math.max(600, (box.clientWidth || 900)) * (+$("profzoom").value || 1), H = 440;
     cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = "#f7f2e7"; c.fillRect(0, 0, W, H);
-    const col = PROFC[r.sys], grav = r.sys !== "water", mL = 52, mR = 16, mT = 118, mB = grav ? 96 : 40;
+    const col = PROFC[r.sys], grav = !FLATP(r), el = r.sys === "elec", mL = 52, mR = 16, mT = 118, mB = grav ? 96 : 40;
     let zlo = Infinity, zhi = -Infinity; r.ground.forEach(g => { zlo = Math.min(zlo, g[1]); zhi = Math.max(zhi, g[1]); });
     if (grav) r.pipes.forEach(p => { zlo = Math.min(zlo, p.inv0, p.inv1); }); else r.wprof.forEach(w => { zlo = Math.min(zlo, w[1]); });
     r.cross.forEach(x => { zlo = Math.min(zlo, x.inv); }); zlo = Math.floor(zlo - 1); zhi = Math.ceil(zhi + 1);
@@ -3128,13 +3142,23 @@ ${text}`;
       r.pipes.forEach(p => { const t = `${p.d}" ${p.mat}  ${fmt(p.L)}'  ${p.slope.toFixed(2)}%`, t2 = `${p.d}"  ${p.slope.toFixed(2)}%`, w = X(p.s1) - X(p.s0) - 6, xm = (X(p.s0) + X(p.s1)) / 2, ym = Y((p.inv0 + p.inv1) / 2 + p.d / 24);
         const use = c.measureText(t).width <= w ? t : c.measureText(t2).width <= w ? t2 : null; if (!use) return;
         const a = Math.atan2(Y(p.inv1) - Y(p.inv0), X(p.s1) - X(p.s0)); c.save(); c.translate(xm, ym - Math.max(9, p.d / 24 * pxFt + 8)); c.rotate(a); c.fillText(use, 0, 0); c.restore(); });
-    } else { c.font = "11px " + getComputedStyle(document.body).fontFamily; c.textAlign = "left"; c.fillStyle = "#1f1811"; c.fillText(`${r.name}: ${r.d} in ${r.kind || "water"} line, 4.0 ft cover, ${fmt(r.len)} LF. Dots = pipes it crosses.`, mL + 8, mT - 14); }
+    } else {
+      if (el) { let lastTop = -99; r.nodes.forEach((n, i) => { const x = X(n.s), wpx = Math.max(3, n.size / Math.max(1, r.len) * (W - mL - mR));
+        if (i) { c.fillStyle = "#f7f2e7cc"; c.strokeStyle = "#1f1811"; c.lineWidth = 1.2; c.fillRect(x - wpx / 2, Y(n.rim), wpx, Y(n.low) - Y(n.rim)); c.strokeRect(x - wpx / 2, Y(n.rim), wpx, Y(n.low) - Y(n.rim)); }
+        if (x - lastTop >= 13) { lastTop = x; c.save(); c.translate(x, mT - 6); c.rotate(-Math.PI / 2); c.textAlign = "left"; c.fillStyle = "#1f1811"; c.font = "600 10.5px " + getComputedStyle(document.body).fontFamily;
+          c.fillText(`${n.id}  TOP ${n.rim.toFixed(2)}`, 0, 0); c.restore(); c.strokeStyle = "#94856b"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, mT - 4); c.lineTo(x, Y(n.rim)); c.stroke(); } }); }
+      else { c.font = "11px " + getComputedStyle(document.body).fontFamily; c.textAlign = "left"; c.fillStyle = "#1f1811"; c.fillText(`${r.name}: ${r.d} in ${r.kind || "water"} line, 4.0 ft cover, ${fmt(r.len)} LF. Dots = pipes it crosses.`, mL + 8, mT - 14); } }
     c.textAlign = "left"; c.textBaseline = "top"; c.font = "600 12px " + getComputedStyle(document.body).fontFamily; c.fillStyle = "#1f1811";
-    c.fillText(`${r.name}  ${SYSN[r.sys] || r.sys}  ${fmt(r.len)} LF   STA 0+00 = downstream end   vertical ${((W - mL - mR) / Math.max(1, r.len) > 0 ? (pxFt / ((W - mL - mR) / Math.max(1, r.len))).toFixed(0) : "")}x`, 6, 4);
+    c.fillText(`${r.name}  ${SYSN[r.sys] || r.sys}  ${fmt(r.len)} LF   STA 0+00 = ${r.sys === "elec" ? "electrical yard" : "downstream end"}   vertical ${((W - mL - mR) / Math.max(1, r.len) > 0 ? (pxFt / ((W - mL - mR) / Math.max(1, r.len))).toFixed(0) : "")}x`, 6, 4);
     profTable(r);
   }
   function profTable(r) {
     const th = $("proftable").querySelector("thead"), tb = $("proftable").querySelector("tbody"), td = (v) => `<td>${v}</td>`;
+    if (r.sys === "elec") { th.innerHTML = "<tr><th>STA</th><th>Item</th><th>Top (rim) / ground</th><th>Top of bank</th><th>Bottom of bank</th><th>Cover ft</th><th>Other pipe invert</th><th>Clear ft</th><th>E / N</th></tr>";
+      const rows = r.nodes.map(n => ({ s: n.s, h: `<tr>${td(sta(n.s))}${td(`<b>${n.id}</b> ${n.type}`)}${td(n.rim.toFixed(2))}${td(n.top.toFixed(2))}${td(n.bot.toFixed(2))}${td((n.rim - n.top).toFixed(1))}${td("")}${td("")}${td(`${fmt(n.E, 0)} / ${fmt(n.N, 0)}`)}</tr>` }));
+      r.cross.forEach(x => { const w = profInv(r, x.s); if (!w) return; const over = w.inv - (x.inv + x.d / 12), under = x.inv - (w.inv + r.d / 12), clr = Math.max(over, under), gz = profGround(r, x.s);
+        rows.push({ s: x.s, h: `<tr>${td(sta(x.s))}${td(`Crosses ${SYSN[x.sys].toLowerCase()} ${x.d} in, ${over >= under ? "bank over the pipe" : "bank under the pipe"}`)}${td(gz.toFixed(2))}${td((w.inv + r.d / 12).toFixed(2))}${td(w.inv.toFixed(2))}${td((gz - w.inv - r.d / 12).toFixed(1))}${td(x.inv.toFixed(2))}<td class="${clr < 0 ? "cl-clash" : clr < 0.95 ? "cl-tight" : ""}">${clr.toFixed(2)}</td>${td("")}</tr>` }); });
+      tb.innerHTML = rows.sort((a, b) => a.s - b.s).map(o => o.h).join(""); return; }
     if (r.sys === "water") { th.innerHTML = "<tr><th>Crossing STA</th><th>Crosses</th><th>Other pipe invert</th><th>Water invert</th><th>Water top</th><th>Ground</th><th>Clear ft</th></tr>";
       tb.innerHTML = r.cross.slice().sort((a, b) => a.s - b.s).map(x => { const w = profInv(r, x.s); if (!w) return ""; const over = w.inv - (x.inv + x.d / 12), under = x.inv - (w.inv + r.d / 12), clr = Math.max(over, under);
         return `<tr>${td(sta(x.s))}${td(`${SYSN[x.sys]} ${x.d} in ${over >= under ? "under the water line" : "over the water line"}`)}${td(x.inv.toFixed(2))}${td(w.inv.toFixed(2))}${td((w.inv + r.d / 12).toFixed(2))}${td(profGround(r, x.s).toFixed(2))}<td class="${clr < 0 ? "cl-clash" : clr < 1 ? "cl-tight" : ""}">${clr.toFixed(2)}</td></tr>`; }).join("") || `<tr><td colspan="7">No crossings on this line.</td></tr>`; return; }
@@ -3145,7 +3169,9 @@ ${text}`;
   async function profCsv() {
     const P = J && J.profiles; if (!P) return; const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const rows = [["System", "Run", "Structure", "Type", "STA", "Top (rim)", "Invert in", "Invert out", "Depth ft", "Pipe upstream in", "Material", "Length ft", "Slope %", "Q cfs", "Full capacity cfs", "Easting", "Northing"]];
-    P.runs.forEach(r => { if (r.sys === "water") return; r.nodes.forEach((n, i) => { const p = r.pipes[i];
+    P.runs.forEach(r => { if (r.sys === "water") return;
+      if (r.sys === "elec") { r.nodes.forEach(n => rows.push(["Electrical duct bank", r.name, n.id, n.type, sta(n.s), n.rim.toFixed(2), "top of bank " + n.top.toFixed(2), "bottom of bank " + n.bot.toFixed(2), n.depth.toFixed(1), "", r.kind, "", "", "", "", n.E.toFixed(1), n.N.toFixed(1)])); return; }
+      r.nodes.forEach((n, i) => { const p = r.pipes[i];
       rows.push([SYSN[r.sys], r.name, n.id, n.type, sta(n.s), n.rim.toFixed(2), n.inv_in.map(v => v.toFixed(2)).join(" / "), n.inv_out.map(v => v.toFixed(2)).join(" / "), n.depth.toFixed(1), p ? p.d : "", p ? p.mat : "", p ? p.L.toFixed(1) : "", p ? p.slope.toFixed(2) : "", p && p.Q != null ? p.Q.toFixed(1) : "", p && p.cap != null ? p.cap.toFixed(1) : "", n.E.toFixed(1), n.N.toFixed(1)]); }); });
     const text = rows.map(r => r.map(q).join(",")).join("\r\n"), filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_utility_schedule.csv`;
     const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
@@ -3156,9 +3182,10 @@ ${text}`;
     const r = PF.run, g = PF.geom; if (!r || !g) return; const b = $("profcv").getBoundingClientRect(), x = e.clientX - b.left, s = (x - g.mL) / (g.W - g.mL - g.mR) * g.len;
     if (s < 0 || s > g.len) { $("profread").textContent = "Hover the profile for station, ground, invert and cover"; return; }
     const gz = profGround(r, s), w = profInv(r, s), near = (r.nodes || []).reduce((m, n) => Math.abs(n.s - s) < Math.abs((m ? m.s : 1e9) - s) ? n : m, null);
-    $("profread").textContent = `STA ${sta(s)}   ground ${gz.toFixed(2)}` + (w ? `   invert ${w.inv.toFixed(2)}   top of pipe ${(w.inv + w.d / 12).toFixed(2)}   cover ${(gz - w.inv - w.d / 12).toFixed(2)} ft   ${w.d} in${w.p ? ` at ${w.p.slope.toFixed(2)}%` : ""}` : "")
-      + (near && Math.abs(near.s - s) < g.len / 150 + 4 ? `   |   ${near.id}: top ${near.rim.toFixed(2)}, invert out ${near.inv_out.length ? near.inv_out[0].toFixed(2) : "-"}, ${near.depth.toFixed(1)} ft deep` : "");
+    $("profread").textContent = `STA ${sta(s)}   ground ${gz.toFixed(2)}` + (w ? r.sys === "elec" ? `   bottom of bank ${w.inv.toFixed(2)}   top of bank ${(w.inv + w.d / 12).toFixed(2)}   cover ${(gz - w.inv - w.d / 12).toFixed(2)} ft` : `   invert ${w.inv.toFixed(2)}   top of pipe ${(w.inv + w.d / 12).toFixed(2)}   cover ${(gz - w.inv - w.d / 12).toFixed(2)} ft   ${w.d} in${w.p ? ` at ${w.p.slope.toFixed(2)}%` : ""}` : "")
+      + (near && Math.abs(near.s - s) < g.len / 150 + 4 ? `   |   ${near.id}: top ${near.rim.toFixed(2)}, ${r.sys === "elec" ? "floor " + near.low.toFixed(2) : "invert out"} ${r.sys === "elec" ? "" : near.inv_out.length ? near.inv_out[0].toFixed(2) : "-"}, ${near.depth.toFixed(1)} ft deep` : "");
   }
+  const pName = (pp) => pp.shape === "bank" ? "Duct bank" : `${SYSN[pp.sys] || pp.sys} ${pp.d} in`;
   function findClashes(U, minClr) {   // plan crossings of two pipes, and pipes through another system's structure, with the clear space between walls
     const P = U.pipes, segs = [], out = [];
     P.forEach((pp, pi) => { for (let i = 0; i + 1 < pp.p.length; i++) { const a = pp.p[i], b = pp.p[i + 1];
@@ -3174,7 +3201,7 @@ ${text}`;
         if (u < 0 || u > 1 || v < 0 || v > 1) continue;
         const x = s.a[0] + u * dx1, y = s.a[1] + u * dy1, A = P[s.pi], B = P[t.pi];
         if (A.sys === B.sys && (end(A, x, y) < 4 || end(B, x, y) < 4)) continue;          // a junction of one system, not a crossing
-        if (A.sys === "water" && B.sys === "water") continue;                               // water mains meet at tees and crosses
+        if ((A.sys === "water" && B.sys === "water") || (A.sys === "elec" && B.sys === "elec")) continue;                               // water mains meet at tees and crosses
         if (end(A, x, y) < 2 && end(B, x, y) < 2) continue;
         const key = Math.min(s.pi, t.pi) + ":" + Math.max(s.pi, t.pi) + ":" + Math.round(x / 2) + ":" + Math.round(y / 2); if (seen.has(key)) continue; seen.add(key);
         const za = s.a[2] + u * (s.b[2] - s.a[2]), zb = t.a[2] + v * (t.b[2] - t.a[2]), hi = za >= zb ? A : B, lo = za >= zb ? B : A, zhi = Math.max(za, zb);
@@ -3184,14 +3211,14 @@ ${text}`;
         if (ws && (hi.sys !== "water" || clr < 2)) { note.push(hi.sys !== "water" ? "water passes under sewer" : "water less than 2 ft above sewer"); if (!st) st = "rule"; }
         if (!st) continue;
         if (soft(A) || soft(B)) note.push("assumed depth on " + [A, B].filter(soft).map(q => SYSN[q.sys].toLowerCase()).join(" and "));
-        out.push({ st, x, y, z: zhi, clr, cover: isNaN(fg) ? null : fg - zhi - hi.d / 24, kind: "crossing", what: `${SYSN[hi.sys]} ${hi.d} in over ${SYSN[lo.sys]} ${lo.d} in`, note: note.join("; ") }); } }
+        out.push({ st, x, y, z: zhi, clr, cover: isNaN(fg) ? null : fg - zhi - hi.d / 24, kind: "crossing", what: `${pName(hi)} over ${pName(lo)}`, note: note.join("; ") }); } }
     (U.structs || []).forEach(S => { const R = S.w / 2;
       P.forEach(pp => { if (pp.sys === S.sys) return; const r = pp.d / 24;
         for (let i = 0; i + 1 < pp.p.length; i++) { const a = pp.p[i], b = pp.p[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9;
           const t = Math.max(0, Math.min(1, ((S.x - a[0]) * dx + (S.y - a[1]) * dy) / L2)), x = a[0] + t * dx, y = a[1] + t * dy, d = Math.hypot(x - S.x, y - S.y) * cell;
           if (d > R + r) continue; const z = a[2] + t * (b[2] - a[2]); if (z - r > S.top || z + r < S.bot) continue;
           const clr = d - R - r;
-          out.push({ st: "clash", x: S.x, y: S.y, z, clr, cover: null, kind: "structure", what: `${SYSN[pp.sys]} ${pp.d} in through a ${SYSN[S.sys].toLowerCase()} ${S.shape === "box" ? "box" : "manhole"}`, note: soft(pp) ? `assumed depth on ${SYSN[pp.sys].toLowerCase()}` : "" }); break; } }); });
+          out.push({ st: "clash", x: S.x, y: S.y, z, clr, cover: null, kind: "structure", what: `${pName(pp)} through ${S.sys === "elec" ? "an electrical manhole" : `a ${SYSN[S.sys].toLowerCase()} ${S.shape === "box" ? "box" : "manhole"}`}`, note: soft(pp) ? `assumed depth on ${SYSN[pp.sys].toLowerCase()}` : "" }); break; } }); });
     const rank = { clash: 0, tight: 1, rule: 2 }; out.sort((p, q) => rank[p.st] - rank[q.st] || p.clr - q.clr); return out;
   }
   function clash3D(zc, ex) {
@@ -3253,7 +3280,7 @@ ${text}`;
     const flat = $("t3d").value === "flat", mm = G3.mesh.material; if (!!mm.map === flat) { mm.map = flat ? null : G3.tex; mm.needsUpdate = true; }
     mm.color.copy(flat ? lin3(G3C[sel]) : new THREE.Color(0xffffff)); G3.tex.needsUpdate = true;
     $("hud3dname").textContent = S3NAME[sel];
-    $("hud3dsub").textContent = `${ex}x vertical` + (zg ? ` \u00b7 ghost: ${gsel === "egalt" ? egShort(1 - (J.egSel || 0)) : S3NAME[gsel].toLowerCase()}` : "") + (J.egAll ? ` \u00b7 existing ground in use: ${egShort(J.egSel || 0)}` : "") + (G3.uni.uOn.value ? ` \u00b7 contours ${iv} ft` : "") + (G3.util ? " \u00b7 pipes: storm violet, sewer green, water blue (pale = assumed depth)" : "");
+    $("hud3dsub").textContent = `${ex}x vertical` + (zg ? ` \u00b7 ghost: ${gsel === "egalt" ? egShort(1 - (J.egSel || 0)) : S3NAME[gsel].toLowerCase()}` : "") + (J.egAll ? ` \u00b7 existing ground in use: ${egShort(J.egSel || 0)}` : "") + (G3.uni.uOn.value ? ` \u00b7 contours ${iv} ft` : "") + (G3.util ? " \u00b7 pipes: storm violet, sewer green, water blue" + ((J.util3d.pipes || []).some(p => p.shape === "bank") ? ", duct banks red" : "") + " (pale = assumed depth)" : "");
     if (G3.fresh) { G3.fresh = false; view3D("iso", true); } else draw3D();
   }
   // ================================================================ Job sequence: a haul plan from the best starting point, the pipe lay order, and a start-to-finish
@@ -3367,7 +3394,7 @@ ${text}`;
     const U = J.util3d; if (!U || !(U.pipes || []).length) return { runs: [], segs: [], structs: [], lf: 0, days: 0, starts: [] };
     const cell = J.cell, tol = 8 / cell, last = (o) => o.p[o.p.length - 1], dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * cell;
     const fgAt = (x, y) => { const c = Math.round(x), r = Math.round(y); if (c < 0 || r < 0 || c >= J.nx || r >= J.ny) return NaN; const k = r * J.nx + c; return J.reg[k] === 255 ? NaN : J.zbase + J.fg[k] / 100 + state.dz; };
-    const P = U.pipes.map(pp => { const o = { sys: pp.sys, d: pp.d, how: pp.how || "", p: pp.p.map(q => q.slice()) }; if (o.sys !== "water" && o.p[0][2] > last(o)[2]) o.p.reverse();
+    const P = U.pipes.filter(pp => pp.shape !== "bank").map(pp => { const o = { sys: pp.sys, d: pp.d, how: pp.how || "", p: pp.p.map(q => q.slice()) }; if (o.sys !== "water" && o.p[0][2] > last(o)[2]) o.p.reverse();
       let lf = 0, ds = 0, dn = 0; for (let i = 0; i + 1 < o.p.length; i++) lf += dist(o.p[i], o.p[i + 1]); o.p.forEach(q => { const g = fgAt(q[0], q[1]); if (!isNaN(g)) { ds += g - q[2]; dn++; } });
       o.lf = lf; o.dep = dn ? ds / dn : 5; return o; }).filter(o => o.lf > 0.5);
     const near = (pt, o) => { let bd = Infinity, at = 0, acc = 0; for (let i = 0; i + 1 < o.p.length; i++) { const a = o.p[i], b = o.p[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, L = Math.sqrt(L2);
@@ -3405,7 +3432,7 @@ ${text}`;
     const day = Math.max(0, ...runs.map(o => o.b || 0)), segs = [];
     runs.forEach(o => { o.c0 = cum; let acc = 0; const span = o.b - o.a;
       for (let i = 0; i + 1 < o.p.length; i++) { const L = dist(o.p[i], o.p[i + 1]); segs.push({ a: o.p[i], b: o.p[i + 1], sys: o.sys, d: o.d, c0: cum, c1: cum + L, ta: o.a + span * acc / o.lf, tb: o.a + span * (acc + L) / o.lf, faint: /assumed|no label/.test(o.how) }); cum += L; acc += L; } });
-    const structs = (U.structs || []).map(s => { let bd = Infinity, at = 0, tt = 0; const tryRun = (o) => { const [d, a] = near([s.x, s.y], o); if (d < bd) { bd = d; at = o.c0 + a; tt = o.a + (o.b - o.a) * a / o.lf; } };
+    const structs = (U.structs || []).filter(s => s.sys !== "elec").map(s => { let bd = Infinity, at = 0, tt = 0; const tryRun = (o) => { const [d, a] = near([s.x, s.y], o); if (d < bd) { bd = d; at = o.c0 + a; tt = o.a + (o.b - o.a) * a / o.lf; } };
       runs.forEach(o => { if (o.sys === s.sys) tryRun(o); }); if (bd === Infinity) runs.forEach(tryRun); return { ...s, at: bd === Infinity ? 0 : at, t: bd === Infinity ? 0 : tt }; }).sort((a, b) => a.t - b.t);
     return { runs, segs, structs, lf: cum, days: day, days1: runs.reduce((a, o) => a + o.days, 0), starts, sysOrder, crews: nc };
   }
