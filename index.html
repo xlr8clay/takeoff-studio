@@ -558,7 +558,7 @@ button.primary:disabled, button.primary:disabled:hover { opacity: 1; background:
         <label class="chk" id="u3drow" hidden title="Storm, sanitary sewer and water pipes and structures at their plan depths (pipes drawn twice their true size so they read at site scale; paler where the depth is assumed)"><input type="checkbox" id="u3d" checked>Pipes</label>
         <label class="chk" id="xr3drow" hidden title="See-through ground, to look at the pipes under it"><input type="checkbox" id="xr3d">X-ray ground</label>
         <label class="chk" id="cl3drow" hidden title="Pipe crossings and pipes through structures where the clear space between pipe walls is under the minimum (nominal diameters, walls not counted)"><input type="checkbox" id="cl3d" checked>Clashes, min clear <input type="number" id="clr3d" value="1" min="0" max="10" step="0.25" style="width:54px"> ft</label>
-        <label title="High: the full grid (up to about 1.2 million points) with ambient occlusion. Standard: a lighter mesh for slow computers.">Detail <select id="q3d"><option value="high">High</option><option value="std">Standard</option></select></label>
+        <label title="Ultra: the full grid up to about 4 million points, supersampled rendering, the largest shadow map the graphics card allows and fine ambient occlusion (needs a strong graphics card). High: up to about 1.2 million points with ambient occlusion. Standard: a lighter mesh for slow computers.">Detail <select id="q3d"><option value="ultra">Ultra</option><option value="high" selected>High</option><option value="std">Standard</option></select></label>
       </div>
       <div class="err" id="gl3dmsg" hidden></div>
       <div class="stage3d" id="stage3d">
@@ -2781,7 +2781,8 @@ ${text}`;
     if (snap) { G3.sph = { th: g.th, ph, r }; G3.tgt = g.tgt.slice(); G3.goal = null; draw3D(); } else kick3D();
   }
   function build3D() {   // vertices on a sampled grid, faces where all four corners are inside the limits, walls on every edge of that
-    const { nx, ny, cell, reg } = J, cap = $("q3d").value === "std" ? 240000 : 1200000, s = Math.max(1, Math.ceil(Math.sqrt(nx * ny / cap))), gx = Math.ceil(nx / s), gy = Math.ceil(ny / s);
+    quality3D();
+    const { nx, ny, cell, reg } = J, cap = $("q3d").value === "std" ? 240000 : $("q3d").value === "ultra" ? 4200000 : 1200000, s = Math.max(1, Math.ceil(Math.sqrt(nx * ny / cap))), gx = Math.ceil(nx / s), gy = Math.ceil(ny / s);
     Object.assign(G3, { job: J, q: $("q3d").value, step: s, gx, gy, cx: nx * cell / 2, cy: ny * cell / 2, zc: null, ext: Math.hypot(nx, ny) * cell, long: nx / ny > 4, fresh: true });
     const nv = gx * gy, pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), samp = G3.samp = new Int32Array(nv);
     for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c, col = Math.min(nx - 1, c * s), row = Math.min(ny - 1, r * s); samp[v] = row * nx + col;
@@ -2861,10 +2862,20 @@ ${text}`;
     const up = G3.sph.r * 0.035, sp = G3.stake.geometry.attributes.position; sp.setXYZ(0, h.p.x, h.p.y, h.p.z); sp.setXYZ(1, h.p.x, h.p.y + up, h.p.z); sp.needsUpdate = true; G3.stake.geometry.computeBoundingSphere();
     G3.marker.position.set(h.p.x, h.p.y + up, h.p.z); G3.marker.visible = G3.stake.visible = true; draw3D();
   }
+  function quality3D() {   // Detail level on the renderer: Ultra supersamples (up to 3x, held under about 20 million pixels) and takes the largest shadow map the card allows
+    const R = G3.renderer, q = $("q3d").value, dpr = window.devicePixelRatio || 1, sun = G3.sun; if (!R || !sun) return;
+    let pr = q === "ultra" ? Math.min(3, Math.max(2, dpr * 1.5)) : q === "std" ? Math.min(1.5, dpr) : Math.min(2, dpr);
+    if (q === "ultra") { const w = Math.max(300, $("stage3d").clientWidth || 1200), h = Math.max(360, w * 0.56); pr = Math.max(1, Math.min(pr, Math.sqrt(20e6 / (w * h)))); }
+    if (!SQ.rec && Math.abs(R.getPixelRatio() - pr) > 0.01) R.setPixelRatio(pr);
+    const mx = R.capabilities.maxTextureSize || 2048, ms = Math.min(q === "ultra" ? 8192 : q === "std" ? 2048 : 4096, mx);
+    if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    sun.shadow.radius = q === "ultra" ? 2.2 : 1; R.toneMappingExposure = q === "ultra" ? 1.0 : 0.95;
+  }
   function ao3D() {   // ambient occlusion baked into the vertex colours: how much of the sky each point sees over the shown surface (8 directions, 5 radii)
     const g = G3.mesh.geometry, p = g.attributes.position.array, col = g.attributes.color.array, { gx, gy, inv } = G3, n = gx * gy;
     if ($("q3d").value === "std") { col.fill(1); g.attributes.color.needsUpdate = true; return; }
-    const sp = G3.step * J.cell, R = [1, 2, 4, 8, 16], D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    const ultra = $("q3d").value === "ultra", sp = G3.step * J.cell, R = ultra ? [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48] : [1, 2, 4, 8, 16],
+      D = ultra ? [[1, 0], [2, 1], [1, 1], [1, 2], [0, 1], [-1, 2], [-1, 1], [-2, 1], [-1, 0], [-2, -1], [-1, -1], [-1, -2], [0, -1], [1, -2], [1, -1], [2, -1]] : [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
     for (let r = 0; r < gy; r++) for (let c = 0; c < gx; c++) { const v = r * gx + c; if (!inv[v]) { col[3 * v] = col[3 * v + 1] = col[3 * v + 2] = 1; continue; }
       const h = p[3 * v + 1]; let occ = 0;
       for (const [dx, dy] of D) { const dl = Math.hypot(dx, dy) * sp; let m = 0;
@@ -3399,7 +3410,7 @@ ${text}`;
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(13, -3.5); sh.lineTo(0, -7); sh.closePath(); const f = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ color: lin3(color), side: THREE.DoubleSide, roughness: 0.6 }));
     f.position.set(0.3, 33.5, 0); g.add(f); return eqShadow(g); }
   function mkLabel(text, bg) { const c = document.createElement("canvas"), x = c.getContext("2d"), font = "600 38px system-ui, -apple-system, Segoe UI, sans-serif"; x.font = font;
-    const w = Math.ceil(x.measureText(text).width) + 40; c.width = w; c.height = 62; x.font = font; x.fillStyle = bg; const r = 14;
+    const w = Math.ceil(x.measureText(text).width) + 40; c.width = w; c.height = 62; x.font = font; x.fillStyle = bg; const r = 2;
     x.beginPath(); x.moveTo(r, 0); x.lineTo(w - r, 0); x.quadraticCurveTo(w, 0, w, r); x.lineTo(w, 62 - r); x.quadraticCurveTo(w, 62, w - r, 62); x.lineTo(r, 62); x.quadraticCurveTo(0, 62, 0, 62 - r); x.lineTo(0, r); x.quadraticCurveTo(0, 0, r, 0); x.fill();
     x.fillStyle = "#ffffff"; x.textBaseline = "middle"; x.fillText(text, 20, 33); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.userData.aspect = w / 62; s.renderOrder = 30; s.center.set(0.5, 0); return s; }
@@ -3528,7 +3539,7 @@ ${text}`;
     eq.dust = mkDust(); root.add(eq.dust.pts);
     eq.flagStart = mkFlag(M, 0xd98a1f); root.add(eq.flagStart); eq.flagEnt = mkFlag(M, 0x2f8a5b); root.add(eq.flagEnt); eq.flagPipe = mkFlag(M, 0x3d7fc4); root.add(eq.flagPipe);
     [eq.flagStart, eq.flagEnt, eq.flagPipe].forEach(f => f.scale.setScalar(Math.max(1, sc * 0.8)));
-    eq.lbStart = mkLabel("Best start: first cut", "rgba(217,138,31,.95)"); eq.lbEnt = mkLabel("Site entrance and yard", "rgba(47,138,91,.95)"); eq.lbPipe = mkLabel("Pipe start", "rgba(61,127,196,.95)"); eq.lbWork = mkLabel(" ", "rgba(27,35,48,.85)");
+    eq.lbStart = mkLabel("Best start: first cut", "rgba(122,82,0,.96)"); eq.lbEnt = mkLabel("Site entrance and yard", "rgba(47,111,74,.96)"); eq.lbPipe = mkLabel("Pipe start", "rgba(29,92,135,.96)"); eq.lbWork = mkLabel(" ", "rgba(31,24,17,.92)");
     [eq.lbStart, eq.lbEnt, eq.lbPipe].forEach(l => root.add(l));
     // buildings that rise at the end
     const ht = parseFloat($("bh3d").value) || 30; eq.bld = new THREE.Group(); root.add(eq.bld);
@@ -3760,29 +3771,29 @@ ${text}`;
     rec.start(1000); seqKick(); }
   function seqVideoFrame(now) { const R = SQ.rec, x = R.ctx, W = R.W, H = R.H, k = W / 1280, pl = SQ.plan;
     // the page's sky is CSS behind a see-through canvas: paint it first, or the clear parts keep old frames
-    if (!R.sky) { R.sky = x.createLinearGradient(0, 0, 0, H); [[0, "#9fc0e3"], [0.45, "#c9dcef"], [0.8, "#e9eef2"], [1, "#f1efe9"]].forEach(([o, c]) => R.sky.addColorStop(o, c)); }
+    if (!R.sky) { R.sky = x.createLinearGradient(0, 0, 0, H); [[0, "#c4d2d6"], [0.22, "#c4d2d6"], [0.22, "#d3dcd9"], [0.44, "#d3dcd9"], [0.44, "#e2e3d8"], [0.66, "#e2e3d8"], [0.66, "#eee8d8"], [1, "#eee8d8"]].forEach(([o, c]) => R.sky.addColorStop(o, c)); }
     x.fillStyle = R.sky; x.fillRect(0, 0, W, H); x.drawImage($("gl"), 0, 0, W, H);
     const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
     const wrap = (t, mw) => { const out = []; let line = ""; t.split(" ").forEach(wd => { const tt = line ? line + " " + wd : wd; if (x.measureText(tt).width > mw && line) { out.push(line); line = wd; } else line = tt; }); if (line) out.push(line); return out; };
     // job name and phase, top left
     x.textBaseline = "top"; const name = $("hud3dname").textContent, sub = $("hud3dsub").textContent;
-    x.font = `600 ${15 * k}px system-ui, sans-serif`; const jl = wrap(J.name || "", 520 * k).slice(0, 2); x.font = `700 ${26 * k}px system-ui, sans-serif`; const nw = x.measureText(name).width;
-    x.font = `${14 * k}px system-ui, sans-serif`; const sl = wrap(sub, 520 * k).slice(0, 4), bw = Math.max(nw, 300 * k, ...sl.map(l => x.measureText(l).width), ...(x.font = `600 ${15 * k}px system-ui, sans-serif`, jl.map(l => x.measureText(l).width))) + 32 * k, bh = (24 + jl.length * 19 + 34 + sl.length * 19) * k;
-    x.fillStyle = "rgba(255,255,255,.88)"; rr(18 * k, 18 * k, bw, bh, 12 * k); x.fill();
-    let y = 30 * k; x.fillStyle = "#5b6574"; x.font = `600 ${15 * k}px system-ui, sans-serif`; jl.forEach(l => { x.fillText(l, 34 * k, y); y += 19 * k; });
-    y += 4 * k; x.fillStyle = "#1f1811"; x.font = `700 ${26 * k}px system-ui, sans-serif`; x.fillText(name, 34 * k, y); y += 34 * k;
-    x.fillStyle = "#3d4757"; x.font = `${14 * k}px system-ui, sans-serif`; sl.forEach(l => { x.fillText(l, 34 * k, y); y += 19 * k; });
+    x.font = `600 ${15 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; const jl = wrap(J.name || "", 520 * k).slice(0, 2); x.font = `700 ${26 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; const nw = x.measureText(name).width;
+    x.font = `${14 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; const sl = wrap(sub, 520 * k).slice(0, 4), bw = Math.max(nw, 300 * k, ...sl.map(l => x.measureText(l).width), ...(x.font = `600 ${15 * k}px Archivo, "Segoe UI", system-ui, sans-serif`, jl.map(l => x.measureText(l).width))) + 32 * k, bh = (24 + jl.length * 19 + 34 + sl.length * 19) * k;
+    x.fillStyle = "rgba(247,242,231,.95)"; x.fillRect(18 * k, 18 * k, bw, bh); x.strokeStyle = "#1f1811"; x.lineWidth = 1.5 * k; x.strokeRect(18 * k, 18 * k, bw, bh);
+    let y = 30 * k; x.fillStyle = "#5d5142"; x.font = `600 ${15 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; jl.forEach(l => { x.fillText(l, 34 * k, y); y += 19 * k; });
+    y += 4 * k; x.fillStyle = "#1f1811"; x.font = `700 ${26 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; x.fillText(name, 34 * k, y); y += 34 * k;
+    x.fillStyle = "#4a3f33"; x.font = `${14 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; sl.forEach(l => { x.fillText(l, 34 * k, y); y += 19 * k; });
     // phase card, centred, fading like the page
     const ca = SQ.cardAt ? (now - SQ.cardAt) / 1000 : 99, al = ca < 0.6 ? ca / 0.6 : ca < 4.2 ? 1 : ca < 5.4 ? (5.4 - ca) / 1.2 : 0;
-    if (al > 0 && SQ.cardH) { x.save(); x.globalAlpha = al; x.textAlign = "center"; x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 18 * k; x.fillStyle = "#fff";
-      x.font = `700 ${46 * k}px system-ui, sans-serif`; x.fillText(SQ.cardH, W / 2, H * 0.15); x.font = `${20 * k}px system-ui, sans-serif`; wrap(SQ.cardS || "", 900 * k).slice(0, 3).forEach((l, i) => x.fillText(l, W / 2, H * 0.15 + (60 + i * 27) * k)); x.restore(); }
+    if (al > 0 && SQ.cardH) { x.save(); x.globalAlpha = al; x.textAlign = "center"; const plate = (t, yy, hh) => { const w0 = x.measureText(t).width + 28 * k; x.fillStyle = "#1f1811"; x.fillRect(W / 2 - w0 / 2, yy - 6 * k, w0, hh); x.fillStyle = "#f7f2e7"; x.fillText(t, W / 2, yy); };
+      x.font = `700 ${46 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; plate(SQ.cardH, H * 0.15, 62 * k); x.font = `${20 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; wrap(SQ.cardS || "", 900 * k).slice(0, 3).forEach((l, i) => plate(l, H * 0.15 + (62 + i * 30) * k, 31 * k)); x.restore(); }
     // timeline along the bottom
-    const bx = 24 * k, by = H - 58 * k, bwid = W - 48 * k, bht = 36 * k; x.fillStyle = "rgba(27,35,48,.84)"; rr(bx, by, bwid, bht, 10 * k); x.fill();
+    const bx = 24 * k, by = H - 58 * k, bwid = W - 48 * k, bht = 36 * k; x.fillStyle = "rgba(31,24,17,.94)"; x.fillRect(bx, by, bwid, bht);
     const tx = bx + 14 * k, tw = bwid - 170 * k, ty = by + 9 * k, th = 18 * k, tot = pl.phases.reduce((a, p) => a + p.sec, 0); let px = tx;
-    x.font = `600 ${11.5 * k}px system-ui, sans-serif`; x.textBaseline = "middle";
+    x.font = `600 ${11.5 * k}px Archivo, "Segoe UI", system-ui, sans-serif`; x.textBaseline = "middle";
     pl.phases.forEach(p => { const w2 = tw * p.sec / tot; x.fillStyle = SQPH[p.id][1]; x.fillRect(px, ty, Math.max(0, w2 - 2 * k), th); x.fillStyle = "#fff"; x.save(); x.beginPath(); x.rect(px, ty, w2 - 2 * k, th); x.clip(); x.fillText(SQPH[p.id][0], px + 6 * k, ty + th / 2); x.restore(); px += w2; });
-    const hx = tx + tw * cl01(SQ.t / pl.T); x.fillStyle = "#fff"; x.fillRect(hx - 1.5 * k, ty - 4 * k, 3 * k, th + 8 * k);
-    x.font = `600 ${15 * k}px ui-monospace, monospace`; x.textAlign = "right"; x.fillText($("seqday").textContent, bx + bwid - 14 * k, ty + th / 2); x.textAlign = "left"; x.textBaseline = "top";
+    const hx = tx + tw * cl01(SQ.t / pl.T); x.fillStyle = "#f7f2e7"; x.fillRect(hx - 1.5 * k, ty - 4 * k, 3 * k, th + 8 * k);
+    x.font = `600 ${15 * k}px "Martian Mono", Consolas, ui-monospace, monospace`; x.textAlign = "right"; x.fillText($("seqday").textContent, bx + bwid - 14 * k, ty + th / 2); x.textAlign = "left"; x.textBaseline = "top";
     if (R.track && R.track.requestFrame) R.track.requestFrame();
     $("seqvideo").textContent = `Stop recording (${Math.round(100 * SQ.t / pl.T)}%)`;
     if (SQ.t >= pl.T - 1e-6) { if (!R.end) R.end = now; else if (now - R.end > 3500) seqVideoStop(true); } }
@@ -3832,6 +3843,8 @@ ${text}`;
     if (G3.on) { const ok = init3D(); $("gl3dmsg").hidden = ok; $("stage3d").hidden = !ok; if (!ok) { $("gl3dmsg").textContent = "The 3D view needs WebGL and the three.js library, which this browser could not load."; $("gl3dmsg").style.display = "block"; return; } if (res) drawMap(); else update3D();
       if (v === "seq" && !SQ.on) seqEnter(); else if (v === "3d") draw3D(); }
   }));
+  try { const sv = localStorage.getItem("q3d"); if (sv && [...$("q3d").options].some(o => o.value === sv)) $("q3d").value = sv; else if ((navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 8) >= 8 && !matchMedia("(pointer: coarse)").matches) $("q3d").value = "ultra"; } catch (e) { /* storage blocked: keep High */ }
+  $("q3d").addEventListener("change", () => { try { localStorage.setItem("q3d", $("q3d").value); } catch (e) { /* not saved */ } });
   ["s3d", "g3d", "con3d", "sh3d", "bl3d", "q3d", "xr3d"].forEach(id => $(id).addEventListener("change", update3D));
   $("cl3d").addEventListener("change", update3D); $("clr3d").addEventListener("input", () => { G3.clashKey = null; update3D(); });
   $("clashcsv").addEventListener("click", clashCSV);
