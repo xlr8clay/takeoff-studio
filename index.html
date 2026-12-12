@@ -479,6 +479,14 @@ td.exp { color: var(--err) }
 .rqh { font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 12px 0 4px }
 .modnav a[aria-disabled=true] { color: var(--muted) }
 #people .peoplebox { width: min(780px, 100%) }
+/* Engineering checks */
+.exs { font: 600 11px/1.4 var(--body); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap }
+.exs-ok { color: var(--ok) } .exs-look { color: var(--warn) } .exs-fail { color: var(--err) } .exs-input { color: var(--muted) }
+.extable { max-height: 560px; overflow: auto; box-shadow: none } .extable thead th { position: sticky; top: 0; background: var(--panel); z-index: 1 }
+.extable input[type=number] { width: 76px }
+.exin { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 28px } .exin select { max-width: 170px }
+.exnote { grid-template-columns: 1fr } .exnote textarea { width: 100%; font: inherit; box-sizing: border-box }
+#mod-checks .panel > .hint { margin-top: 10px; max-width: 110ch }
 </style>
 
 <div id="splash" role="dialog" aria-modal="true" aria-labelledby="sp-title">
@@ -515,6 +523,7 @@ td.exp { color: var(--err) }
     <a href="#estimate" data-mod="estimate" aria-current="page">Estimate</a>
     <a href="#model" data-mod="model">3D model &amp; earthwork</a>
     <a href="#engineering" data-mod="engineering">Engineering &amp; Design</a>
+    <a href="#checks" data-mod="checks">Engineering checks</a>
     <a href="#schedule" data-mod="schedule">Schedule</a>
     <a href="#quotes" data-mod="quotes">Quotes</a>
     <a href="#secretary" data-mod="secretary">Bid secretary</a>
@@ -951,6 +960,18 @@ td.exp { color: var(--err) }
   </div>
 </section>
 
+<section class="mod" id="mod-checks" data-mod="checks" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1>Engineering checks</h1><p class="sub" id="ex-sub">No job open</p><span class="msg" id="ex-msg" role="status"></span></div>
+    <div class="acts needjob" hidden><button type="button" id="ex-csv">Download checks CSV</button></div>
+  </div>
+  <p class="hint nojob">Pick a built job from the Job list. Its pipes, grades and areas are run through the storm, sewer, water, trench and earthwork checks.</p>
+  <div class="needjob" hidden>
+  <div class="segm engtabs" role="group" aria-label="Engineering check views" id="ex-tabs"><button type="button" data-v="sum" aria-pressed="true">Summary</button><button type="button" data-v="storm" aria-pressed="false">Storm</button><button type="button" data-v="sewer" aria-pressed="false">Sanitary sewer</button><button type="button" data-v="water" aria-pressed="false">Water</button><button type="button" data-v="trench" aria-pressed="false">Trench &amp; pipe loads</button><button type="button" data-v="earth" aria-pressed="false">Earthwork</button><button type="button" data-v="ref" aria-pressed="false">References</button></div>
+  <div class="stack" id="ex-body"></div>
+  </div>
+</section>
+
 <section class="mod" id="mod-schedule" data-mod="schedule" hidden>
   <div class="modhead">
     <div class="ttl"><h1>Schedule</h1><p class="sub" id="sc-sub">No job open</p><span class="msg" id="sc-msg" role="status"></span></div>
@@ -1175,6 +1196,135 @@ td.exp { color: var(--err) }
   <div id="ailog" aria-live="polite"></div>
   <form id="aiform"><textarea id="aitext" placeholder="Ask about quantities, phases, utilities..." aria-label="Your message"></textarea><button id="aisend" type="submit">Send</button></form>
 </div>
+<script>
+// ENGX-LIB-BEGIN  Engineering checks: formulas and reference tables. No page access in this block, so it can be run and tested on its own.
+(function (root) {
+  "use strict";
+  const GW = 62.4;   // unit weight of water, lb/ft3
+  // A reference marked checked was read against the cited rule or manual text on the date shown. One marked false is a widely printed
+  // handbook value that was not re-read against its source: the engineer confirms it against the edition adopted for the job.
+  const CHK = "2026-12-12";
+  const REF = {
+    tceqSlope: { title: "Sanitary sewer: minimum and maximum pipe slopes", src: "30 TAC 217.53(l)(2)(A), Table C.2", checked: CHK,
+      note: "Based on Manning with n = 0.013; at least 2.0 ft/s flowing full (217.53(l)(1)). Over 39 in: slope by Manning for more than 2.0 and less than 10.0 ft/s flowing full. Gravity pipe at least 6.0 in (217.53(j)(4)).",
+      cols: ["Pipe in", "Min slope %", "Max slope %"],
+      rows: [[6, 0.50, 12.35], [8, 0.335, 8.40], [10, 0.25, 6.23], [12, 0.20, 4.88], [15, 0.15, 3.62], [18, 0.115, 2.83], [21, 0.095, 2.30], [24, 0.08, 1.93], [27, 0.07, 1.65], [30, 0.06, 1.43], [33, 0.055, 1.26], [36, 0.045, 1.12], [39, 0.04, 1.01]] },
+    tceqMH: { title: "Sanitary sewer: maximum manhole spacing", src: "30 TAC 217.55(g) table", checked: false,
+      note: "The rule's table is a figure that could not be opened when this page was written; these are the values as commonly reprinted. Read the figure before relying on them. Read from the rule text: manholes at every change of alignment, grade or size and at every junction (217.55(a)); 300 ft maximum on horizontal curves (217.53(m)(4)); inside diameter at least 48 in (217.55(j)).",
+      cols: ["Pipe in", "Max spacing ft"], rows: [["6 to 15", 500], ["18 to 30", 800], ["36 to 48", 1000], ["54 and larger", 2000]] },
+    txdotMH: { title: "Storm drain: maximum access hole spacing", src: "TxDOT Hydraulic Design Manual, Chapter 10, Table 10-3", checked: CHK,
+      note: "TxDOT minimum trunk and lateral diameter is 18 in. A city or county manual may set other spacing and sizes for private site work.",
+      cols: ["Pipe in", "Max spacing ft"], rows: [["12 to 24", 300], ["27 to 36", 375], ["39 to 54", 450], ["60 and larger", 900]] },
+    txdotC: { title: "Rational method: runoff coefficients", src: "TxDOT Hydraulic Design Manual, Chapter 4, Section 12, Table 4-10 (part)", checked: CHK,
+      note: "Q = C i A, in cfs with i in in/hr and A in acres; for areas up to about 200 acres. Time of concentration not less than 10 minutes. Intensity comes from NOAA Atlas 14 for the site.",
+      cols: ["Surface", "C low", "C high"],
+      rows: [["Streets, asphaltic", 0.85, 0.95], ["Streets, concrete", 0.90, 0.95], ["Drives and walks", 0.75, 0.95], ["Roofs", 0.75, 0.95], ["Lawns, heavy soil, flat 2%", 0.13, 0.17], ["Lawns, heavy soil, average 2 to 7%", 0.18, 0.22], ["Lawns, heavy soil, steep 7%", 0.25, 0.35], ["Lawns, sandy soil, flat 2%", 0.05, 0.10], ["Lawns, sandy soil, average 2 to 7%", 0.10, 0.15], ["Lawns, sandy soil, steep 7%", 0.15, 0.20], ["Business, downtown", 0.70, 0.95], ["Industrial, light", 0.30, 0.80], ["Industrial, heavy", 0.60, 0.90], ["Unimproved, black or loessial soil, 0 to 3%", 0.18, 0.25]] },
+    osha: { title: "Excavation: maximum allowable slopes, under 20 ft deep", src: "29 CFR 1926 Subpart P, Appendix B, Table B-1", checked: CHK,
+      note: "Soil type is classified by a competent person (Appendix A). Sloping without classification: 1.5:1 in the Type C configuration (1926.652(b)(1)).",
+      cols: ["Soil or rock", "H:V", "Angle"], rows: [["Stable rock", "vertical", "90"], ["Type A", "0.75:1", "53"], ["Type B", "1:1", "45"], ["Type C", "1.5:1", "34"]] },
+    oshaRules: { title: "Excavation: rules that turn on depth", src: "29 CFR 1926.651 and 1926.652", checked: CHK, cols: ["Rule", "Requirement"],
+      rows: [["1926.651(c)(2)", "Trench 4 ft or deeper: a ladder, stair or ramp within 25 ft of lateral travel"],
+        ["1926.651(g)(1)(i)", "Deeper than 4 ft where a hazardous atmosphere could be expected: test the air before entry"],
+        ["1926.651(j)(2)", "Spoil and equipment at least 2 ft back from the edge, or retained"],
+        ["1926.651(k)(1)", "Inspection by a competent person daily, before work and after every rainstorm"],
+        ["1926.652(a)(1)", "Protective system required, except in stable rock, or under 5 ft deep where a competent person finds no sign of a cave-in"],
+        ["Appendix B", "Sloping or benching deeper than 20 ft is designed by a registered professional engineer"],
+        ["1926.652(b)(4), (c)(4)", "A system outside the standard options is approved by a registered professional engineer"]] },
+    tceqWater: { title: "Water distribution", src: "30 TAC 290.44", checked: CHK, cols: ["Rule", "Requirement"],
+      rows: [["290.44(a)(4)", "Top of the water line below the frost line and never less than 24 in below the ground"],
+        ["290.44(a)(2)", "Plastic pipe: NSF-pw, pressure rating at least 150 psi or SDR 26 or less"],
+        ["290.44(c)", "No new water line under 2 in; minimum sizes are for domestic flow only, not fire flow"],
+        ["290.44(d)", "At least 35 psi everywhere at 1.5 gpm per connection; at least 20 psi under combined fire and drinking water flow"],
+        ["290.44(e)(1)", "9 ft from wastewater lines and manholes in all directions, measured outside to outside"],
+        ["290.44(e)(4)(A)", "Parallel, where 9 ft cannot be met: water at least 2 ft above and 4 ft to the side, with conditions on the wastewater pipe"],
+        ["290.44(e)(4)(B)(i),(ii)", "Water crossing over wastewater: 2 ft above a non-pressure line, 6 in above a pressure-rated one, joints centred, with conditions"],
+        ["290.44(e)(4)(B)(iii)", "Water crossing under wastewater: encased, or ductile iron or steel with restrained joints; 1 ft absolute minimum"],
+        ["290.44(e)(5)", "9 ft from a manhole or cleanout, or the water line cased for 18 ft"],
+        ["290.44(e)(6)", "No fire hydrant within 9 ft of a wastewater main, lateral or service"]] },
+    manningN: { title: "Manning roughness, closed conduits", src: "Usual design values (FHWA HDS-5, pipe makers' design manuals)", checked: false,
+      note: "A local manual often fixes n = 0.013 for every storm pipe whatever the material.", cols: ["Pipe", "n"],
+      rows: [["Concrete (RCP)", 0.013], ["Corrugated HDPE, smooth interior", 0.012], ["PVC, solid wall", 0.011], ["Ductile iron, cement lined", 0.012], ["Vitrified clay", 0.013], ["Corrugated metal, 2-2/3 x 1/2 in annular", 0.024]] },
+    hazenC: { title: "Hazen-Williams C", src: "Usual design values (AWWA M23, M41)", checked: false, cols: ["Pipe", "C for design"],
+      rows: [["PVC (C900)", 150], ["HDPE", 150], ["Ductile iron, cement lined", 130], ["Steel, lined", 130], ["Old unlined cast iron", 100]] },
+    hs20: { title: "Wheel load on buried pipe, HS-20 highway loading, impact included", src: "Table reprinted in AWWA M23 and the Uni-Bell PVC pipe handbook", checked: false,
+      note: "Under about 1 ft of cover the load is worked out for the pavement and pipe together. Past 8 ft it is taken as negligible.", cols: ["Cover ft", "Load psf"],
+      rows: [[1, 1800], [2, 800], [3, 600], [4, 400], [5, 250], [6, 200], [7, 175], [8, 100]] },
+    c76: { title: "Reinforced concrete pipe strength classes", src: "ASTM C76: D-load to a 0.01 in crack, lb per ft of length per ft of diameter", checked: false, cols: ["Class", "D-load"],
+      rows: [["I", 800], ["II", 1000], ["III", 1350], ["IV", 2000], ["V", 3000]] },
+    bedding: { title: "Bedding factors for rigid pipe in a trench", src: "Marston-Spangler bedding classes (ACPA Concrete Pipe Design Manual)", checked: false, cols: ["Bedding", "Factor"],
+      rows: [["Class A, concrete cradle", "2.8 to 4.8"], ["Class B, shaped or granular", "1.9"], ["Class C, ordinary", "1.5"], ["Class D, flat bottom", "1.1"]] },
+    ada: { title: "Accessible slopes", src: "2010 ADA Standards 403.3, 405.2, 502.4 (Texas Accessibility Standards match)", checked: false, cols: ["Surface", "Limit"],
+      rows: [["Walking surface, running slope", "1:20 (5.0%)"], ["Walking surface, cross slope", "1:48 (2.08%)"], ["Ramp, running slope", "1:12 (8.33%)"], ["Accessible parking space and access aisle, any direction", "1:48 (2.08%)"]] },
+    weights: { title: "Unit weights", src: "Typical handbook values; the geotechnical report governs for soil", checked: false, cols: ["Material", "Weight", "Unit"],
+      rows: [["Water", "62.4", "lb/ft3"], ["Water", "8.34", "lb/gal"], ["Reinforced concrete", "150", "lb/ft3"], ["Hot mix asphalt, compacted", "110", "lb/SY per inch"], ["Steel", "490", "lb/ft3"],
+        ["Common earth, in the bank", "100 to 125", "lb/ft3"], ["Common earth, loose", "75 to 100", "lb/ft3"], ["Clay, in the bank", "105 to 125", "lb/ft3"], ["Sand and gravel, in the bank", "110 to 130", "lb/ft3"],
+        ["Limestone, in place", "160 to 165", "lb/ft3"], ["Crushed stone base, compacted", "130 to 140", "lb/ft3"], ["Crushed stone, loose", "95 to 100", "lb/ft3"],
+        ["Swell, common earth", "20 to 30", "%"], ["Swell, clay", "30 to 40", "%"], ["Swell, sand and gravel", "10 to 15", "%"], ["Swell, rock", "50 to 65", "%"]] },
+    units: { title: "Measures", src: "Exact, or rounded as shown", checked: CHK, cols: ["Measure", "Equals"],
+      rows: [["1 acre", "43,560 SF = 4,840 SY"], ["1 CY", "27 CF"], ["1 CF", "7.4805 gal"], ["1 acre-ft", "43,560 CF = 325,851 gal"], ["1 cfs", "448.83 gpm = 0.6463 MGD"], ["1 MGD", "1.547 cfs = 694.4 gpm"],
+        ["1 psi", "2.307 ft of water"], ["1 ft of water", "0.4335 psi"], ["1 in/hr on 1 acre", "1.008 cfs"], ["1 ton", "2,000 lb"], ["1 station", "100 ft"], ["1 US survey ft", "1200/3937 m"], ["1% grade", "1 ft in 100 ft; 3:1 = 33.3%, 4:1 = 25%"]] },
+    formulas: { title: "Formulas used on this tab", src: "Standard hydraulics and buried-pipe design", checked: false, cols: ["Check", "Formula"],
+      rows: [["Pipe flowing full (Manning)", "V = 1.486/n x (D/4)^(2/3) x S^(1/2); Q = V x pi D^2/4; D in ft, S in ft/ft"],
+        ["Peak runoff (rational)", "Q = C i A; cfs, in/hr, acres"], ["Rainfall intensity", "i = b / (tc + d)^e; in/hr, tc in minutes"],
+        ["Head loss (Hazen-Williams)", "psi per ft = 4.52 Q^1.852 / (C^1.852 d^4.87); gpm, d in inches"], ["Water velocity", "V = 0.4085 Q / d^2; ft/s, gpm, inches"],
+        ["Thrust at a bend", "T = 2 P A sin(angle/2); dead end or tee branch T = P A; A on the pipe outside diameter"],
+        ["Soil load, prism", "P = unit weight x cover; psf"], ["Flexible pipe deflection (Modified Iowa)", "% = 100 (DL K Psoil + K Plive) / (0.149 PS + 0.061 E'); pressures in psi, K = 0.1"],
+        ["Concrete pipe D-load", "D = (1.40 x soil prism on the outside diameter + wheel load) / (bedding factor x inside diameter in ft)"],
+        ["Flotation", "Safety factor = submerged soil over the pipe / uplift of the empty pipe, water at the surface, pipe weight left out"],
+        ["Trench top width", "bottom width + 2 x slope x depth"], ["Weight of earth", "tons = CY x 27 x lb/ft3 / 2000"]] },
+  };
+
+  const lerpTab = (rows, x) => { if (x <= rows[0][0]) return rows[0][1]; const n = rows.length - 1; if (x >= rows[n][0]) return rows[n][1];
+    for (let i = 0; i < n; i++) if (x <= rows[i + 1][0]) return rows[i][1] + (rows[i + 1][1] - rows[i][1]) * (x - rows[i][0]) / (rows[i + 1][0] - rows[i][0]); return rows[n][1]; };
+
+  // Manning, circular pipe flowing full. dIn inches, S ft/ft. Returns cfs and ft/s.
+  function manningFull(dIn, S, n) { const D = dIn / 12, A = Math.PI * D * D / 4, V = S > 0 ? 1.486 / n * Math.pow(D / 4, 2 / 3) * Math.sqrt(S) : 0; return { Q: V * A, V, A }; }
+  function slopeForV(dIn, n, V) { const D = dIn / 12; return Math.pow(V * n / (1.486 * Math.pow(D / 4, 2 / 3)), 2); }
+  // Depth and velocity at a flow less than full. Returns null when the flow is more than the pipe carries at 0.94 D (its greatest open-channel flow).
+  function manningPart(dIn, S, n, Q) {
+    if (!(S > 0) || !(Q > 0)) return null; const D = dIn / 12, k = 1.486 / n * Math.sqrt(S);
+    const at = (th) => { const A = D * D / 8 * (th - Math.sin(th)), P = D * th / 2; return { A, Q: k * A * Math.pow(A / P, 2 / 3) }; };
+    const thMax = 2 * Math.acos(1 - 2 * 0.938); if (Q > at(thMax).Q) return null;
+    let lo = 1e-4, hi = thMax; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (at(m).Q < Q) lo = m; else hi = m; }
+    const th = (lo + hi) / 2, a = at(th); return { yD: (1 - Math.cos(th / 2)) / 2, V: Q / a.A };
+  }
+  const idf = (b, d, e, tc) => b / Math.pow(tc + d, e);
+  const rational = (C, i, acres) => C * i * acres;
+  function compositeC(parts) { let a = 0, ca = 0; parts.forEach(p => { a += p.a; ca += p.a * p.c; }); return a > 0 ? ca / a : 0; }
+  // Hazen-Williams. gpm, inches, ft. Returns loss in psi and ft, velocity in ft/s.
+  function hazen(Q, dIn, C, L) { if (!(Q > 0)) return { psi: 0, ft: 0, V: 0 }; const psi = 4.52 * Math.pow(Q, 1.852) / (Math.pow(C, 1.852) * Math.pow(dIn, 4.87)) * L; return { psi, ft: psi * 2.307, V: 0.4085 * Q / (dIn * dIn) }; }
+  const DI_OD = { 3: 3.96, 4: 4.80, 6: 6.90, 8: 9.05, 10: 11.10, 12: 13.20, 14: 15.30, 16: 17.40, 18: 19.50, 20: 21.60, 24: 25.80, 30: 32.00, 36: 38.30, 42: 44.50, 48: 50.80 };   // ductile iron and C900 outside diameters, in
+  const pressureOD = (dIn) => DI_OD[dIn] || dIn * 1.07;
+  // Thrust in lb. P psi, outside diameter in, bend angle in degrees (0 or 180 for a dead end or a tee branch).
+  function thrust(P, odIn, deg) { const A = Math.PI * odIn * odIn / 4; return deg > 0 && deg < 180 ? 2 * P * A * Math.sin(deg * Math.PI / 360) : P * A; }
+  const liveHS20 = (H) => H > 8 ? 0 : lerpTab(REF.hs20.rows, Math.max(1, H));
+  // Modified Iowa deflection, percent of diameter. Soil and live pressure psf, pipe stiffness and E' psi.
+  const iowa = (soilPsf, livePsf, PS, E1, DL) => 100 * ((DL == null ? 1.5 : DL) * 0.1 * soilPsf / 144 + 0.1 * livePsf / 144) / (0.149 * PS + 0.061 * E1);
+  const rcpOD = (dIn) => dIn + 2 * (dIn / 12 + 1);   // wall B: thickness = diameter/12 + 1 in
+  const rcpWeight = (dIn) => Math.PI / 4 * (Math.pow(rcpOD(dIn) / 12, 2) - Math.pow(dIn / 12, 2)) * 150;   // lb per ft
+  // Required D-load for concrete pipe: soil prism on the outside diameter with a 1.40 arching factor, plus the wheel load.
+  function rcpDload(dIn, H, gamma, Bf, livePsf) { const Do = rcpOD(dIn) / 12, Di = dIn / 12, WE = 1.40 * gamma * H * Do, WL = (livePsf || 0) * Do, D = (WE + WL) / (Bf * Di);
+    const row = REF.c76.rows.find(r => r[1] >= D); return { D, cls: row ? row[0] : null }; }
+  // Flotation of an empty pipe with water at the surface. Outside diameter ft, cover ft, saturated soil weight pcf.
+  function flotation(DoFt, H, gammaSat) { const up = GW * Math.PI * DoFt * DoFt / 4, down = Math.max(0, gammaSat - GW) * H * DoFt; return { up, down, fs: up > 0 ? down / up : Infinity }; }
+  const OSHA_H = { A: 0.75, B: 1, C: 1.5 };
+  const trenchTop = (depth, bottom, soil) => bottom + 2 * (OSHA_H[soil] || 1.5) * depth;
+  function sewerSlope(dIn) {   // TCEQ minimum and maximum slope, percent
+    const r = REF.tceqSlope.rows.find(r => r[0] === dIn); if (r) return { min: r[1], max: r[2], table: true };
+    if (dIn > 39) return { min: slopeForV(dIn, 0.013, 2) * 100, max: slopeForV(dIn, 0.013, 10) * 100, table: false };
+    if (dIn < 6) return null; const up = REF.tceqSlope.rows.find(r => r[0] > dIn), dn = REF.tceqSlope.rows.slice().reverse().find(r => r[0] < dIn);
+    return { min: dn[1], max: up[2], table: false };   // an odd size between two rows: the stricter of each neighbour
+  }
+  const sewerSpacing = (dIn) => dIn <= 15 ? 500 : dIn <= 30 ? 800 : dIn <= 48 ? 1000 : 2000;
+  const stormSpacing = (dIn) => dIn <= 24 ? 300 : dIn <= 36 ? 375 : dIn <= 54 ? 450 : 900;
+  const tons = (cy, pcf) => cy * 27 * pcf / 2000;
+  function pipeKind(text) { const t = String(text || ""); return /\bRCP\b|concrete|\bRCB\b/i.test(t) ? "rcp" : /HDPE|N-?12|polyeth/i.test(t) ? "hdpe" : /PVC|C-?900|SDR|\bDR ?\d/i.test(t) ? "pvc" : /\bCMP\b|metal|slotted/i.test(t) ? "cmp" : /\bDI\b|\bDIP\b|ductile/i.test(t) ? "di" : ""; }
+  const KIND = { rcp: { name: "Concrete (RCP)", n: 0.013, rigid: true }, hdpe: { name: "Corrugated HDPE", n: 0.012 }, pvc: { name: "PVC", n: 0.011 }, cmp: { name: "Corrugated metal", n: 0.024 }, di: { name: "Ductile iron", n: 0.012, rigid: true } };
+
+  root.ENGX = { REF, CHK, GW, KIND, OSHA_H, manningFull, manningPart, slopeForV, idf, rational, compositeC, hazen, pressureOD, thrust, liveHS20, iowa, rcpOD, rcpWeight, rcpDload, flotation, trenchTop, sewerSlope, sewerSpacing, stormSpacing, tons, pipeKind, lerpTab };
+})(typeof window !== "undefined" ? window : globalThis);
+// ENGX-LIB-END
+</script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -4904,7 +5054,7 @@ ${text}`;
   // the bid sheet (renderBid fills EST with every priced line), and Schedule, Quotes and Bid secretary all read EST.
   // What they save rides in the job's bid next to __mob and __fees (JB.items.__sched, JB.items.__rfq), so the
   // database stores it with the job and local mode keeps it in this browser.
-  const MODS = ["signin", "estimate", "model", "engineering", "schedule", "quotes", "secretary", "earth", "requests"];
+  const MODS = ["signin", "estimate", "model", "engineering", "checks", "schedule", "quotes", "secretary", "earth", "requests"];
   let MOD = "estimate";
   let lastJob = null;
   const say = (id, t) => { const el = $(id); if (el) el.textContent = t || ""; };
@@ -4939,7 +5089,7 @@ ${text}`;
     if (!has) return;
     if (lastJob !== J.name) { lastJob = J.name; const dc = $("docscard"); if (dc) dc.open = false; }
     renderEstimate();
-    if (MOD === "engineering") renderEngineering(); else if (MOD === "schedule") renderSchedule(); else if (MOD === "quotes") renderQuoteDesk(); else if (MOD === "secretary") renderSecretary();
+    if (MOD === "engineering") renderEngineering(); else if (MOD === "checks") renderChecks(); else if (MOD === "schedule") renderSchedule(); else if (MOD === "quotes") renderQuoteDesk(); else if (MOD === "secretary") renderSecretary();
   }
   $("modnav").addEventListener("click", (e) => { const a = e.target.closest("a[data-mod]"); if (!a) return; e.preventDefault(); showMod(a.dataset.mod); window.scrollTo(0, 0); });
   window.addEventListener("hashchange", () => { const m = location.hash.slice(1); if (MODS.includes(m) && m !== MOD) showMod(m, true); });
@@ -5459,6 +5609,262 @@ ${text}`;
     else return;
     saveBid("job"); renderSecretary(); });
 
+  // ================================================================ Engineering checks
+  // Screening calculations on the open job: its runs (engRuns), surfaces and areas, worked with the formulas and tables in ENGX
+  // (the ENGX-LIB script block). Every check is { view, where, what, val, lim, st, basis } with st one of ok, look, fail, input.
+  // The design inputs and the reviewer's note ride in the job's bid as JB.items.__engx. Nothing here changes the takeoff or the bid.
+  const EX = { view: "sum", only: false, key: "", out: null };
+  const EXD = { i: null, tc: 10, b: null, d: null, e: null, stormKind: "rcp", vmin: 2.5, vmax: 12, stormCover: 1, stormMin: 12, sewerCover: 3, dom: 0, fire: 1500, src: null, hwc: 130, wvmax: 10, wcover: 2, ptest: 150, bearing: 2000,
+    soil: "C", gamma: 120, e1: 1000, ps: 46, bf: 1.9, side: 1, bed: 0.5, pcf: 115, truckCY: 14, truckT: 15, rain: null, pavemin: 1 };
+  const EXC = { building_pad: 0.90, pavement_heavy: 0.90, pavement_light: 0.90, concrete_pavement: 0.92, sidewalk: 0.85, curb: 0.90, landscape: 0.20, pond: 1.00, channel: 0.50, other: 0.30, none: 0.30 };
+  const EXS = { ok: "OK", look: "Review", fail: "Not met", input: "Needs input" }, EXO = { ok: 0, input: 1, look: 2, fail: 3 };
+  const EXV = { sum: "Summary", storm: "Storm", sewer: "Sanitary sewer", water: "Water", trench: "Trench and pipe loads", earth: "Earthwork", ref: "References" };
+  const exCfg = () => { const S = (JB.items.__engx) || {}, o = Object.assign({}, EXD, S); o.c = Object.assign({}, EXC, S.c || {}); o.q = S.q || {}; o.rev = S.rev || {}; return o; };
+  const exSet = (k, v, sub) => { const S = JB.items.__engx = JB.items.__engx || {}; if (sub) { S[sub] = S[sub] || {}; if (v == null || v === "") delete S[sub][k]; else S[sub][k] = v; } else if (v == null || v === "") delete S[k]; else S[k] = v; saveBid("job"); };
+  const worst = (a, b) => EXO[b] > EXO[a] ? b : a;
+  const chip = (s) => `<span class="exs exs-${s}">${EXS[s]}</span>`;
+  const exTbl = (head, rows, id) => `<div class="tablebox extable"><table${id ? ` id="${id}"` : ""}><thead><tr>${head.map(h => `<th${h[1] ? ' class="l"' : ""}>${h[0]}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map((c, i) => `<td${head[i] && head[i][1] ? ' class="l"' : ""}>${c == null ? "" : c}</td>`).join("")}</tr>`).join("") : `<tr><td class="l" colspan="${head.length}">Nothing to list.</td></tr>`}</tbody></table></div>`;
+  const exIn = (k, label, unit, step, v, sub) => `<div class="ctl"><label for="ex-${sub || ""}${k}">${label}</label><span><input type="number" id="ex-${sub || ""}${k}" data-ex="${k}"${sub ? ` data-sub="${sub}"` : ""} step="${step || "any"}" value="${v == null ? "" : v}"><span class="unit">${unit || ""}</span></span></div>`;
+  const exSel = (k, label, opts, v) => `<div class="ctl"><label for="ex-${k}">${label}</label><select id="ex-${k}" data-ex="${k}" data-text="1">${opts.map(o => `<option value="${o[0]}"${o[0] === v ? " selected" : ""}>${o[1]}</option>`).join("")}</select></div>`;
+  const exPanel = (title, body, hint) => `<div class="panel"><h2>${title}</h2>${body}${hint ? `<p class="hint">${hint}</p>` : ""}</div>`;
+  const exOnly = (rows) => EX.only ? rows.filter(r => r.st !== "ok") : rows;
+  const exFilter = () => `<div class="segm" role="group" aria-label="Rows shown" id="ex-only"><button type="button" data-v="0" aria-pressed="${!EX.only}">All rows</button><button type="button" data-v="1" aria-pressed="${EX.only}">To review only</button></div>`;
+  const exKind = (sys, p, r, C) => ENGX.pipeKind(p.mat) || ENGX.pipeKind(p.run) || ENGX.pipeKind(r.label) || (sys === "storm" ? (C.stormKind === "rcp" && p.d < 12 ? "pvc" : C.stormKind) : "pvc");
+  const exOD = (kind, d) => kind === "rcp" ? ENGX.rcpOD(d) : kind === "hdpe" || kind === "cmp" ? d * 1.15 : ENGX.pressureOD(d);   // outside diameter, in
+
+  const exCover = (mark, ease, cov, need, basis) => { if (cov == null) return; if (cov < 0) mark("Top of pipe above the ground", f2(cov, 1) + " ft", need + " ft of cover", "look", "An outfall or a daylighted end, or a depth in the model to check"); else mark("Cover under the minimum", f2(cov, 1) + " ft", need + " ft", cov < need - 0.005 ? ease("fail") : "ok", basis); };
+  function exPart(G, p) {   // cover, depth and grade of one pipe between two structures
+    let cov = Infinity, dep = -Infinity; const a = p.prof[0], b = p.prof[p.prof.length - 1], L = b[0] - a[0];
+    G.forEach(q => { if (q.s < p.s0 - 1e-6 || q.s > p.s1 + 1e-6 || !isFinite(q.g)) return; const inv = lerpAt(p.prof, q.s, 1), c = q.g - inv - p.d / 12; if (c < cov) cov = c; if (q.g - inv > dep) dep = q.g - inv; });
+    return { cov: isFinite(cov) ? cov : null, dep: isFinite(dep) ? dep : null, L, rise: b[1] - a[1], S: L > 0.5 ? Math.abs(b[1] - a[1]) / L : 0 };
+  }
+  function exNear(r, sew, mh) {   // length of a water run within 9 ft, outside to outside, of a wastewater pipe or manhole
+    const cell = J.cell, T = r.path; let lf = 0, near = Infinity, at = 0;
+    for (let j = 0; j + 1 < T.length; j++) {
+      const a = T[j], b = T[j + 1], L = b[0] - a[0], n = Math.max(1, Math.ceil(L / 2));
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n, x = a[1] + t * (b[1] - a[1]), y = a[2] + t * (b[2] - a[2]), s = a[0] + t * L, w = profInv(r, s), rw = w ? w.d / 24 : 0; let d = Infinity;
+        sew.forEach(p => { if (x < p.x0 || x > p.x1 || y < p.y0 || y > p.y1) return;
+          for (let i = 0; i + 1 < p.p.length; i++) { const u = p.p[i], v = p.p[i + 1], vx = v[0] - u[0], vy = v[1] - u[1], q = Math.min(1, Math.max(0, ((x - u[0]) * vx + (y - u[1]) * vy) / Math.max(1e-9, vx * vx + vy * vy))), dd = Math.hypot(u[0] + q * vx - x, u[1] + q * vy - y) * cell - p.d / 24 - rw; if (dd < d) d = dd; } });
+        mh.forEach(m => { const dd = Math.hypot(x - m.x, y - m.y) * cell - (m.w || 4) / 2 - rw; if (dd < d) d = dd; });
+        if (d < 9) lf += L / n; if (d < near) { near = d; at = s; }
+      }
+    }
+    return { lf, near, at };
+  }
+  function exBasin(seed) {   // the hollow in the finish grade around a pond's low point: water rises from the seed until it finds a way out over the grade or reaches the limits
+    const { nx, ny, reg, fg } = J, seen = new Uint8Array(nx * ny), heap = [], cells = []; let level = -Infinity;
+    const push = (k) => { seen[k] = 1; let i = heap.length; heap.push(k); while (i > 0) { const p = (i - 1) >> 1; if (fg[heap[p]] <= fg[heap[i]]) break; const t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; } };
+    const pop = () => { const top = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; for (let i = 0; ;) { const u = 2 * i + 1, v = u + 1; let m = i; if (u < heap.length && fg[heap[u]] < fg[heap[m]]) m = u; if (v < heap.length && fg[heap[v]] < fg[heap[m]]) m = v; if (m === i) break; const t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m; } } return top; };
+    push(seed);
+    while (heap.length) { const k = pop(), x = k % nx, y = (k - x) / nx; if (fg[k] > level) level = fg[k]; if (reg[k] === 255 || x === 0 || y === 0 || x === nx - 1 || y === ny - 1) break; cells.push(k); [k - 1, k + 1, k - nx, k + nx].forEach(q => { if (!seen[q]) push(q); }); }
+    return { spill: level, cells: cells.filter(k => fg[k] < level) };
+  }
+  function exGrid(C) {   // finish-grade slopes by area, the land cover behind the runoff coefficient, and pond storage
+    const { nx, ny, cell, reg, fg, regions } = J, nr = regions.length, B = 400, S = [], cover = {}, h = Math.max(1, Math.round(5 / cell)), hn = h * nx;   // slopes are read over about 10 ft
+    for (let i = 0; i <= nr; i++) S.push({ n: 0, sum: 0, flat: 0, x2: 0, x5: 0, x25: 0, x33: 0, hist: new Uint32Array(B + 1) });
+    for (let y = 0, k = 0; y < ny; y++) for (let x = 0; x < nx; x++, k++) {
+      const r = reg[k]; if (r === 255) continue; const ty = r === 254 ? "none" : regions[r].type; cover[ty] = (cover[ty] || 0) + 1;
+      if (x < h || y < h || x > nx - 1 - h || y > ny - 1 - h || reg[k - h] !== r || reg[k + h] !== r || reg[k - hn] !== r || reg[k + hn] !== r) continue;   // a slope is read only inside one area, never across a curb or a pad edge
+      const s = Math.hypot(fg[k + h] - fg[k - h], fg[k + hn] - fg[k - hn]) / (2 * h * cell), o = S[r === 254 ? nr : r];   // grades are stored in hundredths of a foot, so this is percent
+      o.n++; o.sum += s; if (s < C.pavemin) o.flat++; if (s > 2.0833) o.x2++; if (s > 5) o.x5++; if (s > 25) o.x25++; if (s > 33.333) o.x33++; o.hist[Math.min(B, Math.round(s * 4))]++;
+    }
+    const a = cell * cell, slopes = S.map((o, i) => { if (!o.n) return null; let c = 0, p95 = 0; for (let b = 0; b <= B; b++) { c += o.hist[b]; if (c >= o.n * 0.95) { p95 = b / 4; break; } }
+      return { name: i === nr ? (nr ? "Inside limits, no area" : "Whole site") : regions[i].name, type: i === nr ? "none" : regions[i].type, sy: o.n * a / 9, avg: o.sum / o.n, p95, flat: o.flat / o.n, x2: o.x2 / o.n, x5: o.x5 / o.n, x25: o.x25 / o.n, x33: o.x33 / o.n }; }).filter(Boolean);
+    const ponds = [];
+    regions.forEach((R, i) => { if (R.type !== "pond") return; let seed = -1, n = 0; for (let k = 0; k < reg.length; k++) if (reg[k] === i) { n++; if (seed < 0 || fg[k] < fg[seed]) seed = k; }
+      if (seed < 0) return; const b = exBasin(seed), zmin = fg[seed], spill = b.spill, stage = [];
+      for (let t = 1; t <= 5; t++) { const lv = zmin + (spill - zmin) * t / 5; let v = 0, w = 0; b.cells.forEach(k => { if (fg[k] < lv) { v += lv - fg[k]; w++; } }); stage.push({ z: J.zbase + lv / 100 + state.dz, sf: w * a, cf: v / 100 * a }); }
+      ponds.push({ name: R.name, sf: n * a, bot: J.zbase + zmin / 100 + state.dz, spill: J.zbase + spill / 100 + state.dz, cf: stage[4].cf, stage }); });
+    const land = Object.keys(cover).map(t => ({ type: t, label: t === "none" ? "No area drawn" : TYPE_LABEL[t] || t, a: cover[t] * a / 43560, c: C.c[t] != null ? C.c[t] : 0.3 })).sort((p, q) => q.a - p.a);
+    return { slopes, ponds, land, acres: land.reduce((s, l) => s + l.a, 0), C: ENGX.compositeC(land) };
+  }
+
+  function exBuild() {
+    const C = exCfg(), key = [J.name, JSON.stringify(JB.items.__engx || {}), state.dz, res.T.cut, res.T.fill, res.T.area, J.regions.length, J.regions.map(r => r.type).join()].join("|");
+    if (EX.out && EX.key === key && EX.job === J) return EX.out;
+    const O = { C, checks: [], storm: [], sewer: [], water: [], thrust: [], bands: [0, 0, 0, 0, 0, 0], loads: [], sp: [], x: [] }, add = (view, where, what, val, lim, st, basis) => { O.checks.push({ view, where, what, val, lim, st, basis }); return st; };
+    const E = engRuns(), runs = E.runs.filter(r => r.sys !== "ground" && !r.ex), grid = O.grid = exGrid(C), i = O.i = C.i > 0 ? C.i : C.b > 0 && C.d != null && C.e > 0 ? ENGX.idf(C.b, C.d, C.e, Math.max(10, C.tc || 10)) : null;
+    O.Qsite = i ? ENGX.rational(grid.C, i, grid.acres) : null; O.soft = 0; O.lf = 0;
+    const U = J.util3d || {}, sew = (U.pipes || []).filter(p => p.sys === "sewer" && !p.existing).map(p => { const m = 14 / J.cell, xs = p.p.map(q => q[0]), ys = p.p.map(q => q[1]); return { p: p.p, d: p.d, x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, y0: Math.min(...ys) - m, y1: Math.max(...ys) + m }; }), mh = (U.structs || []).filter(s => s.sys === "sewer");
+    const groups = new Map(); let deep = { d: 0 }, out = null, bigD = 0, needSrc = false;
+    runs.forEach(r => {
+      const G = runLine(r), sys = r.sys, grav = GRAV(sys), st = runStats(r, G), first = r.parts[0], last = r.parts[r.parts.length - 1]; if (!first) return;
+      const dir = Math.sign(last.prof[last.prof.length - 1][1] - first.prof[0][1]) || 1; O.lf += r.lf;
+      for (let k = 0; k + 1 < G.length; k++) { const a = G[k], b = G[k + 1]; if (!isFinite(a.inv) || !isFinite(a.g) || !isFinite(b.inv)) continue; const d = a.g - a.inv + C.bed, ds = b.s - a.s; O.bands[d < 4 ? 0 : d < 5 ? 1 : d < 10 ? 2 : d < 15 ? 3 : d < 20 ? 4 : 5] += ds; if (d > deep.d) deep = { d, run: r.name, s: rsta(r, a.s), pipe: a.d }; }
+      r.parts.forEach((p, pi) => {
+        const q = exPart(G, p), soft = SOFT(p.how), where = `${r.name} ${rsta(r, p.s0)} to ${rsta(r, p.s1)}`, kind = sys === "elec" ? "" : exKind(sys, p, r, C), notes = [], stub = q.L < 5; let rs = "ok"; if (soft) O.soft += q.L; if (p.d > bigD) bigD = p.d;
+        const mark = (what, val, lim, stt, basis) => { rs = worst(rs, add(sys, where, what, val, lim, stt, basis)); if (stt !== "ok") notes.push(what); }, ease = (s) => soft && s === "fail" ? "look" : s;
+        if (sys !== "elec" && q.cov != null) { const gk = sys + "|" + p.d + "|" + kind, g = groups.get(gk) || { sys, d: p.d, kind, lf: 0, cmin: Infinity, cmax: -Infinity }; g.lf += q.L; g.cmin = Math.min(g.cmin, q.cov); g.cmax = Math.max(g.cmax, q.cov); groups.set(gk, g); }
+        if (sys === "storm") {
+          const n = ENGX.KIND[kind].n, full = ENGX.manningFull(p.d, q.S, n), Qd = p.Q > 0 ? p.Q : C.q[r.name] > 0 ? C.q[r.name] : null, part = Qd ? ENGX.manningPart(p.d, q.S, n, Qd) : null, adv = q.rise * dir < -0.02;
+          if (stub) { /* a stub under 5 ft at a structure: too short to read a grade from */ } else if (adv) mark("Pipe falls the wrong way", f2(q.S * 100) + "%", "falls toward the outfall", ease("fail"), "Invert elevations along the run"); else if (q.S < 0.0005) mark("Grade flatter than 0.05%", f2(q.S * 100, 3) + "%", "a grade that drains", "look", "Invert elevations along the run");
+          else { if (Qd) mark("Design flow over the full-pipe capacity", f2(Qd, 1) + " cfs", f2(full.Q, 1) + " cfs", Qd > full.Q * 1.005 ? ease("fail") : "ok", "Manning, n = " + n);
+            mark("Full-pipe velocity under the minimum", f2(full.V, 1) + " ft/s", C.vmin + " ft/s", full.V < C.vmin ? "look" : "ok", "Manning; the minimum is typed on this tab"); mark("Full-pipe velocity over the maximum", f2(full.V, 1) + " ft/s", C.vmax + " ft/s", full.V > C.vmax ? "look" : "ok", "Manning; the maximum is typed on this tab"); }
+          mark("Pipe smaller than the minimum size", p.d + " in", C.stormMin + " in", p.d < C.stormMin ? "look" : "ok", "Minimum typed on this tab (TxDOT trunk lines: 18 in)");
+          exCover(mark, ease, q.cov, C.stormCover, "Finish grade to the top of the pipe bore; the minimum is typed on this tab");
+          const row = { st: rs, run: r.name, name: r.name, sta: `${rsta(r, p.s0)} to ${rsta(r, p.s1)}`, d: p.d, kind, L: q.L, stub, S: q.S * 100, Qf: adv || stub ? null : full.Q, Vf: adv || stub ? null : full.V, Qd, typed: !(p.Q > 0), yD: part ? part.yD : null, over: !!Qd && !part && !adv, cov: q.cov, notes, soft, firstOf: pi === 0, acres: i && !adv ? full.Q / (grid.C * i) : null };
+          O.storm.push(row); const low = Math.min(p.prof[0][1], p.prof[p.prof.length - 1][1]); if (row.Qf != null && (!out || low < out.low)) out = { low, row };
+        } else if (sys === "sewer") {
+          const lim = ENGX.sewerSlope(p.d), full = ENGX.manningFull(p.d, q.S, 0.013), adv = q.rise * dir < -0.02, pct = q.S * 100;
+          mark("Pipe under 6 in", p.d + " in", "6 in", p.d < 6 ? "fail" : "ok", "30 TAC 217.53(j)(4)");
+          if (stub) { /* too short to read a grade from */ } else if (adv) mark("Pipe falls the wrong way", f2(pct) + "%", "falls downstream", ease("fail"), "Invert elevations along the run");
+          else if (lim) { mark("Slope under the minimum", f2(pct, 3) + "%", f2(lim.min, 3) + "%", pct < lim.min - 0.004 ? ease("fail") : "ok", lim.table ? "30 TAC 217.53(l)(2)(A) Table C.2" : "30 TAC 217.53(l): 2.0 ft/s full at n = 0.013");
+            mark("Slope over the maximum", f2(pct, 2) + "%", f2(lim.max, 2) + "%", pct > lim.max + 0.004 ? "look" : "ok", "30 TAC 217.53(l)(2): over 10 ft/s the pipe and bedding are protected against displacement"); }
+          exCover(mark, ease, q.cov, C.sewerCover, "Minimum typed on this tab; the rule sets no depth");
+          O.sewer.push({ st: rs, run: r.name, sta: `${rsta(r, p.s0)} to ${rsta(r, p.s1)}`, d: p.d, L: q.L, S: pct, min: lim && lim.min, max: lim && lim.max, Vf: adv || stub ? null : full.V, Qf: adv || stub ? null : full.Q, cov: q.cov, notes, soft, stub, low: notes.includes("Slope under the minimum") });
+        }
+      });
+      if (grav && r.nodes.length > 1) for (let k = 0; k + 1 < r.nodes.length; k++) {   // spacing between structures
+        const a = r.nodes[k], b = r.nodes[k + 1], gap = b.s - a.s, w = profInv(r, (a.s + b.s) / 2), d = w ? w.d : first.d, lim = sys === "storm" ? ENGX.stormSpacing(d) : ENGX.sewerSpacing(d);
+        const stt = add(sys, `${r.name} ${a.id || rsta(r, a.s)} to ${b.id || rsta(r, b.s)}`, "Structures farther apart than the maximum", fmt(gap) + " ft", lim + " ft", gap > lim + 0.5 ? "look" : "ok", sys === "storm" ? "TxDOT Hydraulic Design Manual Table 10-3" : "30 TAC 217.55(g), table not re-read");
+        if (stt !== "ok") O.sp.push({ sys, run: r.name, from: a.id || rsta(r, a.s), to: b.id || rsta(r, b.s), gap, lim, d });
+      }
+      if (sys === "water" || sys === "reclaim" || sys === "process") {
+        const dmin = Math.min(...r.parts.map(p => p.d)), kindL = lineKind(U.pipes[[...r.own][0]]), fireLine = sys === "water" && dmin >= 6 && (kindL === "" || kindL === "fire"), Q = (kindL === "fire" ? 0 : C.dom || 0) + (fireLine ? C.fire || 0 : 0),   // fire flow only through 6 in and larger lines that are not labelled domestic or irrigation
+           hf = r.parts.reduce((s, p) => s + ENGX.hazen(Q, p.d, C.hwc, p.s1 - p.s0).psi, 0), V = ENGX.hazen(Q, dmin, C.hwc, 1).V, inv = G.filter(q => isFinite(q.inv)).map(q => q.inv), lift = inv.length ? Math.max(...inv) - Math.min(...inv) : 0, soft = runSoft(r) > 0.5 * r.lf;
+        const resid = fireLine && C.src > 0 ? C.src - hf - lift * 0.4335 : null, cov = st.min ? st.min.c : null, need = Math.max(2, C.wcover || 0), notes = []; let rs = "ok";
+        const mark = (what, val, lim, stt, basis) => { rs = worst(rs, add("water", r.name, what, val, lim, stt, basis)); if (stt !== "ok") notes.push(what); };
+        if (sys === "water") mark("Line under 2 in", dmin + " in", "2 in", dmin < 2 ? "fail" : "ok", "30 TAC 290.44(c)");
+        exCover(mark, (x) => soft && x === "fail" ? "look" : x, cov, need, sys === "water" ? "30 TAC 290.44(a)(4): never less than 24 in" : "Minimum typed on this tab");
+        if (Q > 0) mark(fireLine ? "Velocity over the maximum at fire flow" : "Velocity over the maximum", f2(V, 1) + " ft/s", C.wvmax + " ft/s", V > C.wvmax ? "look" : "ok", "Whole flow through this run; the maximum is typed on this tab");
+        if (fireLine && Q > 0) { if (resid == null) needSrc = true; else mark("Residual pressure under 20 psi at fire flow", f2(resid, 0) + " psi", "20 psi", resid < 20 ? "fail" : "ok", "30 TAC 290.44(d); Hazen-Williams with the whole flow through this run alone"); }
+        let nearSew = null;
+        if (sys === "water") {
+          if (sew.length || mh.length) { nearSew = exNear(r, sew, mh); mark("Within 9 ft of wastewater", fmt(nearSew.lf) + " LF", "none", nearSew.lf > 1 ? "look" : "ok", "30 TAC 290.44(e)(1), (e)(4), (e)(5): plan distance, outside to outside, crossings included"); }
+          runCross(r).forEach(x => { if (x.sys !== "sewer") return; const c = crossClear(r, x); if (!c) return; const s = c.clr < 0 ? "fail" : c.above && c.clr >= 2 ? "ok" : "look", what = c.clr < 0 ? "Water and wastewater pipes clash" : c.above ? "Crosses less than 2 ft over wastewater" : "Crosses under wastewater";
+            add("water", `${r.name} ${rsta(r, x.s)}`, what, f2(c.clr, 1) + " ft clear", c.above ? "2 ft above (6 in over a pressure-rated line)" : "encased or restrained, 1 ft least", x.soft && s === "fail" ? "look" : s, c.above ? "30 TAC 290.44(e)(4)(B)(i), (ii)" : "30 TAC 290.44(e)(4)(B)(iii)"); if (s !== "ok") { rs = worst(rs, "look"); O.x.push({ run: r.name, s: rsta(r, x.s), clr: c.clr, above: c.above, d: x.d, st: s }); } });
+        }
+        O.water.push({ st: rs, sys, Q, fireLine, run: r.name, label: r.label, lf: r.lf, sizes: runSizes(r), V, hf, lift, resid, cov, near: nearSew, notes, soft });
+      }
+    });
+    // one line per system when the inputs that drive it are missing
+    if (needSrc) add("water", "Site", "Pressure at the connection not typed", "", "from a hydrant flow test", "input", "Without it the residual pressure at fire flow is not worked out (30 TAC 290.44(d): 20 psi)");
+    if (O.storm.length) { add("storm", "Site", "Rainfall intensity not typed", "", "NOAA Atlas 14 for the site", i ? "ok" : "input", "Without it the site flow and the acres each pipe carries are not worked out");
+      add("storm", "Site", "Area over the rational method's range", f2(grid.acres, 0) + " ac", "about 200 ac", grid.acres > 200 ? "look" : "ok", "TxDOT Hydraulic Design Manual, Chapter 4, Section 12: larger areas need a hydrograph method");
+      if (out) O.out = out.row; if (out && O.Qsite != null) { add("storm", `${out.row.run} ${out.row.sta}`, "Lowest storm pipe carries less than the site flow", f2(out.row.Qf, 1) + " cfs", f2(O.Qsite, 1) + " cfs", out.row.Qf < O.Qsite ? "look" : "ok", "Rational method on the whole area inside the limits; more than one outfall, offsite flow or detention changes this"); } }
+    // pressure pipe: thrust at fittings, by size
+    [...new Set(runs.filter(r => r.sys === "water" || r.sys === "reclaim" || r.sys === "process").flatMap(r => r.parts.map(p => p.d)))].sort((a, b) => a - b).forEach(d => { const od = ENGX.pressureOD(d), T = (a) => ENGX.thrust(C.ptest, od, a); O.thrust.push({ d, od, dead: T(0), b90: T(90), b45: T(45), b22: T(22.5), b11: T(11.25), area: T(90) / Math.max(1, C.bearing) }); });
+    // trench depth and the loads on each pipe size
+    const B = O.bands, d4 = B[1] + B[2] + B[3] + B[4] + B[5], d5 = d4 - B[1]; O.deep = deep;
+    if (O.lf > 0) { add("trench", "All runs", "Trench 5 ft or deeper", fmt(d5) + " LF", "protective system", d5 > 1 ? "look" : "ok", "29 CFR 1926.652(a)(1): sloped, benched, shored or shielded unless in stable rock");
+      add("trench", deep.run ? `${deep.run} ${deep.s}` : "All runs", "Trench 20 ft or deeper", fmt(B[5]) + " LF", "designed by an engineer", B[5] > 1 ? "look" : "ok", "29 CFR 1926 Subpart P Appendix B: Table B-1 stops at 20 ft"); }
+    groups.forEach(g => {
+      const K = ENGX.KIND[g.kind] || {}, od = exOD(g.kind, g.d), liveMin = ENGX.liveHS20(g.cmin), liveMax = ENGX.liveHS20(g.cmax), where = `${SYSN[g.sys] || g.sys} ${g.d} in ${K.name || ""}`.trim(), o = Object.assign({ od, name: K.name || "", liveMin, soilMax: C.gamma * Math.max(0, g.cmax), st: "ok", notes: [] }, g);
+      const mark = (what, val, lim, stt, basis) => { o.st = worst(o.st, add("trench", where, what, val, lim, stt, basis)); if (stt !== "ok") o.notes.push(what); };
+      mark("Under 1 ft of cover", f2(g.cmin, 1) + " ft", "1 ft", g.cmin < 1 - 0.005 ? "look" : "ok", "The wheel load table starts at 1 ft; shallower pipe is designed with the pavement");
+      if (g.kind === "rcp") { const a = ENGX.rcpDload(g.d, Math.max(0, g.cmin), C.gamma, C.bf, liveMin), b = ENGX.rcpDload(g.d, Math.max(0, g.cmax), C.gamma, C.bf, liveMax), w = a.D > b.D ? a : b; o.D = w.D; o.cls = w.cls; o.joint = ENGX.rcpWeight(g.d) * 8;
+        mark("Concrete pipe class", fmt(w.D) + " lb/ft/ft", w.cls ? "Class " + w.cls : "past Class V", w.cls ? "ok" : "look", "ASTM C76 D-load, bedding factor " + C.bf + ", HS-20 wheel"); }
+      else if (g.kind !== "di" && g.kind) { const a = ENGX.iowa(C.gamma * Math.max(0, g.cmin), liveMin, C.ps, C.e1), b = ENGX.iowa(C.gamma * Math.max(0, g.cmax), liveMax, C.ps, C.e1); o.defl = Math.max(a, b);
+        mark("Deflection over 5%", f2(o.defl, 1) + "%", "5%", o.defl > 5 ? "fail" : "ok", `Modified Iowa: pipe stiffness ${C.ps} psi, E' ${C.e1} psi, lag 1.5, HS-20 wheel`); }
+      o.fs = ENGX.flotation(od / 12, Math.max(0, g.cmin), C.gamma + 5).fs; O.loads.push(o);
+    });
+    O.loads.sort((a, b) => a.sys.localeCompare(b.sys) || a.d - b.d); O.bot = (exOD(C.stormKind, bigD || 12) / 12) + 2 * C.side;
+    // earthwork: weight, trucks, slopes, pond storage
+    const T = res.T, bal = T.balance, loose = T.loose, wt = ENGX.tons(Math.abs(bal), C.pcf); O.earth = { cutT: ENGX.tons(T.cut, C.pcf), fillT: ENGX.tons(T.fillBank, C.pcf), bal, loose, wt, byVol: C.truckCY > 0 ? loose / C.truckCY : 0, byWt: C.truckT > 0 ? wt / C.truckT : 0 };
+    const PV = new Set(["pavement_heavy", "pavement_light", "concrete_pavement"]);
+    grid.slopes.forEach(s => { s.st = "ok"; s.notes = []; const mark = (what, val, lim, stt, basis) => { s.st = worst(s.st, add("earth", s.name, what, val, lim, stt, basis)); if (stt !== "ok") s.notes.push(what); }, pc = (v) => fmt(v * 100, 0) + "% of the area";
+      if (PV.has(s.type)) { mark(`Paving flatter than ${C.pavemin}%`, pc(s.flat), "5% of the area", s.flat > 0.05 ? "look" : "ok", "Finish grade slope over about 10 ft; the minimum is typed on this tab"); mark("Paving steeper than 5%", pc(s.x5), "5% of the area", s.x5 > 0.05 ? "look" : "ok", "An accessible route cannot run on it (ADA 403.3)"); }
+      else if (s.type === "sidewalk") mark("Walk steeper than 5%", pc(s.x5), "5% of the area", s.x5 > 0.05 ? "look" : "ok", "ADA 403.3 running slope 1:20; steeper is a ramp");
+      else if (s.type !== "building_pad" && s.type !== "curb") mark("Slopes steeper than 3:1", pc(s.x33), "1% of the area", s.x33 > 0.01 ? "look" : "ok", "Finish grade slope over about 10 ft; the geotechnical report sets the steepest slope"); });
+    const runoff = O.runoff = C.rain > 0 ? grid.C * C.rain / 12 * grid.acres * 43560 : null, store = grid.ponds.reduce((s, p) => s + p.cf, 0);
+    if (grid.ponds.length) add("earth", "Ponds", runoff == null ? "Runoff volume not worked out" : "Pond storage under the runoff volume", fmt(store) + " CF", runoff == null ? "type a rainfall depth" : fmt(runoff) + " CF", runoff == null ? "input" : store < runoff ? "look" : "ok", "Storage in the finish grade up to where each pond would spill; runoff = C x depth x area inside the limits, nothing released");
+    O.count = { all: O.checks.length, ok: 0, look: 0, fail: 0, input: 0 }; O.checks.forEach(c => O.count[c.st]++);
+    EX.out = O; EX.key = key; EX.job = J; return O;
+  }
+
+  function exSum(O) {
+    const c = O.count, by = {}; O.checks.forEach(k => { const b = by[k.view] = by[k.view] || { ok: 0, look: 0, fail: 0, input: 0 }; b[k.st]++; });
+    const open = O.checks.filter(k => k.st !== "ok").sort((a, b) => EXO[b.st] - EXO[a.st]), tally = new Map(); open.forEach(k => { const id = k.view + "|" + k.st + "|" + k.what, t = tally.get(id) || { view: k.view, st: k.st, what: k.what, n: 0, first: k }; t.n++; tally.set(id, t); });
+    const R = O.C.rev, rv = (k, label, type, w) => `<div class="ctl"><label for="ex-rev-${k}">${label}</label><input type="${type || "text"}" id="ex-rev-${k}" data-ex="${k}" data-sub="rev" data-text="1" value="${esc(R[k] || "")}"${w ? ` style="width:${w}px"` : ""}></div>`;
+    return `<div class="tiles">${tileHtml("Checks run", fmt(c.all), "on this job's pipes, grades and areas")}${tileHtml("Not met", fmt(c.fail), "against a rule or a typed limit", c.fail ? "cut" : "")}${tileHtml("To review", fmt(c.look), "the engineer's call", "bal")}${tileHtml("Needs input", fmt(c.input), "waiting on a design value")}${tileHtml("OK", fmt(c.ok), "inside the limit")}</div>` +
+      `<div class="panel"><div class="panelhead"><h2>What to look at</h2><span class="readout">${open.length ? fmt(open.length) + " findings in " + tally.size + " kinds" : "nothing open"}</span></div>` +
+      exTbl([["Status", 1], ["View", 1], ["Finding", 1], ["Count"], ["First place", 1], ["Value", 1], ["Limit", 1], ["Basis", 1]], [...tally.values()].map(t => [chip(t.st), EXV[t.view], esc(t.what), fmt(t.n), esc(t.first.where), esc(t.first.val), esc(t.first.lim), esc(t.first.basis)])) + `</div>` +
+      `<div class="two"><div class="panel"><h2>By view</h2><div class="kv">${kvHtml(Object.keys(EXV).filter(v => by[v]).map(v => [EXV[v], `${by[v].fail} not met \u00b7 ${by[v].look} review \u00b7 ${by[v].input} input \u00b7 ${by[v].ok} OK`, "m"]))}</div></div>` +
+      `<div class="panel"><h2>Engineer's review</h2>${rv("by", "Reviewed by", "text", 170)}${rv("lic", "Texas PE number", "text", 110)}${rv("date", "Date", "date")}<div class="ctl exnote"><label for="ex-rev-note">Note</label><textarea id="ex-rev-note" data-ex="note" data-sub="rev" data-text="1" rows="3">${esc(R.note || "")}</textarea></div><p class="hint">Saved with the job. This records who looked at the checks; it is not a seal and the page does not sign anything.</p></div></div>` +
+      exPanel("Basis", `<ul class="notes" style="margin:0">${[
+        "These are screening calculations for the engineer of record to check. They do not replace a drainage study, a water model or a sealed design.",
+        `Pipes, structures and grades are the ones on the Engineering &amp; Design tab${E_note()}.`,
+        O.soft > 1 ? `${fmt(O.soft)} LF of pipe sits at an assumed depth in the model. Slope and cover findings on those pipes are marked Review, not Not met.` : "",
+        "Limits that come from a rule name the rule. Limits with no state rule behind them (velocity, storm cover, minimum storm size) are typed on each view and start at common values: set them to the city or county manual for the job.",
+        `Reference tables read against their source on ${ENGX.CHK} say so on the References view; the others are handbook values to confirm against the edition adopted for the job.`].filter(Boolean).map(t => `<li>${t}</li>`).join("")}</ul>`);
+  }
+  const E_note = () => { const E = engRuns(); return E.design ? "; this job carries designed runs" : "; runs are joined from the pipe ends in the model, so their names are this page's, not the plans'"; };
+  const exNotes = (r) => r.notes.length ? esc(r.notes.join("; ")) + (r.soft ? " (assumed depth)" : "") : "";
+
+  function exStorm(O) {
+    const C = O.C, g = O.grid, rows = exOnly(O.storm), kinds = Object.keys(ENGX.KIND).filter(k => k !== "di").map(k => [k, `${ENGX.KIND[k].name}, n ${ENGX.KIND[k].n}`]);
+    return `<div class="tiles">${tileHtml("Storm pipe", fmt(O.storm.reduce((s, r) => s + r.L, 0)), "LF in " + O.storm.length + " pipes")}${tileHtml("Runoff coefficient", f2(g.C, 2), `composite over ${f2(g.acres, 2)} ac inside the limits`)}${tileHtml("Intensity", O.i ? f2(O.i, 2) : "\u2013", O.i ? "in/hr" : "in/hr \u00b7 not typed yet")}${tileHtml("Site peak flow", O.Qsite != null ? f2(O.Qsite, 1) : "\u2013", "cfs \u00b7 Q = C i A", "bal")}${tileHtml("Lowest pipe", O.out ? f2(O.out.Qf, 1) : "\u2013", O.out ? `cfs full \u00b7 ${O.out.d} in on ${esc(O.out.run)}` : "cfs full")}</div>` +
+      `<div class="two"><div class="panel"><h2>Rainfall and criteria</h2><div class="exin">${exIn("i", "Rainfall intensity", "in/hr", "0.01", C.i)}${exIn("tc", "Time of concentration", "min", "1", C.tc)}${exIn("b", "or IDF b", "", "0.01", C.b)}${exIn("d", "IDF d", "", "0.01", C.d)}${exIn("e", "IDF e", "", "0.001", C.e)}${exSel("stormKind", "Pipe where the model does not say", kinds, C.stormKind)}${exIn("vmin", "Least full velocity", "ft/s", "0.1", C.vmin)}${exIn("vmax", "Greatest full velocity", "ft/s", "0.1", C.vmax)}${exIn("stormCover", "Least cover", "ft", "0.1", C.stormCover)}${exIn("stormMin", "Least pipe size", "in", "1", C.stormMin)}</div>` +
+      `<p class="hint">Intensity is read from NOAA Atlas 14 for the site at the design storm and the time of concentration (10 minutes at least). Type it, or type the three IDF coefficients and it is worked from i = b / (tc + d)^e. The page does not look rainfall up.</p></div>` +
+      `<div class="panel"><h2>Runoff coefficient by cover</h2>${exTbl([["Cover", 1], ["Acres"], ["C"]], g.land.map(l => [esc(l.label), f2(l.a, 2), `<input type="number" data-ex="${l.type}" data-sub="c" step="0.01" min="0" max="1" value="${l.c}" aria-label="C for ${esc(l.label)}">`]).concat([["<b>Composite</b>", `<b>${f2(g.acres, 2)}</b>`, `<b>${f2(g.C, 2)}</b>`]]))}<p class="hint">Areas come from the job's drawn areas. The starting values sit inside the TxDOT Table 4-10 ranges; pond and open ground are this page's own.</p></div></div>` +
+      `<div class="panel"><div class="panelhead"><h2>Storm pipes</h2>${exFilter()}</div>` +
+      exTbl([["Status", 1], ["Run", 1], ["Station", 1], ["Size in"], ["Pipe", 1], ["LF"], ["Slope %"], ["Full cfs"], ["Full ft/s"], ["Design cfs"], ["Depth d/D"], ["Carries ac"], ["Cover ft"], ["Findings", 1]],
+        rows.map(r => [chip(r.st), esc(r.run), r.sta, r.d, ENGX.KIND[r.kind].name, fmt(r.L), r.stub ? "stub" : f2(r.S, 2), f2(r.Qf, 1), f2(r.Vf, 1), r.typed ? (r.firstOf ? `<input type="number" data-ex="${esc(r.name)}" data-sub="q" step="0.1" min="0" value="${r.Qd == null ? "" : r.Qd}" aria-label="Design flow for ${esc(r.name)}">` : f2(r.Qd, 1)) : f2(r.Qd, 1), r.over ? "over" : f2(r.yD, 2), f2(r.acres, 2), f2(r.cov, 1), exNotes(r)])) +
+      `<p class="hint">Design flow comes from the model where the design carries one. Elsewhere type it on the first pipe of a run and it is used for the whole run. "Carries ac" is the area the full pipe can drain at the composite C and the typed intensity.</p></div>` +
+      (O.sp.filter(s => s.sys === "storm").length ? exPanel("Structure spacing over the TxDOT table", exTbl([["Run", 1], ["From", 1], ["To", 1], ["Pipe in"], ["Apart ft"], ["Table ft"]], O.sp.filter(s => s.sys === "storm").map(s => [esc(s.run), esc(s.from), esc(s.to), s.d, fmt(s.gap), s.lim]))) : "");
+  }
+  function exSewer(O) {
+    const C = O.C, rows = exOnly(O.sewer), sp = O.sp.filter(s => s.sys === "sewer"); if (!O.sewer.length) return exPanel("Sanitary sewer", `<p class="hint">This job's model has no sanitary sewer pipes with elevations.</p>`);
+    return `<div class="tiles">${tileHtml("Sewer pipe", fmt(O.sewer.reduce((s, r) => s + r.L, 0)), "LF in " + O.sewer.length + " pipes")}${tileHtml("Under minimum slope", fmt(O.sewer.filter(r => r.low).length), "pipes \u00b7 30 TAC 217.53 Table C.2", "bal")}${tileHtml("Structures too far apart", fmt(sp.length), "gaps over the spacing table")}</div>` +
+      `<div class="panel"><h2>Criteria</h2><div class="exin">${exIn("sewerCover", "Least cover", "ft", "0.1", C.sewerCover)}</div><p class="hint">Slopes are held to 30 TAC 217.53, which is built on n = 0.013 and 2.0 ft/s flowing full. The rule sets no cover depth, so the minimum here is typed.</p></div>` +
+      `<div class="panel"><div class="panelhead"><h2>Sewer pipes</h2>${exFilter()}</div>` + exTbl([["Status", 1], ["Run", 1], ["Station", 1], ["Size in"], ["LF"], ["Slope %"], ["Min %"], ["Max %"], ["Full ft/s"], ["Full cfs"], ["Cover ft"], ["Findings", 1]],
+        rows.map(r => [chip(r.st), esc(r.run), r.sta, r.d, fmt(r.L), r.stub ? "stub" : f2(r.S, 3), f2(r.min, 3), f2(r.max, 2), f2(r.Vf, 1), f2(r.Qf, 2), f2(r.cov, 1), exNotes(r)])) + `</div>` +
+      (sp.length ? exPanel("Manhole spacing over the table", exTbl([["Run", 1], ["From", 1], ["To", 1], ["Pipe in"], ["Apart ft"], ["Table ft"]], sp.map(s => [esc(s.run), esc(s.from), esc(s.to), s.d, fmt(s.gap), s.lim])), "The spacing table in 30 TAC 217.55(g) is a figure that was not re-read for this page; confirm the limit before acting on these.") : "");
+  }
+  function exWater(O) {
+    const C = O.C, rows = exOnly(O.water); if (!O.water.length) return exPanel("Water", `<p class="hint">This job's model has no pressure pipes with elevations.</p>`);
+    const Q = (C.dom || 0) + (C.fire || 0), worstR = O.water.filter(r => r.resid != null).sort((a, b) => a.resid - b.resid)[0];
+    return `<div class="tiles">${tileHtml("Pressure pipe", fmt(O.water.reduce((s, r) => s + r.lf, 0)), "LF in " + O.water.length + " runs")}${tileHtml("Flow checked", fmt(Q), "gpm \u00b7 domestic plus fire, on the fire lines")}${tileHtml("Lowest residual", worstR ? f2(worstR.resid, 0) : "\u2013", worstR ? `psi on ${esc(worstR.run)}` : "psi \u00b7 type the pressure at the connection", "bal")}${tileHtml("Near wastewater", fmt(O.water.reduce((s, r) => s + (r.near ? r.near.lf : 0), 0)), "LF of water line within 9 ft")}</div>` +
+      `<div class="panel"><h2>Demand and criteria</h2><div class="exin">${exIn("dom", "Domestic demand", "gpm", "1", C.dom)}${exIn("fire", "Fire flow", "gpm", "50", C.fire)}${exIn("src", "Pressure at the connection", "psi", "1", C.src)}${exIn("hwc", "Hazen-Williams C", "", "5", C.hwc)}${exIn("wvmax", "Greatest velocity", "ft/s", "0.5", C.wvmax)}${exIn("wcover", "Least cover", "ft", "0.1", C.wcover)}${exIn("ptest", "Pressure for thrust", "psi", "5", C.ptest)}${exIn("bearing", "Soil bearing for blocks", "psf", "100", C.bearing)}</div>` +
+      `<p class="hint">Fire flow comes from the fire marshal or the fire code for the building; 1,500 gpm is only a starting value. Fire flow is put through water lines 6 in and larger that are not labelled domestic or irrigation; the others carry the domestic demand. Each run is checked alone with its whole flow, which is on the safe side for a looped system and is not a network model. Pressure at the connection comes from a hydrant flow test.</p></div>` +
+      `<div class="panel"><div class="panelhead"><h2>Pressure runs</h2>${exFilter()}</div>` + exTbl([["Status", 1], ["Run", 1], ["System", 1], ["LF"], ["Size", 1], ["Flow gpm"], ["ft/s"], ["Loss psi"], ["Lift ft"], ["Residual psi"], ["Least cover ft"], ["Within 9 ft of sewer LF"], ["Findings", 1]],
+        rows.map(r => [chip(r.st), esc(r.run), SYSN[r.sys] || r.sys, fmt(r.lf), r.sizes, fmt(r.Q), r.Q > 0 ? f2(r.V, 1) : "", r.Q > 0 ? f2(r.hf, 1) : "", f2(r.lift, 1), f2(r.resid, 0), f2(r.cov, 1), r.near ? fmt(r.near.lf) : "", esc(r.notes.join("; "))])) + `</div>` +
+      (O.x.length ? exPanel("Crossings with wastewater to look at", exTbl([["Status", 1], ["Run", 1], ["Station", 1], ["Sewer in"], ["Clear ft"], ["Water is", 1]], O.x.map(x => [chip(x.st), esc(x.run), x.s, x.d, f2(x.clr, 1), x.clr < 0 ? "through it" : x.above ? "above" : "below"])), "30 TAC 290.44(e)(4)(B): over a non-pressure line the water line is 2 ft above with its joints centred; under a wastewater line it is encased or restrained.") : "") +
+      exPanel("Thrust at fittings", exTbl([["Size in"], ["Outside dia in"], ["Dead end or tee lb"], ["90 bend lb"], ["45 bend lb"], ["22.5 bend lb"], ["11.25 bend lb"], ["Block bearing at a 90, SF"]], O.thrust.map(t => [t.d, f2(t.od, 2), fmt(t.dead), fmt(t.b90), fmt(t.b45), fmt(t.b22), fmt(t.b11), f2(t.area, 1)])),
+        `At ${C.ptest} psi on the outside diameter of ductile iron and C900 pipe, with no safety factor. Bearing area is the thrust over ${fmt(C.bearing)} psf; restrained joint lengths are not worked out here.`);
+  }
+  function exTrench(O) {
+    const C = O.C, B = O.bands, L = ["Under 4 ft", "4 to 5 ft", "5 to 10 ft", "10 to 15 ft", "15 to 20 ft", "20 ft and deeper"], rule = ["", "Ladder within 25 ft of travel", "Protective system", "Protective system", "Protective system", "Engineer's design"], tot = B.reduce((s, v) => s + v, 0);
+    if (!tot) return exPanel("Trench and pipe loads", `<p class="hint">This job's model has no pipes with elevations.</p>`);
+    const dp = O.deep, deps = [5, 10, 15, 20].filter(d => d < dp.d).concat([Math.round(dp.d * 10) / 10]);
+    return `<div class="tiles">${tileHtml("Trench", fmt(tot), "LF with a pipe depth")}${tileHtml("5 ft or deeper", fmt(B[2] + B[3] + B[4] + B[5]), "LF \u00b7 needs a protective system", "bal")}${tileHtml("Deepest", f2(dp.d, 1), dp.run ? `ft on ${esc(dp.run)} at ${dp.s}` : "ft")}${tileHtml("Top width there", f2(ENGX.trenchTop(dp.d, O.bot, C.soil), 0), `ft sloped for Type ${C.soil} soil`)}</div>` +
+      `<div class="panel"><h2>Soil and installation</h2><div class="exin">${exSel("soil", "Soil type for sloping", [["A", "Type A, 0.75:1"], ["B", "Type B, 1:1"], ["C", "Type C, 1.5:1"]], C.soil)}${exIn("gamma", "Soil unit weight", "lb/ft3", "1", C.gamma)}${exIn("bed", "Bedding under the invert", "ft", "0.1", C.bed)}${exIn("side", "Room each side of the pipe", "ft", "0.1", C.side)}${exIn("bf", "Bedding factor, concrete pipe", "", "0.1", C.bf)}${exIn("ps", "Pipe stiffness, flexible pipe", "psi", "1", C.ps)}${exIn("e1", "Soil modulus E'", "psi", "50", C.e1)}</div>` +
+      `<p class="hint">Soil type is the competent person's classification on site, and Type C is the safe start. Unit weight and E' come from the geotechnical report and the embedment specified. Pipe stiffness 46 psi is SDR 35 sewer pipe and common corrugated HDPE; use the maker's value.</p></div>` +
+      `<div class="two"><div class="panel"><h2>Trench by depth</h2>${exTbl([["Depth to trench bottom", 1], ["LF"], ["Share"], ["29 CFR 1926 Subpart P", 1]], L.map((l, k) => [l, fmt(B[k]), fmt(B[k] / tot * 100, 0) + "%", rule[k]]))}<p class="hint">Depth is finish grade to the invert plus the bedding. Spoil stays 2 ft back from the edge at any depth.</p></div>` +
+      `<div class="panel"><h2>Sloped trench top width</h2>${exTbl([["Depth ft"], ["Type A ft"], ["Type B ft"], ["Type C ft"]], deps.map(d => [f2(d, 1), d >= 20 ? "design" : f2(ENGX.trenchTop(d, O.bot, "A"), 0), d >= 20 ? "design" : f2(ENGX.trenchTop(d, O.bot, "B"), 0), d >= 20 ? "design" : f2(ENGX.trenchTop(d, O.bot, "C"), 0)]))}<p class="hint">Bottom width ${f2(O.bot, 1)} ft: the largest pipe plus ${C.side} ft each side. A shield or shoring keeps the trench at the bottom width.</p></div></div>` +
+      `<div class="panel"><div class="panelhead"><h2>Loads on the pipe, by size</h2></div>` + exTbl([["Status", 1], ["System", 1], ["Size in"], ["Pipe", 1], ["LF"], ["Least cover ft"], ["Most cover ft"], ["Soil load psf"], ["Wheel load psf"], ["Deflection %"], ["D-load"], ["Class", 1], ["8 ft joint lb"], ["Flotation SF"], ["Findings", 1]],
+        O.loads.map(g => [chip(g.st), SYSN[g.sys] || g.sys, g.d, g.name, fmt(g.lf), f2(g.cmin, 1), f2(g.cmax, 1), fmt(g.soilMax), fmt(g.liveMin), g.defl != null ? f2(g.defl, 1) : "", g.D != null ? fmt(g.D) : "", g.cls ? g.cls : g.D != null ? "past V" : "", g.joint ? fmt(g.joint) : "", f2(g.fs, 2), esc(g.notes.join("; "))])) +
+      `<p class="hint">Soil load is the prism at the most cover; wheel load is HS-20 at the least cover. Flexible pipe is checked by deflection, concrete pipe by D-load; ductile iron is left to AWWA C150. Flotation is for an empty pipe with groundwater at the surface and matters only where the water table can rise that far: under 1.0 the pipe would float.</p></div>`;
+  }
+  function exEarth(O) {
+    const C = O.C, T = res.T, e = O.earth, g = O.grid, ex = e.bal >= 0, loads = Math.ceil(Math.max(e.byVol, e.byWt));
+    return `<div class="tiles">${tileHtml("Cut", fmt(e.cutT), `tons \u00b7 ${fmt(T.cut)} CY in the bank`, "cut")}${tileHtml("Fill", fmt(e.fillT), `tons \u00b7 ${fmt(T.fillBank)} CY from the bank`, "fill")}${tileHtml(ex ? "Export" : "Import", fmt(e.wt), `tons \u00b7 ${fmt(e.loose)} CY loose`, "bal")}${tileHtml("Truckloads", fmt(loads), e.byWt > e.byVol ? "weight governs" : "volume governs")}</div>` +
+      `<div class="panel"><h2>Weights and trucks</h2><div class="exin">${exIn("pcf", "Soil in the bank", "lb/ft3", "1", C.pcf)}${exIn("truckCY", "Truck box", "CY loose", "1", C.truckCY)}${exIn("truckT", "Legal payload", "tons", "0.5", C.truckT)}${exIn("pavemin", "Least paving slope", "%", "0.1", C.pavemin)}${exIn("rain", "Rainfall depth to hold", "in", "0.1", C.rain)}</div>` +
+      `<p class="hint">Quantities are the takeoff's, with its shrink and swell. ${fmt(e.byVol, 0)} loads by volume and ${fmt(e.byWt, 0)} by weight: the larger is the count. Bank weight comes from the geotechnical report; 115 lb/ft3 is common earth.</p></div>` +
+      `<div class="panel"><div class="panelhead"><h2>Finish grade slopes by area</h2></div>` + exTbl([["Status", 1], ["Area", 1], ["Type", 1], ["SY"], ["Average %"], ["95th %"], [`Under ${C.pavemin}%`], ["Over 2.08%"], ["Over 5%"], ["Over 4:1"], ["Over 3:1"], ["Findings", 1]],
+        g.slopes.map(s => { const p = (v) => fmt(v * 100, 0) + "%"; return [chip(s.st), esc(s.name), s.type === "none" ? "" : TYPE_LABEL[s.type] || s.type, fmt(s.sy), f2(s.avg, 1), f2(s.p95, 1), p(s.flat), p(s.x2), p(s.x5), p(s.x25), p(s.x33), esc(s.notes.join("; "))]; })) +
+      `<p class="hint">Slope is read over about 10 ft inside each area, so a curb or pad edge is not counted. Columns are shares of the area. Accessible parking spaces and aisles need 2.08% or flatter in every direction, so the "Over 2.08%" share is where they cannot go.</p></div>` +
+      (g.ponds.length ? g.ponds.map(p => exPanel("Pond storage: " + esc(p.name), exTbl([["Water surface ft"], ["Depth ft"], ["Surface SF"], ["Storage CF"], ["Storage ac-ft"]], p.stage.map(s => [f2(s.z, 2), f2(s.z - p.bot, 2), fmt(s.sf), fmt(s.cf), f2(s.cf / 43560, 3)])),
+        `Bottom ${f2(p.bot, 2)}, full at ${f2(p.spill, 2)}: the level where water first finds a way out across the finish grade or reaches the limits. An outlet structure set lower holds less.` + (O.runoff != null ? ` Runoff from ${C.rain} in over ${f2(g.acres, 2)} ac at C ${f2(g.C, 2)} is ${fmt(O.runoff)} CF, with nothing released.` : " Type a rainfall depth above to compare it with a runoff volume."))).join("") : exPanel("Pond storage", `<p class="hint">No area in this job is typed as a pond. Set an area's type to Pond on the 3D model tab and its stage and storage are worked out here.</p>`));
+  }
+  function exRef() {
+    return Object.keys(ENGX.REF).map(k => { const R = ENGX.REF[k]; return `<div class="panel"><div class="panelhead"><h2>${esc(R.title)}</h2><span class="exs ${R.checked ? "exs-ok" : "exs-look"}">${R.checked ? "Read against the source " + R.checked : "Handbook value: confirm"}</span></div>` +
+      exTbl(R.cols.map((c, i) => [esc(c), typeof R.rows[0][i] === "string"]), R.rows.map(r => r.map(v => esc(v)))) + `<p class="hint"><b>Source:</b> ${esc(R.src)}.${R.note ? " " + esc(R.note) : ""}</p></div>`; }).join("");
+  }
+  function renderChecks() {
+    const O = exBuild(), c = O.count;
+    say("ex-sub", `${J.name} \u00b7 ${fmt(c.all)} checks \u00b7 ${fmt(c.fail)} not met \u00b7 ${fmt(c.look)} to review \u00b7 ${fmt(c.input)} waiting on an input`);
+    $("ex-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === EX.view));
+    const y = window.scrollY; $("ex-body").innerHTML = ({ sum: exSum, storm: exStorm, sewer: exSewer, water: exWater, trench: exTrench, earth: exEarth, ref: exRef })[EX.view](O); window.scrollTo(0, y);
+  }
+  $("ex-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !hasJob()) return; EX.view = b.dataset.v; renderChecks(); });
+  $("ex-body").addEventListener("click", (e) => { const b = e.target.closest("#ex-only button"); if (!b) return; EX.only = b.dataset.v === "1"; renderChecks(); });
+  $("ex-body").addEventListener("change", (e) => { const t = e.target; if (!t.dataset || !t.dataset.ex || !hasJob()) return; const v = t.dataset.text ? t.value.trim() : t.value === "" ? null : parseFloat(t.value); if (!t.dataset.text && v != null && !isFinite(v)) return;
+    exSet(t.dataset.ex, v, t.dataset.sub || ""); if (t.dataset.sub === "rev") { say("ex-msg", "Review note saved with the job."); return; } renderChecks(); });
+  $("ex-csv").addEventListener("click", () => { if (!hasJob()) return; const O = exBuild(), R = O.C.rev;
+    const rows = [["View", "Place", "Check", "Value", "Limit", "Status", "Basis"]].concat(O.checks.map(c => [EXV[c.view], c.where, c.what, c.val, c.lim, EXS[c.st], c.basis]));
+    rows.push([], ["Screening calculations for the engineer of record. Not a sealed design."], ["Reviewed by", R.by || "", "PE number", R.lic || "", "Date", R.date || ""]); saveCsv(rows, "engineering_checks", "ex-msg"); });
   window.__wpmMods = true;
   { let m = location.hash.slice(1); if (!MODS.includes(m)) { try { m = sessionStorage.getItem("wpm-mod"); } catch (e) { m = null; } } showMod(m || "estimate", true); }
 
