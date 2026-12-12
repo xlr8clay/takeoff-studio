@@ -333,6 +333,24 @@ const STUDIO_JOBS = [
     projectFlags: ['plans only: one exhibit sheet placed by its own state plane tie (EPSG:2278), 2 ft cells', 'the exhibit shows no base flood elevation: all cut and fill inside the limits is read as floodplain storage', 'unlabelled contours: existing from labelled neighbours and lidar steps, proposed from the existing contour they end on', 'no pavement section shown: the yard is carried at 0 in'],
     extraFlags: [],
   },
+  {
+    // Tesla DC: WPM job 26-34, Giga Texas Site 14 (Cortex 2 DC2 with the AWTF and reclaimed water storage tanks).
+    // A utilities model from the Site 14 CAD: pipe depths from the as-built survey shots, storm at typical plan cover.
+    // No existing ground in the CAD, so no earthwork. sort -1 puts it first in the job list.
+    key: 'tesla-dc',
+    file: 'tesla_dc.json',
+    projectId: 'proj-tesla-dc-site14',
+    projectName: 'Tesla DC - Giga Texas Site 14, Cortex 2 DC2 with AWTF and Reclaimed Water Storage Tanks',
+    location: 'Austin TX (Travis County)',
+    versionId: 'ew-tesla-dc',
+    scenarioKey: 'site14-cad',
+    scenarioRole: 'site',
+    sort: -1,
+    modelRev: 1,
+    aerial: 'tesla_dc_aerial.png',
+    projectFlags: ['utilities model: the CAD has no existing ground, so existing = finish grade and earthwork is zero', 'shows all of Site 14 as drawn, not the WO2 contract scope', 'water, reclaimed, process and wastewater depths from as-built top-of-pipe shots where they sit on the line; the rest at assumed cover', 'storm sizes from the CAD pipe-wall lines; storm depths at typical plan cover, not the labelled inverts', 'the clash check reflects assumed depths: places to look, not findings'],
+    extraFlags: [],
+  },
 ];
 
 module.exports = { STUDIO_JOBS, BUCEES_PROJECT_ID, INNOVATION_REF_FLAG };

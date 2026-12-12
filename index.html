@@ -3083,7 +3083,7 @@ ${text}`;
         grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edge)); nb++; }); });
     if (nb) { G3.bld = grp; G3.scene.add(grp); }
   }
-  const U3C = { storm: 0x7a3fa0, sewer: 0x5f9a22, water: 0x2a8fd0, elec: 0xb13549 };
+  const U3C = { storm: 0x7a3fa0, sewer: 0x5f9a22, water: 0x2a8fd0, elec: 0xb13549, reclaim: 0x1f9e8f, process: 0xd9822b };
   function utils3D(zc, ex) {   // pipes and structures at their plan depths (job key util3d), instanced; the ground goes see-through with X-ray
     if (G3.util) { G3.scene.remove(G3.util); G3.util.traverse(o => { if (o.geometry) o.geometry.dispose(); }); G3.util = null; }
     const U = J.util3d, has = !!(U && (U.pipes || []).length); $("u3drow").hidden = $("xr3drow").hidden = !has;
@@ -3122,9 +3122,9 @@ ${text}`;
       grp.add(im); });
     G3.util = grp; G3.scene.add(grp);
   }
-  const SYSN = { storm: "Storm", sewer: "Sewer", water: "Water", elec: "Duct bank" };
+  const SYSN = { storm: "Storm", sewer: "Sewer", water: "Water", elec: "Duct bank", reclaim: "Reclaimed", process: "Process" };
   // ---- utility profiles (job key profiles): ground, pipes, structures with top and invert elevations, slopes, crossings
-  const PROFC = { storm: "#7a3fa0", sewer: "#5f9a22", water: "#2a8fd0", elec: "#b13549" }, PF = { run: null, geom: null };
+  const PROFC = { storm: "#7a3fa0", sewer: "#5f9a22", water: "#2a8fd0", elec: "#b13549", reclaim: "#1f9e8f", process: "#d9822b" }, PF = { run: null, geom: null };
   const sta = (v) => { const a = Math.floor(v / 100), b = v - a * 100; return `${a}+${b < 10 ? "0" : ""}${b.toFixed(1)}`; };
   function buildProfiles() {
     const P = J && J.profiles, has = !!(P && (P.runs || []).length); $("profbox").hidden = !has; if (!has) return;
@@ -3324,7 +3324,7 @@ ${text}`;
     const flat = $("t3d").value === "flat", mm = G3.mesh.material; if (!!mm.map === flat) { mm.map = flat ? null : G3.tex; mm.needsUpdate = true; }
     mm.color.copy(flat ? lin3(G3C[sel]) : new THREE.Color(0xffffff)); G3.tex.needsUpdate = true;
     $("hud3dname").textContent = S3NAME[sel];
-    $("hud3dsub").textContent = `${ex}x vertical` + (zg ? ` \u00b7 ghost: ${gsel === "egalt" ? egShort(1 - (J.egSel || 0)) : S3NAME[gsel].toLowerCase()}` : "") + (J.egAll ? ` \u00b7 existing ground in use: ${egShort(J.egSel || 0)}` : "") + (G3.uni.uOn.value ? ` \u00b7 contours ${iv} ft` : "") + (G3.util ? " \u00b7 pipes: storm violet, sewer green, water blue" + ((J.util3d.pipes || []).some(p => p.shape === "bank") ? ", duct banks red" : "") + " (pale = assumed depth)" : "");
+    $("hud3dsub").textContent = `${ex}x vertical` + (zg ? ` \u00b7 ghost: ${gsel === "egalt" ? egShort(1 - (J.egSel || 0)) : S3NAME[gsel].toLowerCase()}` : "") + (J.egAll ? ` \u00b7 existing ground in use: ${egShort(J.egSel || 0)}` : "") + (G3.uni.uOn.value ? ` \u00b7 contours ${iv} ft` : "") + (G3.util ? " \u00b7 pipes: storm violet, sewer green, water blue" + ((J.util3d.pipes || []).some(p => p.sys === "reclaim") ? ", reclaimed teal" : "") + ((J.util3d.pipes || []).some(p => p.sys === "process") ? ", process orange" : "") + ((J.util3d.pipes || []).some(p => p.shape === "bank") ? ", duct banks red" : "") + " (pale = assumed depth)" : "");
     if (G3.fresh) { G3.fresh = false; view3D("iso", true); } else draw3D();
   }
   // ================================================================ Job sequence: a haul plan from the best starting point, the pipe lay order, and a start-to-finish
@@ -3438,7 +3438,7 @@ ${text}`;
     const U = J.util3d; if (!U || !(U.pipes || []).length) return { runs: [], segs: [], structs: [], lf: 0, days: 0, starts: [] };
     const cell = J.cell, tol = 8 / cell, last = (o) => o.p[o.p.length - 1], dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * cell;
     const fgAt = (x, y) => { const c = Math.round(x), r = Math.round(y); if (c < 0 || r < 0 || c >= J.nx || r >= J.ny) return NaN; const k = r * J.nx + c; return J.reg[k] === 255 ? NaN : J.zbase + J.fg[k] / 100 + state.dz; };
-    const P = U.pipes.filter(pp => pp.shape !== "bank").map(pp => { const o = { sys: pp.sys, d: pp.d, how: pp.how || "", p: pp.p.map(q => q.slice()) }; if (o.sys !== "water" && o.p[0][2] > last(o)[2]) o.p.reverse();
+    const P = U.pipes.filter(pp => pp.shape !== "bank" && !pp.existing).map(pp => { const o = { sys: pp.sys, d: pp.d, how: pp.how || "", p: pp.p.map(q => q.slice()) }; if (o.sys !== "water" && o.sys !== "reclaim" && o.sys !== "process" && o.p[0][2] > last(o)[2]) o.p.reverse();
       let lf = 0, ds = 0, dn = 0; for (let i = 0; i + 1 < o.p.length; i++) lf += dist(o.p[i], o.p[i + 1]); o.p.forEach(q => { const g = fgAt(q[0], q[1]); if (!isNaN(g)) { ds += g - q[2]; dn++; } });
       o.lf = lf; o.dep = dn ? ds / dn : 5; return o; }).filter(o => o.lf > 0.5);
     const near = (pt, o) => { let bd = Infinity, at = 0, acc = 0; for (let i = 0; i + 1 < o.p.length; i++) { const a = o.p[i], b = o.p[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, L = Math.sqrt(L2);
@@ -4273,7 +4273,7 @@ ${text}`;
     try { const v = localStorage.getItem(BKEY); if (v) { const o = JSON.parse(v); if (o && o.equip && o.crews) B = o; } } catch (e) {}
     // quotes that ship with the page (db/build-quotes-json.js); read before any job opens so their prices can seed a new bid
     try { const r = await fetch("quotes.json"); if (r.ok) QSPECS = await r.json(); } catch (e) { QSPECS = []; }
-    for (const f of ["data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json", "thomas.json", "thomas_sewer.json", "thomas_tillman.json", "thomas_cottonwood.json", "carrizo_1c.json", "carrizo_1d.json", "methodist_garage.json", "lytle_project1.json", "hmt.json"]) {
+    for (const f of ["tesla_dc.json", "data.json", "bucees.json", "va.json", "dunant.json", "alamo_base.json", "alamo_alt.json", "innovation.json", "innovation_p2.json", "innovation_p3.json", "stony.json", "rudeloff.json", "thomas.json", "thomas_sewer.json", "thomas_tillman.json", "thomas_cottonwood.json", "carrizo_1c.json", "carrizo_1d.json", "methodist_garage.json", "lytle_project1.json", "hmt.json"]) {
       try { const D = await (await fetch(f)).json(); const job = jobFromExport(D); job.file = f; jobs.push(job); addJobOption(job); if (jobs.length === 1) { $("jobpick").value = "0"; openJob(job); } }
       catch (e) { $("status").textContent = `${f} could not load; upload a job above. ${e}`; }
     }
