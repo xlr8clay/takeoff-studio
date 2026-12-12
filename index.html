@@ -498,6 +498,7 @@ td.exp { color: var(--err) }
     <a href="#schedule" data-mod="schedule">Schedule</a>
     <a href="#quotes" data-mod="quotes">Quotes</a>
     <a href="#secretary" data-mod="secretary">Bid secretary</a>
+    <a href="#earth" data-mod="earth">3D Earth exports</a>
   </nav>
   <div class="jobbar">
     <label for="jobpick">Job</label><select id="jobpick"></select>
@@ -929,6 +930,14 @@ td.exp { color: var(--err) }
   </div>
   </div>
   </div>
+</section>
+
+<section class="mod" id="mod-earth" data-mod="earth" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1>3D Earth exports</h1><p class="sub">Pick any site in the world, build its terrain in 3D, and export contours (DXF), points (CSV) or an image. USGS 3DEP lidar in the US, global terrain elsewhere. Not tied to the open job.</p></div>
+    <div class="acts"><a href="earth3d.html" target="_blank" rel="noopener">Open in its own window</a></div>
+  </div>
+  <iframe id="earthframe" title="3D Earth terrain generator" style="display:block;width:100%;height:calc(100vh - 190px);min-height:620px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)"></iframe>
 </section>
 
 <section class="mod" id="mod-secretary" data-mod="secretary" hidden>
@@ -4782,7 +4791,7 @@ ${text}`;
   // the bid sheet (renderBid fills EST with every priced line), and Schedule, Quotes and Bid secretary all read EST.
   // What they save rides in the job's bid next to __mob and __fees (JB.items.__sched, JB.items.__rfq), so the
   // database stores it with the job and local mode keeps it in this browser.
-  const MODS = ["estimate", "model", "engineering", "schedule", "quotes", "secretary"];
+  const MODS = ["estimate", "model", "engineering", "schedule", "quotes", "secretary", "earth"];
   let MOD = "estimate";
   let lastJob = null;
   const say = (id, t) => { const el = $(id); if (el) el.textContent = t || ""; };
@@ -4805,6 +4814,7 @@ ${text}`;
     try { sessionStorage.setItem("wpm-mod", m); } catch (e) {}
     if (!quiet) { try { history.replaceState(null, "", "#" + m); } catch (e) {} }
     if (m === "model") window.dispatchEvent(new Event("resize"));
+    if (m === "earth") { const f = $("earthframe"); if (f && !f.getAttribute("src")) f.src = "earth3d.html"; }
     renderModules();
   }
   function renderModules() {

@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site terrain 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root {
+  --bg: #eef0ec; --panel: #f8f9f6; --fg: #1f2622; --muted: #5d6862; --line: #cfd5cf;
+  --accent: #2f6b55; --parcel: #c4452c; --water: #2f74b8; --scene: #e4e7e2; --on-accent: #fff;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-body: "Barlow", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141816; --panel: #1b201d; --fg: #e3e8e4; --muted: #95a29b; --line: #2e3631;
+  --accent: #6cb896; --parcel: #f07a5c; --water: #6aa8e8; --scene: #101311; --on-accent: #0f1411; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141816; --panel: #1b201d; --fg: #e3e8e4; --muted: #95a29b; --line: #2e3631;
+  --accent: #6cb896; --parcel: #f07a5c; --water: #6aa8e8; --scene: #101311; --on-accent: #0f1411; color-scheme: dark }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--f-body); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr; padding: 12px 16px 16px; gap: 12px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+h1 { font-family: var(--f-display); font-weight: 600; font-size: 1.6rem; line-height: 1.05; margin: 0; }
+.blocked { flex-basis: 100%; background: var(--parcel); color: #fff; padding: 12px 16px; border-radius: 4px; font-size: 15px; line-height: 1.45; }
+.tag { font-family: var(--f-mono); font-size: .72rem; color: var(--muted); border: 1px solid var(--line); padding: 2px 8px; border-radius: 3px; }
+form.search { margin-left: auto; display: flex; gap: 6px; flex: 1 1 320px; max-width: 520px; }
+form.search input { flex: 1; font: 16px var(--f-body); padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--fg); }
+
+.main { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 12px; min-height: 0; }
+aside { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
+.lbl { font-family: var(--f-display); text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+button { font: 500 .88rem var(--f-body); padding: 7px 10px; border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 3px; cursor: pointer; min-height: 36px; }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 1rem; min-height: 44px; width: 100%; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; }
+.seg.c3 { grid-template-columns: repeat(3, 1fr); }
+.seg button { padding: 6px 4px; font-size: .84rem; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.row button { flex: 1; }
+select { width: 100%; font: 15px var(--f-body); padding: 7px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--fg); }
+.field { display: grid; gap: 4px; font-size: .85rem; }
+.help { font-size: .82rem; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
+.status { font-family: var(--f-mono); font-size: .76rem; color: var(--muted); margin: 8px 0 0; min-height: 1.2em; }
+.status.err { color: var(--parcel); }
+.qty { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-variant-numeric: tabular-nums; margin: 0; font-size: .9rem; }
+.qty dt { color: var(--muted); }
+.qty dd { margin: 0; text-align: right; font-family: var(--f-mono); font-size: .85rem; }
+.slider label { display: flex; justify-content: space-between; font-size: .85rem; }
+.slider output { font-family: var(--f-mono); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.checks { display: grid; gap: 6px; font-size: .88rem; }
+.checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.checks input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.bars { display: grid; gap: 4px; }
+.bar-row { display: grid; grid-template-columns: 64px 1fr 40px; align-items: center; gap: 8px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.bar-row .track { height: 8px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.bar-row .fillbar { height: 100%; background: var(--accent); }
+.bar-row span:last-child { text-align: right; font-family: var(--f-mono); color: var(--muted); }
+.ramp { height: 10px; border-radius: 2px; }
+.ends { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: .72rem; color: var(--muted); margin-top: 3px; }
+.note { font-size: .78rem; color: var(--muted); line-height: 1.45; margin: 0; }
+
+.stage { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-height: 0; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { min-width: 96px; }
+.tabs button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.tabs .hint { margin-left: auto; align-self: center; font-size: .8rem; color: var(--muted); }
+.pane { position: relative; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--scene); min-height: 380px; }
+#map { position: absolute; inset: 0; background: var(--scene); }
+.mapbtns { position: absolute; right: 10px; top: 10px; z-index: 500; display: flex; gap: 4px; }
+.mapbtns button { background: var(--panel); min-height: 32px; padding: 4px 10px; }
+.mapbtns button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.leaflet-container { font-family: var(--f-body); }
+#c { display: block; width: 100%; height: 100%; touch-action: none; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#labels span { position: absolute; transform: translate(-50%, -130%); font: 500 .68rem var(--f-mono); color: var(--fg); background: var(--panel); border: 1px solid var(--accent); padding: 0 4px; border-radius: 2px; white-space: nowrap; }
+.probe { position: absolute; left: 10px; bottom: 10px; font-family: var(--f-mono); font-size: .75rem; background: var(--panel); border: 1px solid var(--line); padding: 6px 9px; border-radius: 3px; line-height: 1.5; pointer-events: none; max-width: calc(100% - 20px); }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--f-mono); font-size: .85rem; text-align: center; padding: 20px; }
+
+@media (max-width: 860px) {
+  .app { height: auto; }
+  .main { grid-template-columns: 1fr; }
+  .stage { order: -1; }
+  .pane { height: 62vh; }
+  form.search { margin-left: 0; max-width: none; }
+  .tabs .hint { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="blocked" id="blocked" role="alert" hidden></div>
+    <h1 id="title">Pick a site anywhere</h1>
+    <span class="tag" id="subtag">Click the map, then Generate</span>
+    <form class="search" id="search">
+      <input id="q" type="search" placeholder="Address, place, or lat, lon" aria-label="Search for an address, place, or coordinates" autocomplete="off">
+      <button type="submit">Find</button>
+    </form>
+  </header>
+
+  <div class="main">
+    <aside>
+      <section>
+        <p class="lbl">1 · Select the area</p>
+        <div class="seg" id="mode" role="group" aria-label="Selection mode">
+          <button data-m="box" aria-pressed="true">Square</button>
+          <button data-m="poly" aria-pressed="false">Site boundary</button>
+        </div>
+        <div id="box-ui">
+          <div class="seg c3" id="sizes" style="margin-top:8px" role="group" aria-label="Square size"></div>
+          <p class="help">Click anywhere on the map to centre the square there.</p>
+        </div>
+        <div id="poly-ui" hidden>
+          <div class="row" style="margin-top:8px">
+            <button id="p-undo">Undo point</button>
+            <button id="p-done">Close shape</button>
+            <button id="p-clear">Clear</button>
+          </div>
+          <p class="help" id="poly-help">Click the map to place corners. Click the first corner or press Close shape to finish. Stats are measured inside the boundary.</p>
+        </div>
+      </section>
+
+      <section>
+        <p class="lbl">2 · Elevation data</p>
+        <div class="field">
+          <label for="src">Source</label>
+          <select id="src">
+            <option value="auto">Best available (lidar in the US, global elsewhere)</option>
+            <option value="3dep">USGS 3DEP lidar (US only, 1–10 m)</option>
+            <option value="global">Global terrain (worldwide, ~5–30 m)</option>
+          </select>
+        </div>
+        <div class="field" style="margin-top:8px">
+          <label for="detail">Mesh detail</label>
+          <select id="detail">
+            <option value="200">Fast (200 samples per side)</option>
+            <option value="360" selected>Standard (360 per side)</option>
+            <option value="512">Fine (512 per side)</option>
+          </select>
+        </div>
+        <div style="margin-top:12px"><button class="primary" id="go">Generate 3D terrain</button></div>
+        <p class="status" id="status" role="status"></p>
+      </section>
+
+      <section id="res" hidden>
+        <p class="lbl" id="res-lbl">Site</p>
+        <dl class="qty">
+          <dt id="a-lbl">Area</dt><dd id="s-area">–</dd>
+          <dt>High point</dt><dd id="s-hi">–</dd>
+          <dt>Low point</dt><dd id="s-lo">–</dd>
+          <dt>Relief</dt><dd id="s-rel">–</dd>
+          <dt>Mean elevation</dt><dd id="s-mean">–</dd>
+          <dt>Median slope</dt><dd id="s-sl">–</dd>
+          <dt>Ground sample</dt><dd id="s-gsd">–</dd>
+        </dl>
+      </section>
+      <section id="res2" hidden>
+        <p class="lbl">Slope by area</p>
+        <div class="bars" id="bars"></div>
+      </section>
+
+      <section id="view" hidden>
+        <p class="lbl">View</p>
+        <div class="seg" id="units" role="group" aria-label="Units">
+          <button data-u="ft" aria-pressed="true">Feet</button>
+          <button data-u="m" aria-pressed="false">Metres</button>
+        </div>
+        <p class="lbl" style="margin-top:14px">Contour interval</p>
+        <div class="seg" id="ci" role="group" aria-label="Contour interval"></div>
+        <div class="slider" style="margin-top:14px">
+          <label for="exag">Vertical exaggeration <output id="exag-out"></output></label>
+          <input type="range" id="exag" min="1" max="10" step="0.5" value="2">
+        </div>
+        <div class="checks" style="margin-top:12px">
+          <label><input type="checkbox" id="t-img" disabled>Drape satellite imagery <span id="img-st" class="note"></span></label>
+          <label><input type="checkbox" id="t-bnd" checked><span class="sw" style="background:var(--parcel)"></span>Site boundary</label>
+          <label><input type="checkbox" id="t-dim" checked>Dim land outside boundary</label>
+        </div>
+        <div style="margin-top:12px">
+          <div class="ramp" id="ramp"></div>
+          <div class="ends"><span id="l-min"></span><span id="l-max"></span></div>
+        </div>
+      </section>
+
+      <section id="exp" hidden>
+        <p class="lbl">Export</p>
+        <div class="row">
+          <button id="x-dxf">Contours (DXF)</button>
+          <button id="x-csv">Points (CSV)</button>
+          <button id="x-png">Image (PNG)</button>
+        </div>
+        <p class="help">DXF has 2D polylines at contour elevation, the boundary and the high/low points, in the units above. Origin is the south-west corner of the square, which is noted in the file.</p>
+      </section>
+
+      <p class="note">Elevation: USGS 3D Elevation Program, and AWS Terrain Tiles (SRTM, 3DEP, ETOPO and national datasets). Imagery and geocoding: Esri. Public terrain is good for planning and quantities at a feasibility level. It is not a topographic survey.</p>
+    </aside>
+
+    <div class="stage">
+      <div class="tabs" role="group" aria-label="View">
+        <button id="tab-map" aria-pressed="true">Map</button>
+        <button id="tab-3d" aria-pressed="false" disabled>3D model</button>
+        <span class="hint" id="hint">Scroll to zoom the map · click to place the site</span>
+      </div>
+      <div class="pane" id="pane-map">
+        <div id="map"></div>
+        <div class="mapbtns" role="group" aria-label="Basemap">
+          <button data-b="img" aria-pressed="true">Satellite</button>
+          <button data-b="topo" aria-pressed="false">Topo</button>
+        </div>
+      </div>
+      <div class="pane" id="pane-3d" hidden>
+        <canvas id="c" aria-label="3D terrain model of the selected site"></canvas>
+        <div id="labels"></div>
+        <div class="probe" id="probe">Hover the surface for elevation and slope</div>
+        <div class="empty" id="empty3d">Generate a site to see it here.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__showBlocked = function (why) {
+  var b = document.getElementById("blocked"); if (!b.hidden) return; b.hidden = false;
+  b.innerHTML = "<strong>This page can\u2019t reach the online map and elevation services from here.</strong> " + why +
+    " Download <b>Site Terrain 3D.html</b>, then double-click it in your Downloads folder so it opens in Chrome, Edge or Firefox on a computer. Claude\u2019s file preview and phone file viewers block outside connections, so nothing can load there.";
+  var s = document.getElementById("status"); if (s) { s.textContent = "Can't connect. See the red note at the top."; s.className = "status err"; }
+};
+setTimeout(function () { if (!window.__stReady) window.__showBlocked("The map and 3D libraries didn\u2019t load."); }, 12000);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+{
+window.__stReady = true;
+if (!window.L) { window.__showBlocked("The map library didn\u2019t load."); throw Error("Leaflet missing"); }
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const R = 6378137, D = Math.PI / 180, C = 2 * Math.PI * R, FT = 3.280839895;
+const merc = (lon, lat) => [R * lon * D, R * Math.log(Math.tan(Math.PI / 4 + lat * D / 2))];
+const unmerc = (X, Y) => [X / R / D, (2 * Math.atan(Math.exp(Y / R)) - Math.PI / 2) / D];
+
+// ---------- state ----------
+const DEF = { mode: "box", size: 800, center: [33.58329, -81.64785], pts: [], closed: false, src: "auto", detail: 360, unit: "ft", name: "717 Redds Branch Rd, Aiken, SC" };
+let S = { ...DEF };
+try { const s = JSON.parse(localStorage.getItem("site-terrain-3d") || "null"); if (s && Array.isArray(s.center)) S = { ...DEF, ...s }; } catch {}
+const save = () => { try { localStorage.setItem("site-terrain-3d", JSON.stringify({ mode: S.mode, size: S.size, center: S.center, pts: S.pts, closed: S.closed, src: S.src, detail: S.detail, unit: S.unit, name: S.name })); } catch {} };
+const SIZES = [250, 500, 800, 1500, 3000, 8000];
+
+// ---------- units ----------
+const uk = () => S.unit === "ft" ? FT : 1;
+const U = () => S.unit === "ft" ? "ft" : "m";
+const fmtZ = (m, d = 0) => (m * uk()).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }) + " " + U();
+const fmtLen = m => S.unit === "ft"
+  ? (m >= 1609 ? (m / 1609.344).toFixed(m >= 16000 ? 0 : 1) + " mi" : Math.round(m * FT).toLocaleString("en-US") + " ft")
+  : (m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 1 : 0) + " km" : Math.round(m) + " m");
+const fmtArea = m2 => S.unit === "ft" ? (m2 / 4046.856).toFixed(m2 > 4e6 ? 0 : 2) + " ac" : (m2 / 1e4).toFixed(m2 > 1e7 ? 0 : 2) + " ha";
+
+// ---------- map ----------
+const map = L.map("map", { zoomControl: true, worldCopyJump: true }).setView(S.center, 15);
+const esri = p => `https://server.arcgisonline.com/ArcGIS/rest/services/${p}/MapServer/tile/{z}/{y}/{x}`;
+const bases = {
+  img: L.layerGroup([
+    L.tileLayer(esri("World_Imagery"), { maxNativeZoom: 19, maxZoom: 20, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" }),
+    L.tileLayer(esri("Reference/World_Transportation"), { maxNativeZoom: 19, maxZoom: 20, opacity: .8 }),
+    L.tileLayer(esri("Reference/World_Boundaries_and_Places"), { maxNativeZoom: 19, maxZoom: 20 })]),
+  topo: L.tileLayer(esri("World_Topo_Map"), { maxNativeZoom: 19, maxZoom: 20, attribution: "© Esri and contributors" })
+};
+bases.img.addTo(map);
+document.querySelector(".mapbtns").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  Object.values(bases).forEach(l => map.removeLayer(l)); bases[b.dataset.b].addTo(map);
+  document.querySelectorAll(".mapbtns button").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+const sel = L.layerGroup().addTo(map);
+
+function siteBox() {
+  if (S.mode === "poly") {
+    if (!S.closed || S.pts.length < 3) return null;
+    const m = S.pts.map(([la, lo]) => merc(lo, la)), xs = m.map(p => p[0]), ys = m.map(p => p[1]);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const pad = Math.max(x1 - x0, y1 - y0) * 0.15 + 20;
+    x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+    const lat = unmerc(0, (y0 + y1) / 2)[1];
+    return { xmin: x0, xmax: x1, ymin: y0, ymax: y1, lat, lon: unmerc((x0 + x1) / 2, 0)[0], k: Math.cos(lat * D) };
+  }
+  const [X, Y] = merc(S.center[1], S.center[0]), k = Math.cos(S.center[0] * D), h = S.size / 2 / k;
+  return { xmin: X - h, xmax: X + h, ymin: Y - h, ymax: Y + h, lat: S.center[0], lon: S.center[1], k };
+}
+function drawSel() {
+  sel.clearLayers();
+  const b = siteBox(), pc = css("--parcel"), ac = css("--accent") || "#2f6b55";
+  if (b) {
+    const [lo0, la0] = unmerc(b.xmin, b.ymin), [lo1, la1] = unmerc(b.xmax, b.ymax);
+    L.rectangle([[la0, lo0], [la1, lo1]], { color: S.mode === "box" ? "#fff" : ac, weight: 2, fill: S.mode === "box", fillOpacity: .06, dashArray: S.mode === "poly" ? "6 6" : null, interactive: false }).addTo(sel);
+  }
+  if (S.mode === "poly" && S.pts.length) {
+    (S.closed ? L.polygon(S.pts, { color: pc, weight: 2, fillOpacity: .1, interactive: false }) : L.polyline(S.pts, { color: pc, weight: 2, interactive: false })).addTo(sel);
+    S.pts.forEach((p, i) => L.circleMarker(p, { radius: i === 0 && !S.closed ? 7 : 4, color: "#fff", weight: 2, fillColor: pc, fillOpacity: 1, interactive: false }).addTo(sel));
+  }
+  $("go").disabled = busy || !b;
+  $("p-done").disabled = S.closed || S.pts.length < 3;
+  $("p-undo").disabled = !S.pts.length;
+  $("poly-help").textContent = S.mode === "poly" && S.closed
+    ? `Boundary closed: ${S.pts.length} corners, ${fmtArea(polyArea(S.pts))}. Generate when ready, or Clear to redraw.`
+    : "Click the map to place corners. Click the first corner or press Close shape to finish. Stats are measured inside the boundary.";
+  if (!G) { $("subtag").textContent = b ? `${b.lat.toFixed(5)}, ${b.lon.toFixed(5)} · ${fmtLen((b.xmax - b.xmin) * b.k)} across` : "Draw a boundary, then Generate"; }
+}
+function polyArea(pts) {
+  const lat = pts.reduce((s, p) => s + p[0], 0) / pts.length, k = Math.cos(lat * D);
+  const m = pts.map(([la, lo]) => merc(lo, la).map(v => v * k));
+  let a = 0; for (let i = 0, j = m.length - 1; i < m.length; j = i++) a += (m[j][0] + m[i][0]) * (m[j][1] - m[i][1]);
+  return Math.abs(a / 2);
+}
+map.on("click", e => {
+  const { lat, lng } = e.latlng;
+  if (S.mode === "box") { S.center = [lat, lng]; S.name = null; }
+  else {
+    if (S.closed) return;
+    if (S.pts.length >= 3) {
+      const p0 = map.latLngToContainerPoint(S.pts[0]), p = map.latLngToContainerPoint(e.latlng);
+      if (p0.distanceTo(p) < 14) { closePoly(); return; }
+    }
+    S.pts.push([lat, lng]);
+  }
+  save(); drawSel();
+});
+function closePoly() { if (S.pts.length < 3) return; S.closed = true; map.doubleClickZoom.enable(); S.name = null; save(); drawSel(); }
+$("p-done").onclick = closePoly;
+$("p-undo").onclick = () => { if (S.closed) S.closed = false; else S.pts.pop(); syncMode(); save(); drawSel(); };
+$("p-clear").onclick = () => { S.pts = []; S.closed = false; syncMode(); save(); drawSel(); };
+
+function syncMode() {
+  document.querySelectorAll("#mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === S.mode));
+  $("box-ui").hidden = S.mode !== "box"; $("poly-ui").hidden = S.mode !== "poly";
+  if (S.mode === "poly" && !S.closed) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+  $("map").style.cursor = "crosshair";
+}
+$("mode").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.mode = b.dataset.m;
+  if (S.mode === "poly" && !S.pts.length) map.setView(S.center, Math.max(map.getZoom(), 16));
+  syncMode(); save(); drawSel(); showTab("map");
+});
+function renderSizes() {
+  $("sizes").innerHTML = SIZES.map(s => `<button data-s="${s}" aria-pressed="${s === S.size}">${fmtLen(s)}</button>`).join("");
+}
+$("sizes").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.size = +b.dataset.s; renderSizes(); save(); drawSel();
+  const bb = siteBox(); const [lo0, la0] = unmerc(bb.xmin, bb.ymin), [lo1, la1] = unmerc(bb.xmax, bb.ymax);
+  map.fitBounds([[la0, lo0], [la1, lo1]], { padding: [40, 40] });
+});
+$("src").value = S.src; $("detail").value = String(S.detail);
+$("src").onchange = e => { S.src = e.target.value; save(); };
+$("detail").onchange = e => { S.detail = +e.target.value; save(); };
+
+// ---------- search ----------
+$("search").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("q").value.trim(); if (!q) return;
+  const ll = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+  let lat, lon, name, ext;
+  if (ll && Math.abs(+ll[1]) <= 90 && Math.abs(+ll[2]) <= 180) { lat = +ll[1]; lon = +ll[2]; name = `${lat.toFixed(5)}, ${lon.toFixed(5)}`; }
+  else {
+    status("Searching…");
+    try {
+      const r = await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=8&outFields=Addr_type,Type&SingleLine=" + encodeURIComponent(q)).then(r => r.json());
+      const cs = r.candidates || []; if (!cs.length) { status("No match for that search.", true); return; }
+      // Prefer real addresses, then landforms and places, over businesses that share the name
+      const NAT = /mountain|volcano|peak|canyon|valley|lake|river|island|beach|park|forest|desert|glacier|hill|ridge|plateau|bay|cape|reserve|summit|tourist/i;
+      const rank = c => { const a = c.attributes || {}, t = a.Addr_type || "";
+        return /Address|StreetInt|Parcel/.test(t) ? 0 : t === "POI" && NAT.test(a.Type || "") ? 1 : t === "POI" ? 3 : 2; };
+      const top = cs[0].score, c = cs.filter(x => x.score >= top - 2).sort((a, b) => rank(a) - rank(b))[0];
+      lat = c.location.y; lon = c.location.x; name = c.address; ext = c.extent;
+    } catch (err) { status("Search failed: " + err.message, true); return; }
+  }
+  S.center = [lat, lon]; S.name = name;
+  if (S.mode === "poly") { S.pts = []; S.closed = false; syncMode(); }
+  save(); drawSel(); showTab("map");
+  if (S.mode === "box") { const b = siteBox(); const [lo0, la0] = unmerc(b.xmin, b.ymin), [lo1, la1] = unmerc(b.xmax, b.ymax); map.fitBounds([[la0, lo0], [la1, lo1]], { padding: [40, 40] }); }
+  else map.setView([lat, lon], 17);
+  status(`Found ${name}. ${S.mode === "box" ? "Press Generate, or click to adjust." : "Click to draw the boundary."}`);
+});
+
+// ---------- status / tabs ----------
+let busy = false;
+function status(t, err) { $("status").textContent = t; $("status").classList.toggle("err", !!err); }
+function showTab(t) {
+  $("pane-map").hidden = t !== "map"; $("pane-3d").hidden = t !== "3d";
+  $("tab-map").setAttribute("aria-pressed", t === "map"); $("tab-3d").setAttribute("aria-pressed", t === "3d");
+  $("hint").textContent = t === "map" ? "Scroll to zoom the map · click to place the site" : "Drag to orbit · scroll to zoom · right-drag to pan";
+  if (t === "map") setTimeout(() => map.invalidateSize(), 0); else resize();
+}
+$("tab-map").onclick = () => showTab("map");
+$("tab-3d").onclick = () => showTab("3d");
+
+// ---------- elevation sources ----------
+function inUS(lat, lon) {
+  return (lon > -125.5 && lon < -66 && lat > 24 && lat < 49.6) || (lon > -170 && lon < -129 && lat > 51 && lat < 71.6)
+    || (lon > -161 && lon < -154 && lat > 18.5 && lat < 22.5) || (lon > -68 && lon < -65 && lat > 17.5 && lat < 18.6);
+}
+function sampleGrid(r, b, cols, rows) {
+  const z = new Float32Array(cols * rows);
+  for (let j = 0; j < rows; j++) {
+    const Y = b.ymin + j * (b.ymax - b.ymin) / (rows - 1), fy = clamp((r.y0 - Y) / r.sy - 0.5, 0, r.h - 1.0001);
+    const y = fy | 0, v = fy - y;
+    for (let i = 0; i < cols; i++) {
+      const X = b.xmin + i * (b.xmax - b.xmin) / (cols - 1), fx = clamp((X - r.x0) / r.sx - 0.5, 0, r.w - 1.0001);
+      const x = fx | 0, u = fx - x, k = y * r.w + x, d = r.data;
+      const q = [d[k], d[k + 1], d[k + r.w], d[k + r.w + 1]];
+      z[j * cols + i] = q.some(isNaN) ? q[Math.round(v) * 2 + Math.round(u)] : q[0] * (1 - u) * (1 - v) + q[1] * u * (1 - v) + q[2] * (1 - u) * v + q[3] * u * v;
+    }
+  }
+  return z;
+}
+function readTiff(buf) {
+  const dv = new DataView(buf), le = dv.getUint16(0) === 0x4949;
+  const u16 = o => dv.getUint16(o, le), u32 = o => dv.getUint32(o, le);
+  if (u16(2) !== 42) throw Error("not a TIFF");
+  const SZ = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 16: 8 };
+  const ifd = u32(4), n = u16(ifd), T = {};
+  for (let i = 0; i < n; i++) {
+    const e = ifd + 2 + i * 12, tag = u16(e), typ = u16(e + 2), cnt = u32(e + 4), s = SZ[typ] || 1, off = s * cnt <= 4 ? e + 8 : u32(e + 8), v = [];
+    for (let q = 0; q < cnt; q++) { const o = off + q * s; v.push(typ === 3 ? u16(o) : typ === 4 || typ === 16 ? u32(o) : typ === 12 ? dv.getFloat64(o, le) : typ === 11 ? dv.getFloat32(o, le) : dv.getUint8(o)); }
+    T[tag] = v;
+  }
+  const w = T[256][0], h = T[257][0], bps = T[258][0], fmt = (T[339] || [1])[0];
+  if ((T[259] || [1])[0] !== 1) throw Error("compressed TIFF");
+  const B = bps / 8, rd = o => bps === 32 ? (fmt === 3 ? dv.getFloat32(o, le) : fmt === 2 ? dv.getInt32(o, le) : u32(o)) : (fmt === 2 ? dv.getInt16(o, le) : u16(o));
+  const out = new Float32Array(w * h);
+  if (T[322]) {
+    const tw = T[322][0], th = T[323][0], across = Math.ceil(w / tw);
+    T[324].forEach((o, t) => { const tx = (t % across) * tw, ty = Math.floor(t / across) * th;
+      for (let y = 0; y < th && ty + y < h; y++) for (let x = 0; x < tw; x++) if (tx + x < w) out[(ty + y) * w + tx + x] = rd(o + (y * tw + x) * B); });
+  } else {
+    const rps = (T[278] || [h])[0];
+    T[273].forEach((o, s) => { for (let y = 0; y < rps && s * rps + y < h; y++) for (let x = 0; x < w; x++) out[(s * rps + y) * w + x] = rd(o + (y * w + x) * B); });
+  }
+  const nd = T[42113] ? parseFloat(String.fromCharCode(...T[42113]).replace(/\0/g, "")) : null;
+  const sc = T[33550], tie = T[33922];
+  return { w, h, data: out, nd, sx: sc?.[0], sy: sc?.[1], x0: tie ? tie[3] - tie[0] * sc[0] : null, y0: tie ? tie[4] + tie[1] * sc[1] : null };
+}
+async function get3dep(b, cols, rows) {
+  const url = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?f=image&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation"
+    + `&bboxSR=3857&imageSR=3857&bbox=${b.xmin},${b.ymin},${b.xmax},${b.ymax}&size=${cols},${rows}`;
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
+  status("Requesting USGS 3DEP lidar…");
+  const res = await fetch(url, { signal: ctl.signal }); clearTimeout(to);
+  if (!res.ok) throw Error("3DEP returned " + res.status);
+  const r = readTiff(await res.arrayBuffer());
+  if (r.x0 == null) Object.assign(r, { x0: b.xmin, y0: b.ymax, sx: (b.xmax - b.xmin) / r.w, sy: (b.ymax - b.ymin) / r.h });
+  let bad = 0; for (let i = 0; i < r.data.length; i++) if (r.data[i] < -1000 || r.data[i] === r.nd || !isFinite(r.data[i])) { r.data[i] = NaN; bad++; }
+  if (bad > r.data.length * 0.02) throw Error("3DEP has no coverage here");
+  return sampleGrid(r, b, cols, rows);
+}
+function loadImg(url) {
+  return new Promise((ok, no) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => no(Error("tile failed")); im.src = url; });
+}
+function tileRange(b, z) {
+  const n = 2 ** z, tx = X => clamp(Math.floor((X + C / 2) / C * n), 0, n - 1), ty = Y => clamp(Math.floor((C / 2 - Y) / C * n), 0, n - 1);
+  return [tx(b.xmin), ty(b.ymax), tx(b.xmax), ty(b.ymin)];
+}
+async function mosaic(b, z, url, label) {
+  const [x0, y0, x1, y1] = tileRange(b, z), nx = x1 - x0 + 1, ny = y1 - y0 + 1;
+  const cv = document.createElement("canvas"); cv.width = nx * 256; cv.height = ny * 256;
+  const ctx = cv.getContext("2d", { willReadFrequently: true }); let done = 0;
+  const jobs = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++)
+    jobs.push(loadImg(url(z, x, y)).then(im => { ctx.drawImage(im, (x - x0) * 256, (y - y0) * 256); label && status(`${label} ${++done}/${nx * ny}`); }));
+  await Promise.all(jobs);
+  const s = C / 2 ** z / 256;
+  return { cv, ctx, w: cv.width, h: cv.height, x0: x0 / 2 ** z * C - C / 2, y0: C / 2 - y0 / 2 ** z * C, sx: s, sy: s };
+}
+async function getGlobal(b, cols, rows) {
+  let z = 15; const cnt = z => { const [a, c, d, e] = tileRange(b, z); return (d - a + 1) * (e - c + 1); };
+  while (z > 2 && cnt(z) > 36) z--;
+  const m = await mosaic(b, z, (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`, "Elevation tiles");
+  const px = m.ctx.getImageData(0, 0, m.w, m.h).data, e = new Float32Array(m.w * m.h);
+  for (let i = 0; i < e.length; i++) e[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
+  return sampleGrid({ ...m, data: e }, b, cols, rows);
+}
+async function getImagery(b) {
+  let z = 19; const px = z => (b.xmax - b.xmin) / (C / 2 ** z / 256);
+  while (z > 2 && px(z) > 2048) z--;
+  const m = await mosaic(b, z, (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`);
+  const cx = (b.xmin - m.x0) / m.sx, cy = (m.y0 - b.ymax) / m.sy, cw = (b.xmax - b.xmin) / m.sx, ch = (b.ymax - b.ymin) / m.sy;
+  const out = document.createElement("canvas"); out.width = Math.round(cw); out.height = Math.round(ch);
+  out.getContext("2d").drawImage(m.cv, cx, cy, cw, ch, 0, 0, out.width, out.height);
+  return out;
+}
+
+// ---------- 3D scene ----------
+const STOPS = [[0, 0x3f7f5a], [0.35, 0x8fae6a], [0.65, 0xc9b98a], [1, 0xefe9dc]];
+const rampCol = (t, c) => { t = clamp(t, 0, 1); for (let i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) { const [a, ca] = STOPS[i - 1], [bb, cb] = STOPS[i]; return c.set(ca).lerp(new THREE.Color(cb), (t - a) / (bb - a)); } return c.set(STOPS.at(-1)[1]); };
+$("ramp").style.background = `linear-gradient(90deg, ${STOPS.map(([t, c]) => "#" + c.toString(16).padStart(6, "0") + " " + t * 100 + "%").join(",")})`;
+
+const canvas = $("c");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+catch { $("empty3d").textContent = "This browser has WebGL turned off, so the 3D view can't run."; }
+renderer?.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 1e6);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7d8279, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7); scene.add(sun);
+const world = new THREE.Group(); scene.add(world);
+const uni = { uCI: { value: 1 }, uK: { value: FT } };
+let G = null, mesh, bndGroup, labelEls = [], tex = null;
+const setBg = () => { scene.background = new THREE.Color(css("--scene")); };
+setBg();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { setBg(); drawSel(); });
+new MutationObserver(() => { setBg(); drawSel(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+function inPoly(x, y, p) {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; }
+  return c;
+}
+const bil = (a, fi, fj) => {
+  const { cols, rows } = G; fi = clamp(fi, 0, cols - 1.0001); fj = clamp(fj, 0, rows - 1.0001);
+  const i = fi | 0, j = fj | 0, u = fi - i, v = fj - j, k = j * cols + i;
+  return a[k] * (1 - u) * (1 - v) + a[k + 1] * u * (1 - v) + a[k + cols] * (1 - u) * v + a[k + cols + 1] * u * v;
+};
+const zAt = (x, y, a = G.z) => bil(a, (x + G.W / 2) / G.dx, (y + G.H / 2) / G.dy);
+const toLL = (x, y) => { const X = (G.b.xmin + G.b.xmax) / 2 + x / G.b.k, Y = (G.b.ymin + G.b.ymax) / 2 + y / G.b.k; const [lon, lat] = unmerc(X, Y); return [lat, lon]; };
+const fromLL = (lat, lon) => { const [X, Y] = merc(lon, lat); return [(X - (G.b.xmin + G.b.xmax) / 2) * G.b.k, (Y - (G.b.ymin + G.b.ymax) / 2) * G.b.k]; };
+
+$("go").onclick = generate;
+async function generate() {
+  const b = siteBox(); if (!b || busy) return;
+  busy = true; drawSel(); $("go").textContent = "Generating…";
+  const W = (b.xmax - b.xmin) * b.k, H = (b.ymax - b.ymin) * b.k, n = S.detail;
+  const cols = W >= H ? n : Math.max(24, Math.round(n * W / H)), rows = H >= W ? n : Math.max(24, Math.round(n * H / W));
+  let z = null, src = S.src === "auto" ? (inUS(b.lat, b.lon) ? "3dep" : "global") : S.src, srcName, note = "";
+  try {
+    if (src === "3dep") {
+      try { z = await get3dep(b, cols, rows); srcName = "USGS 3DEP"; }
+      catch (e) { note = ` (3DEP unavailable here: ${e.message}; used global terrain)`; }
+    }
+    if (!z) { z = await getGlobal(b, cols, rows); srcName = "Global terrain"; }
+    let sum = 0, cnt = 0; for (const v of z) if (isFinite(v)) { sum += v; cnt++; }
+    if (!cnt) throw Error("no elevation values came back");
+    for (let i = 0; i < z.length; i++) if (!isFinite(z[i])) z[i] = sum / cnt;
+    build(b, cols, rows, z, srcName);
+    status(`Built ${cols}×${rows} grid from ${srcName}${note}.`);
+    loadDrape(b);
+  } catch (e) {
+    const net = /fetch|network|tile failed|abort|load/i.test(e.message);
+    status(net ? "Couldn't download elevation data (connection blocked or offline)." : "Couldn't build the surface: " + e.message, true);
+    if (net) window.__showBlocked("Elevation data couldn\u2019t be downloaded.");
+  }
+  busy = false; $("go").textContent = "Generate 3D terrain"; drawSel();
+}
+
+function build(b, cols, rows, z, srcName) {
+  const W = (b.xmax - b.xmin) * b.k, H = (b.ymax - b.ymin) * b.k;
+  G = { b, cols, rows, z, src: srcName, W, H, dx: W / (cols - 1), dy: H / (rows - 1), name: S.name, mode: S.mode };
+  G.poly = S.mode === "poly" && S.closed ? S.pts.map(([la, lo]) => fromLL(la, lo)) : null;
+  const N = cols * rows, inside = new Uint8Array(N), slope = new Float32Array(N);
+  let zmin = Infinity, zmax = -Infinity;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const k = j * cols + i, x = -W / 2 + i * G.dx, y = -H / 2 + j * G.dy;
+    inside[k] = G.poly ? inPoly(x, y, G.poly) : 1;
+    const gx = (z[j * cols + Math.min(i + 1, cols - 1)] - z[j * cols + Math.max(i - 1, 0)]) / (G.dx * (i > 0 && i < cols - 1 ? 2 : 1));
+    const gy = (z[Math.min(j + 1, rows - 1) * cols + i] - z[Math.max(j - 1, 0) * cols + i]) / (G.dy * (j > 0 && j < rows - 1 ? 2 : 1));
+    slope[k] = Math.hypot(gx, gy) * 100;
+    if (z[k] < zmin) zmin = z[k]; if (z[k] > zmax) zmax = z[k];
+  }
+  if (!inside.some(v => v)) inside.fill(1);
+  let hi = -1, lo = -1, sum = 0, cnt = 0; const sl = [];
+  for (let k = 0; k < N; k++) if (inside[k]) { if (hi < 0 || z[k] > z[hi]) hi = k; if (lo < 0 || z[k] < z[lo]) lo = k; sum += z[k]; cnt++; sl.push(slope[k]); }
+  sl.sort((a, b2) => a - b2);
+  const edges = [2, 5, 10, 15, Infinity], bins = [0, 0, 0, 0, 0];
+  for (const s of sl) bins[edges.findIndex(e => s < e)]++;
+  Object.assign(G, { inside, slope, zmin, zmax, zMid: (zmin + zmax) / 2, hi, lo, mean: sum / cnt, slMed: sl[sl.length >> 1], bins: bins.map(v => v / sl.length),
+    area: G.poly ? Math.abs(G.poly.reduce((a, p, i) => { const q = G.poly[(i + 1) % G.poly.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2) : W * H });
+  build2();
+}
+function build2() {
+  const { cols, rows, z, W, H, inside, zMid, zmin, zmax } = G, N = cols * rows;
+  if (mesh) { world.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
+  if (bndGroup) { world.remove(bndGroup); bndGroup.traverse(o => o.geometry?.dispose()); }
+  if (tex) { tex.dispose(); tex = null; }
+  const pos = new Float32Array(N * 3), elev = new Float32Array(N), uv = new Float32Array(N * 2), c = new THREE.Color(), grey = new THREE.Color(0xb8bcb5);
+  G.baseCol = new Float32Array(N * 3); G.dimCol = new Float32Array(N * 3); G.white = new Float32Array(N * 3).fill(1); G.dimWhite = new Float32Array(N * 3);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const k = j * cols + i, x = -W / 2 + i * G.dx, y = -H / 2 + j * G.dy;
+    pos[k * 3] = x; pos[k * 3 + 1] = z[k] - zMid; pos[k * 3 + 2] = -y; elev[k] = z[k];
+    uv[k * 2] = i / (cols - 1); uv[k * 2 + 1] = j / (rows - 1);
+    rampCol((z[k] - zmin) / (zmax - zmin || 1), c); G.baseCol.set([c.r, c.g, c.b], k * 3);
+    if (!inside[k]) c.lerp(grey, 0.6); G.dimCol.set([c.r, c.g, c.b], k * 3);
+    G.dimWhite.fill(inside[k] ? 1 : 0.45, k * 3, k * 3 + 3);
+  }
+  const idx = new Uint32Array((cols - 1) * (rows - 1) * 6); let t = 0;
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) { const a = j * cols + i; idx.set([a, a + 1, a + cols + 1, a, a + cols + 1, a + cols], t); t += 6; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("elev", new THREE.BufferAttribute(elev, 1));
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  g.setAttribute("color", new THREE.BufferAttribute(G.dimCol.slice(), 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  m.onBeforeCompile = s => {
+    s.uniforms.uCI = uni.uCI; s.uniforms.uK = uni.uK;
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float elev;\nvarying float vElev;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvElev = elev;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vElev;\nuniform float uCI;\nuniform float uK;")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float t = vElev * uK / uCI; float w = max(fwidth(t), 0.0004);
+        float f = abs(fract(t + 0.5) - 0.5); float minor = 1.0 - smoothstep(0.0, w * 1.1, f);
+        float tm = t / 5.0; float wm = max(fwidth(tm), 0.0001);
+        float fm = abs(fract(tm + 0.5) - 0.5); float major = 1.0 - smoothstep(0.0, wm * 1.4, fm);
+        float fade = 1.0 - smoothstep(0.25, 0.6, w);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.4, max(minor * 0.35, major * 0.8) * fade);`);
+  };
+  mesh = new THREE.Mesh(g, m); world.add(mesh);
+
+  bndGroup = new THREE.Group();
+  if (G.poly) {
+    const lift = Math.max(0.3, Math.max(W, H) * 0.0015), pts = [];
+    G.poly.forEach((p, i) => { const q = G.poly[(i + 1) % G.poly.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / G.dx));
+      for (let s = 0; s < n; s++) { const x = p[0] + (q[0] - p[0]) * s / n, y = p[1] + (q[1] - p[1]) * s / n; pts.push(new THREE.Vector3(x, zAt(x, y) - zMid + lift, -y)); } });
+    pts.push(pts[0].clone());
+    bndGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: css("--parcel") })));
+  }
+  world.add(bndGroup);
+  bndGroup.visible = $("t-bnd").checked;
+
+  $("labels").innerHTML = "";
+  const xy = k => [-W / 2 + (k % cols) * G.dx, -H / 2 + Math.floor(k / cols) * G.dy];
+  labelEls = [["hi", G.hi], ["lo", G.lo]].map(([kind, k]) => { const s = document.createElement("span"); $("labels").appendChild(s); const [x, y] = xy(k); return { kind, x, y, z: z[k], el: s }; });
+
+  const d = Math.max(W, H);
+  camera.near = d / 2000; camera.far = d * 40; camera.updateProjectionMatrix();
+  camera.position.set(-0.52 * d, 1.1 * d, 1.4 * d); controls.target.set(0, 0, 0);
+  controls.maxDistance = d * 8; controls.minDistance = d / 200;
+  sun.position.set(-0.6 * d, d, 0.3 * d);
+  const auto = clamp(Math.round(0.08 * d / Math.max(zmax - zmin, 1) * 2) / 2, 1, 6);
+  $("exag").value = auto; setExag(auto);
+
+  $("t-img").checked = false; $("t-img").disabled = true; $("img-st").textContent = "(loading)";
+  $("t-dim").disabled = !G.poly; $("t-dim").checked = !!G.poly; applyColors();
+  ["res", "res2", "view", "exp"].forEach(id => $(id).hidden = false);
+  $("tab-3d").disabled = false; $("empty3d").hidden = true;
+  showTab("3d"); renderStats();
+}
+
+function renderStats() {
+  if (!G) return;
+  const { z } = G;
+  $("title").textContent = G.name || (G.mode === "poly" ? "Site boundary" : "Site") + ` at ${G.b.lat.toFixed(4)}, ${G.b.lon.toFixed(4)}`;
+  $("subtag").textContent = `${G.b.lat.toFixed(5)}, ${G.b.lon.toFixed(5)} · ${G.src.toUpperCase()} · ${fmtLen(G.W)} × ${fmtLen(G.H)} · ELEVATIONS ${S.unit === "ft" ? "FT" : "M"}`;
+  $("res-lbl").textContent = G.poly ? "Inside site boundary" : "Inside square";
+  $("a-lbl").textContent = G.poly ? "Area (drawn boundary)" : "Area";
+  $("s-area").textContent = fmtArea(G.area);
+  $("s-hi").textContent = fmtZ(z[G.hi], 1); $("s-lo").textContent = fmtZ(z[G.lo], 1);
+  $("s-rel").textContent = fmtZ(z[G.hi] - z[G.lo], 1); $("s-mean").textContent = fmtZ(G.mean, 1);
+  $("s-sl").textContent = G.slMed.toFixed(1) + " %";
+  $("s-gsd").textContent = fmtZ(G.dx, 1);
+  const names = ["0–2 %", "2–5 %", "5–10 %", "10–15 %", "> 15 %"], mx = Math.max(...G.bins) || 1;
+  $("bars").innerHTML = G.bins.map((f, i) => `<div class="bar-row"><span>${names[i]}</span><div class="track"><div class="fillbar" style="width:${(f / mx * 100).toFixed(1)}%"></div></div><span>${Math.round(f * 100)}%</span></div>`).join("");
+  $("l-min").textContent = fmtZ(G.zmin); $("l-max").textContent = fmtZ(G.zmax);
+  labelEls.forEach(l => l.el.textContent = `${l.kind === "hi" ? "High" : "Low"} ${(l.z * uk()).toFixed(0)}${S.unit === "ft" ? "′" : " m"}`);
+  uni.uK.value = uk();
+  renderCI();
+}
+const CIS = { ft: [1, 2, 5, 10, 20, 50, 100, 200, 500], m: [0.5, 1, 2, 5, 10, 20, 50, 100, 200] };
+function renderCI() {
+  const list = CIS[S.unit], rel = (G.zmax - G.zmin) * uk();
+  let a = list.findIndex(c => rel / c <= 60); if (a < 0) a = list.length - 1;
+  const from = clamp(a - 1, 0, list.length - 4), opts = list.slice(from, from + 4);
+  if (!opts.includes(uni.uCI.value) || G.ciUnit !== S.unit) uni.uCI.value = list[a];
+  G.ciUnit = S.unit;
+  $("ci").innerHTML = opts.map(c => `<button data-ci="${c}" aria-pressed="${c === uni.uCI.value}">${c} ${U()}</button>`).join("");
+}
+$("ci").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; uni.uCI.value = +b.dataset.ci;
+  document.querySelectorAll("#ci button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+$("units").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.unit = b.dataset.u; save();
+  document.querySelectorAll("#units button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderSizes(); drawSel(); renderStats(); });
+document.querySelectorAll("#units button").forEach(x => x.setAttribute("aria-pressed", x.dataset.u === S.unit));
+
+let exag = 2;
+function setExag(v) { exag = v; world.scale.y = v; $("exag-out").textContent = v + "×"; }
+$("exag").addEventListener("input", e => setExag(+e.target.value));
+function applyColors() {
+  if (!mesh) return;
+  const drape = $("t-img").checked && tex, dim = $("t-dim").checked && G.poly;
+  mesh.geometry.attributes.color.array.set(drape ? (dim ? G.dimWhite : G.white) : (dim ? G.dimCol : G.baseCol));
+  mesh.geometry.attributes.color.needsUpdate = true;
+  mesh.material.map = drape ? tex : null; mesh.material.needsUpdate = true;
+}
+$("t-img").onchange = applyColors; $("t-dim").onchange = applyColors;
+$("t-bnd").onchange = e => { if (bndGroup) bndGroup.visible = e.target.checked; };
+async function loadDrape(b) {
+  const mine = G;
+  try {
+    const cv = await getImagery(b);
+    if (G !== mine) return;
+    tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer?.capabilities.getMaxAnisotropy() || 1;
+    $("t-img").disabled = false; $("img-st").textContent = "";
+  } catch { if (G === mine) $("img-st").textContent = "(unavailable)"; }
+}
+
+// probe
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), probe = $("probe");
+let pending = false, lastEv;
+canvas.addEventListener("pointermove", e => { lastEv = e; if (!pending) { pending = true; requestAnimationFrame(doProbe); } });
+function doProbe() {
+  pending = false; if (!mesh) return;
+  const r = canvas.getBoundingClientRect();
+  mouse.set(((lastEv.clientX - r.left) / r.width) * 2 - 1, -((lastEv.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObject(mesh)[0]; if (!hit) return;
+  const x = hit.point.x, y = -hit.point.z, [lat, lon] = toLL(x, y);
+  probe.textContent = "";
+  probe.append(`${lat.toFixed(6)}, ${lon.toFixed(6)}`, document.createElement("br"), `Elev ${fmtZ(zAt(x, y), 1)} · slope ${zAt(x, y, G.slope).toFixed(1)} %`);
+}
+
+// ---------- exports ----------
+function download(name, data, type) {
+  const url = typeof data === "string" && data.startsWith("data:") ? data : URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  if (!url.startsWith("data:")) setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const fileBase = () => (G.name || `${G.b.lat.toFixed(4)}_${G.b.lon.toFixed(4)}`).replace(/[^A-Za-z0-9.\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "site";
+
+function contours(ci) {
+  const { cols, rows, dx, dy } = G, u = uk(), zz = Float32Array.from(G.z, v => v * u), out = [];
+  const lo = Math.ceil(G.zmin * u / ci), hi = Math.floor(G.zmax * u / ci);
+  const byLevel = new Map();
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
+    const a = j * cols + i, q = [zz[a], zz[a + 1], zz[a + cols + 1], zz[a + cols]];
+    const mn = Math.min(...q), mx = Math.max(...q);
+    for (let L = Math.ceil(mn / ci); L * ci <= mx && L <= hi; L++) {
+      if (L < lo) continue;
+      const lv = L * ci, s = q.map(v => v >= lv);
+      if (s.every(v => v === s[0])) continue;
+      // edges: B (a→a+1), R (a+1→a+cols+1), T (a+cols→a+cols+1), L (a→a+cols)
+      const E = [[a * 2, 0, 1], [(a + 1) * 2 + 1, 1, 2], [(a + cols) * 2, 3, 2], [a * 2 + 1, 0, 3]];
+      const cr = E.filter(([, p, r]) => s[p] !== s[r]).map(e => e[0]);
+      let segs;
+      if (cr.length === 2) segs = [cr];
+      else { const ctr = (q[0] + q[1] + q[2] + q[3]) / 4 >= lv; segs = s[0] === ctr ? [[E[0][0], E[1][0]], [E[2][0], E[3][0]]] : [[E[3][0], E[0][0]], [E[1][0], E[2][0]]]; }
+      let arr = byLevel.get(L); if (!arr) byLevel.set(L, arr = []);
+      arr.push(...segs);
+    }
+  }
+  const pt = (key, lv) => {
+    const vert = key & 1, k = key >> 1, i = k % cols, j = (k / cols) | 0, k2 = vert ? k + cols : k + 1;
+    const t = (lv - zz[k]) / (zz[k2] - zz[k]);
+    return [(i + (vert ? 0 : t)) * dx * u, (j + (vert ? t : 0)) * dy * u];
+  };
+  for (const [L, segs] of byLevel) {
+    const lv = L * ci, adj = new Map(), used = new Uint8Array(segs.length);
+    segs.forEach((s, n) => s.forEach(k => { let v = adj.get(k); if (!v) adj.set(k, v = []); v.push(n); }));
+    const walk = (n, k) => { const keys = [k]; let cur = n; while (cur >= 0 && !used[cur]) { used[cur] = 1; const s = segs[cur]; k = s[0] === k ? s[1] : s[0]; keys.push(k); cur = (adj.get(k) || []).find(m => !used[m]) ?? -1; } return keys; };
+    const lines = [];
+    for (const [k, v] of adj) if (v.length === 1 && !used[v[0]]) lines.push(walk(v[0], k));
+    segs.forEach((s, n) => { if (!used[n]) lines.push(walk(n, s[0])); });
+    for (const keys of lines) if (keys.length > 2) out.push({ lv, major: L % 5 === 0, closed: keys[0] === keys.at(-1), pts: (keys[0] === keys.at(-1) ? keys.slice(0, -1) : keys).map(k => pt(k, lv)) });
+  }
+  return out;
+}
+$("x-dxf").onclick = () => {
+  if (!G) return;
+  const ci = uni.uCI.value, u = uk(), cs = contours(ci), L = [], f = v => (+v).toFixed(3);
+  const ox = G.W / 2, oy = G.H / 2, [olat, olon] = toLL(-ox, -oy);
+  L.push("999", `Site terrain 3D. Units ${U()}. Origin (0,0) = SW corner at lat ${olat.toFixed(7)}, lon ${olon.toFixed(7)}. +X east, +Y north (local ground, not projected). Source ${G.src}. Contour interval ${ci} ${U()}.`);
+  L.push("0", "SECTION", "2", "ENTITIES");
+  const poly = (layer, color, pts, elev, closed) => {
+    L.push("0", "POLYLINE", "8", layer, "62", color, "66", "1", "10", "0", "20", "0", "30", f(elev), "70", closed ? "1" : "0");
+    for (const [x, y] of pts) L.push("0", "VERTEX", "8", layer, "10", f(x), "20", f(y), "30", f(elev));
+    L.push("0", "SEQEND", "8", layer);
+  };
+  for (const c of cs) poly(c.major ? "CONTOUR-MAJOR" : "CONTOUR-MINOR", c.major ? "1" : "8", c.pts, c.lv, c.closed);
+  if (G.poly) poly("SITE-BOUNDARY", "3", G.poly.map(([x, y]) => [(x + ox) * u, (y + oy) * u]), 0, true);
+  else poly("SITE-BOUNDARY", "3", [[0, 0], [G.W * u, 0], [G.W * u, G.H * u], [0, G.H * u]], 0, true);
+  const th = Math.max(G.W, G.H) * u / 120;
+  for (const l of labelEls) {
+    const x = (l.x + ox) * u, y = (l.y + oy) * u, z = l.z * u;
+    L.push("0", "POINT", "8", "SPOT-ELEV", "10", f(x), "20", f(y), "30", f(z));
+    L.push("0", "TEXT", "8", "SPOT-ELEV", "10", f(x + th * 0.5), "20", f(y + th * 0.5), "30", f(z), "40", f(th), "1", `${l.kind === "hi" ? "HIGH" : "LOW"} ${z.toFixed(1)}`);
+  }
+  L.push("0", "ENDSEC", "0", "EOF");
+  download(`${fileBase()}-contours-${ci}${U()}.dxf`, L.join("\r\n") + "\r\n", "application/dxf");
+  status(`Exported ${cs.length.toLocaleString()} contour polylines at ${ci} ${U()}.`);
+};
+$("x-csv").onclick = () => {
+  if (!G) return;
+  const u = uk(), rows = [`x_${U()},y_${U()},z_${U()},lat,lon,slope_pct`];
+  for (let j = 0; j < G.rows; j++) for (let i = 0; i < G.cols; i++) {
+    const k = j * G.cols + i; if (!G.inside[k]) continue;
+    const x = -G.W / 2 + i * G.dx, y = -G.H / 2 + j * G.dy, [lat, lon] = toLL(x, y);
+    rows.push(`${((x + G.W / 2) * u).toFixed(2)},${((y + G.H / 2) * u).toFixed(2)},${(G.z[k] * u).toFixed(2)},${lat.toFixed(7)},${lon.toFixed(7)},${G.slope[k].toFixed(1)}`);
+  }
+  download(`${fileBase()}-points.csv`, rows.join("\n"), "text/csv");
+  status(`Exported ${(rows.length - 1).toLocaleString()} points.`);
+};
+$("x-png").onclick = () => {
+  if (!G || !renderer) return;
+  renderer.render(scene, camera);
+  download(`${fileBase()}-3d.png`, canvas.toDataURL("image/png"));
+};
+
+// ---------- loop ----------
+const tmp = new THREE.Vector3();
+function placeLabels() {
+  if (!G) return;
+  const w = canvas.clientWidth, h = canvas.clientHeight, off = Math.max(G.W, G.H) * 0.01;
+  for (const l of labelEls) {
+    tmp.set(l.x, (l.z - G.zMid) * exag + off, -l.y).project(camera);
+    const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
+    l.el.hidden = !vis;
+    if (vis) { l.el.style.left = ((tmp.x + 1) / 2 * w) + "px"; l.el.style.top = ((1 - tmp.y) / 2 * h) + "px"; }
+  }
+}
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect(); if (!r.width || !renderer) return;
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(canvas.parentElement);
+renderer?.setAnimationLoop(() => { if ($("pane-3d").hidden || !G) return; controls.update(); renderer.render(scene, camera); placeLabels(); });
+
+// ---------- start ----------
+renderSizes(); syncMode(); drawSel();
+{ const b = siteBox(); if (b) { const [lo0, la0] = unmerc(b.xmin, b.ymin), [lo1, la1] = unmerc(b.xmax, b.ymax); map.fitBounds([[la0, lo0], [la1, lo1]], { padding: [40, 40] }); } }
+fetch("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/0/0/0.png", { cache: "no-store" })
+  .then(r => { if (!r.ok) throw Error(r.status); if (siteBox()) generate(); })
+  .catch(() => window.__showBlocked("A test download from the elevation service failed."));
+}
+</script>
+</body>
+</html>
