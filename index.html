@@ -199,9 +199,6 @@ canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; 
 .seqbox { margin-top: 10px } .seqctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 10px; font-size: 12.5px } .seqctl label { display: inline-flex; gap: 6px; align-items: center }
 .seqsum { padding: 0 12px; font-size: 13px; line-height: 1.5 } .seqsum p { margin: 6px 0 }
 .seqbox .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle }
-.profbox { margin-top: 10px } .profhead { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 10px; font-size: 12.5px } .profhead span.note { color: var(--muted); flex: 1; min-width: 200px }
-.profscroll { overflow-x: auto; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); background: #fff } #profcv { display: block; cursor: crosshair } #proftable td, #proftable th { white-space: nowrap }
-.proftabwrap { max-height: 320px; overflow: auto } #profread { font-variant-numeric: tabular-nums; color: var(--fg); padding: 4px 10px; font-size: 12.5px; min-height: 22px }
 .clashbox { margin-top: 10px; max-height: 340px; overflow: auto } .clashhead { display: flex; gap: 12px; align-items: center; padding: 8px 10px; font-size: 12.5px } .clashhead span { color: var(--muted); flex: 1 }
 #clashtable tbody tr { cursor: pointer } #clashtable tbody tr:hover { background: #f3f5f8 } .cl-clash { color: #b42318; font-weight: 600 } .cl-tight { color: #a15c07; font-weight: 600 } .cl-rule { color: #6941c6; font-weight: 600 }
 .ctl3d { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; font-size: 12px } .ctl3d label { display: inline-flex; align-items: center; gap: 6px } .ctl3d label[hidden] { display: none }
@@ -370,10 +367,9 @@ details.adv summary { font-size: 13px }
 .hud3d.bl { background: var(--fg); color: var(--bg); border-radius: 0 } .hud3d.br { color: var(--muted) }
 @media (max-width: 860px) { .hud3d.tl { top: 52px; max-width: calc(100% - 20px) } }
 .seqbar { background: var(--fg); border-radius: 0; backdrop-filter: none } .seqbar button { background: var(--accent); color: var(--accent-fg); border: 0 } .seqsegs { border-radius: 0 }
-.clashhead, .profhead, .seqctl { border-bottom: 1px solid var(--line) }
-.clashhead > b, .profhead > b, .seqctl > b { font: 600 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+.clashhead, .seqctl { border-bottom: 1px solid var(--line) }
+.clashhead > b, .seqctl > b { font: 600 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
 #clashtable tbody tr:hover { background: var(--bg) } .cl-clash { color: var(--err) } .cl-tight { color: var(--warn) }
-.profscroll { background: var(--panel) } #profread { font: 400 12px/1.45 var(--mono); color: var(--muted) }
 details.docs > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px } details.docs > summary h2 { margin: 0 } details.docs[open] > summary { margin-bottom: 12px }
 /* floating pieces and dialogs */
 #gate, #people, #qform { background: var(--scrim) }
@@ -388,6 +384,18 @@ details.docs > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-
 #eggdot { border: 0; background: none }
 @media (max-width: 600px) { h1 { font-size: 28px } .jobgrid .ctl { grid-template-columns: minmax(0, 1fr) } .jobgrid .ctl select, .jobgrid .ctl input[type=text] { width: 100% !important; min-width: 0 } .modnav { width: 100% } .modnav a { flex: 1 1 auto } .jobbar { margin-left: 0 } }
 @media (pointer: coarse) { button, select, input[type=number], input[type=text], input[type=password], input[type=date] { min-height: 36px } #eggdot, #egg button, #bidbox .bx { min-height: 0 } }
+/* engineering and design: plan and profile */
+.engtabs { margin-bottom: 18px } .engpanel { padding: 14px 0 12px } .engpanel > .panelhead { padding: 0 14px } .engpanel .panelhead h2 { flex: 0 0 auto } .englab { flex: 1 1 120px; min-width: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
+.engpanel .panelhead label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted) } .engpanel select { font-family: var(--body); min-height: 36px }
+.engpick { display: flex; gap: 4px; min-width: 0; max-width: 100% } .engpick select { width: 340px; flex: 0 1 340px; min-width: 0; text-overflow: ellipsis } .engpick button { min-width: 36px; min-height: 36px; padding: 0 8px }
+.engrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 7px 14px; font-size: 12px } .engrow > b { font: 600 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) } .engrow .readout { font: 400 12px/1.45 var(--mono); color: var(--muted); white-space: normal; overflow: visible }
+.profscroll { overflow-x: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--panel) } .profscroll .engrow { position: sticky; left: 0; width: max-content; max-width: 100% } .profscroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+.engdraw { position: relative; width: max-content } .engdraw canvas { display: block; cursor: crosshair }
+#plandot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 3px solid var(--fg); background: var(--panel); border-radius: 50%; pointer-events: none } #profline { position: absolute; width: 1px; background: var(--accent-ink); pointer-events: none }
+.engrow .keys { flex-wrap: wrap; gap: 4px 14px } .keys i.fg { height: 2px } .keys i.eg { height: 0; background: none; border-top: 2px dashed var(--muted) } .keys i.as { background: none; border: 1.5px dashed var(--muted) } .keys i.xp { width: 10px; height: 10px; border-radius: 50%; background: var(--muted) }
+.engsta { display: flex; align-items: center; gap: 12px; padding: 10px 14px 0; font-size: 12px; color: var(--muted) } .engsta input { flex: 1; min-width: 0 }
+#profread { font: 400 12px/1.5 var(--mono); color: var(--fg); padding: 6px 14px 0; min-height: 42px; white-space: pre-wrap }
+.proftabwrap { max-height: 380px; overflow: auto } #proftable th, #proftable td:not(.l) { white-space: nowrap } #engtable tbody tr { cursor: pointer } #engtable td button { padding: 2px 4px; min-height: 28px; color: var(--fg); text-decoration: underline; text-underline-offset: 3px }
 /* pick list (Quotes: bid items) */
 .listpanel { padding: 0 } .listpanel h2 { padding: 14px 14px 10px; margin: 0 }
 .picklist button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 56px; padding: 8px 14px; background: var(--panel); border: 0; border-top: 1px solid var(--line); border-left: 3px solid var(--panel); border-radius: 0; text-align: left }
@@ -479,6 +487,7 @@ td.exp { color: var(--err) }
   <nav class="modnav" id="modnav" aria-label="Modules">
     <a href="#estimate" data-mod="estimate" aria-current="page">Estimate</a>
     <a href="#model" data-mod="model">3D model &amp; earthwork</a>
+    <a href="#engineering" data-mod="engineering">Engineering &amp; Design</a>
     <a href="#schedule" data-mod="schedule">Schedule</a>
     <a href="#quotes" data-mod="quotes">Quotes</a>
     <a href="#secretary" data-mod="secretary">Bid secretary</a>
@@ -772,16 +781,6 @@ td.exp { color: var(--err) }
     <div class="legend" id="legend"></div>
   </div>
 
-  <div class="tablebox profbox" id="profbox" hidden>
-    <div class="profhead"><b>Utility profiles</b>
-      <label>Run <select id="profrun" style="font-family:var(--body);max-width:340px"></select></label>
-      <label>Width <select id="profzoom"><option value="1">fit</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select></label>
-      <button type="button" class="btn" id="profcsv">Download schedule CSV</button>
-      <span class="note" id="profnote"></span></div>
-    <div class="profscroll" id="profscroll"><canvas id="profcv" width="10" height="10" aria-label="utility profile"></canvas></div>
-    <div id="profread">Hover the profile for station, ground, invert and cover</div>
-    <div class="proftabwrap"><table id="proftable"><thead></thead><tbody></tbody></table></div>
-  </div>
   <div class="tablebox"><table id="regtable">
     <thead><tr><th>Area</th><th>SY</th><th>Subgrade below FG in</th><th>Strip CY</th><th>Cut CY</th><th>Fill CY</th><th>Avg cut ft</th><th>Avg fill ft</th><th>Moisture SY</th></tr></thead>
     <tbody></tbody>
@@ -808,6 +807,48 @@ td.exp { color: var(--err) }
   </div>
 </main>
 </div>
+</section>
+
+<section class="mod" id="mod-engineering" data-mod="engineering" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1>Engineering &amp; Design</h1><p class="sub" id="eng-sub">No job open</p><span class="msg" id="eng-msg" role="status"></span></div>
+    <div class="acts needjob" hidden><button type="button" id="profcsv">Download schedule CSV</button></div>
+  </div>
+  <p class="hint nojob">Pick a built job from the Job list. The plan and profile is drawn from that job's pipes, structures and surfaces.</p>
+  <div class="needjob" hidden>
+  <div class="segm engtabs" role="group" aria-label="Engineering and design views" id="eng-tabs"><button type="button" data-v="pp" aria-pressed="true">Plan &amp; profile</button><button type="button" data-v="all" aria-pressed="false">All runs</button></div>
+  <p class="hint" id="eng-none" hidden>This job has no pipe lines and no ground to draw.</p>
+  <div id="eng-body">
+  <div class="stack" id="eng-pp">
+    <div class="tiles" id="eng-tiles"></div>
+    <div class="panel engpanel">
+      <div class="panelhead"><h2 id="eng-title">Run</h2><span class="englab" id="eng-lab"></span>
+        <div class="engpick"><button type="button" id="eng-prev" aria-label="Previous run">&lsaquo;</button><select id="profrun" aria-label="Run"></select><button type="button" id="eng-next" aria-label="Next run">&rsaquo;</button></div>
+        <div class="segm" role="group" aria-label="Plan direction" id="planview"><button type="button" data-v="run" aria-pressed="true">Along the run</button><button type="button" data-v="north" aria-pressed="false">North up</button></div>
+        <label>Background <select id="planbase"></select></label>
+        <label>Width <select id="profzoom"><option value="1">fit</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select></label>
+      </div>
+      <div class="engrow"><b>Plan</b><span class="readout" id="planmsg"></span></div>
+      <div class="profscroll" id="profscroll" tabindex="0" role="region" aria-label="Plan and profile drawing">
+        <div class="engdraw"><canvas id="plancv" width="10" height="10" role="img" aria-label="Plan view of the run"></canvas><i id="plandot" hidden></i></div>
+        <div class="engrow"><b>Profile</b><div class="keys"><span><i class="fg"></i>Finish grade</span><span><i class="eg"></i>Existing ground</span><span id="eng-pk"><i></i>This run</span><span id="eng-asm" hidden><i class="as"></i>Assumed depth</span><span><i class="xp"></i>Pipe crossing</span></div><span class="readout" id="profinfo"></span></div>
+        <div class="engdraw"><canvas id="profcv" width="10" height="10" role="img" aria-label="Profile of the run"></canvas><i id="profline" hidden></i></div>
+      </div>
+      <div class="engsta"><label for="profsta">Station</label><input type="range" id="profsta" min="0" max="1000" value="0"></div>
+      <div id="profread"></div>
+    </div>
+    <div class="panel">
+      <div class="panelhead"><h2>Along this run</h2><div class="segm" role="group" aria-label="Table" id="proftabs"><button type="button" data-v="pipe">Pipe</button><button type="button" data-v="st">Structures</button><button type="button" data-v="x">Crossings</button></div></div>
+      <div class="tablebox proftabwrap"><table id="proftable"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <div class="panel"><h2>Basis</h2><ul class="notes" id="eng-notes" style="margin:0"></ul></div>
+  </div>
+  <div class="panel" id="eng-all" hidden>
+    <div class="panelhead"><h2>All runs</h2><span class="readout">Pick a run to open its plan and profile</span></div>
+    <div class="tablebox"><table id="engtable"><thead><tr><th class="l">Run</th><th class="l">System</th><th class="l">Plan label</th><th>LF</th><th>Size</th><th>Structures</th><th>Least cover ft</th><th>Deepest invert ft</th><th>Crossings</th><th>Under 1 ft clear</th><th class="l">Depth from</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  </div>
+  </div>
 </section>
 
 <section class="mod" id="mod-schedule" data-mod="schedule" hidden>
@@ -3307,119 +3348,404 @@ ${text}`;
     G3.util = grp; G3.scene.add(grp);
   }
   const SYSN = { storm: "Storm", sewer: "Sewer", water: "Water", elec: "Duct bank", reclaim: "Reclaimed", process: "Process" };
-  // ---- utility profiles (job key profiles): ground, pipes, structures with top and invert elevations, slopes, crossings
-  const PROFC = { storm: "#7a3fa0", sewer: "#5f9a22", water: "#2a8fd0", elec: "#b13549", reclaim: "#1f9e8f", process: "#d9822b" }, PF = { run: null, geom: null };
-  const sta = (v) => { const a = Math.floor(v / 100), b = v - a * 100; return `${a}+${b < 10 ? "0" : ""}${b.toFixed(1)}`; };
-  function buildProfiles() {
-    const P = J && J.profiles, has = !!(P && (P.runs || []).length); $("profbox").hidden = !has; if (!has) return;
-    const sel = $("profrun"), grp = { storm: "Storm", sewer: "Sanitary sewer", water: "Water", elec: "Electrical duct banks" }; sel.innerHTML = "";
-    ["storm", "sewer", "water", "elec"].forEach(sys => { const og = document.createElement("optgroup"); og.label = grp[sys];
-      P.runs.forEach((r, i) => { if (r.sys !== sys) return; const o = document.createElement("option"); o.value = i;
-        const big = r.pipes && r.pipes.length ? Math.max(...r.pipes.map(p => p.d)) : r.d;
-        o.textContent = `${r.name}  ${fmt(r.len)} LF, ${r.sys === "elec" ? (r.nodes.length - 1) + " manholes" : r.sys === "water" ? r.d + " in " + (r.kind || "") : (r.nodes.length + " structures, to " + big + " in")}`; og.appendChild(o); });
-      if (og.children.length) sel.appendChild(og); });
-    $("profnote").textContent = P.note || ""; drawProfile();
+  // ================================================================ Engineering & Design: plan and profile
+  // Every run is { sys, name, label, len, lf, path: [[s, x, y]], parts: [{ s0, s1, d, prof: [[s, invert]] }], nodes }, x and y in grid cells.
+  // A job that carries designed runs (job key profiles) uses them, with the plan path taken from its 3D pipes by name.
+  // Any other job with 3D pipes (job key util3d) gets runs joined here from the pipe ends. Every job gets ground sections.
+  const PROFC = { storm: "#7a3fa0", sewer: "#5f9a22", water: "#2a8fd0", elec: "#b13549", reclaim: "#1f9e8f", process: "#d9822b" };
+  const SYSG = { storm: "Storm", sewer: "Sanitary sewer", water: "Water", reclaim: "Reclaimed water", process: "Process pipe", elec: "Electrical duct banks", ground: "Ground sections" };
+  const SYSP = { storm: "ST", sewer: "SS", water: "W", reclaim: "RW", process: "PR", elec: "DB" }, STP = { storm: ["SD", "Inlet or junction box"], sewer: ["MH", "Manhole"], elec: ["EMH", "Electrical manhole"] };
+  const PF = { cache: new WeakMap(), run: null, geom: null, plan: null, s: null, view: "run", base: null, tab: "pipe", pane: "pp", job: null, w: 0 };
+  const GRAV = (sys) => sys === "storm" || sys === "sewer", SOFT = (how) => /assum|placeholder|no label|min\w* (cover|depth)|no \w+ depths|cover held|ft to flowline/i.test(how || "");
+  const sta = (v) => { const t = Math.round(v * 10), n = Math.abs(t), a = Math.floor(n / 1000), b = (n - a * 1000) / 10; return `${t < 0 ? "-" : ""}${a}+${b < 10 ? "0" : ""}${b.toFixed(1)}`; };
+  const f2 = (v, d) => v == null || !isFinite(v) ? "\u2013" : v.toFixed(d == null ? 2 : d);
+  const rsta = (r, s) => sta(s + (r.sta0 || 0));
+  const planLen = (p) => { let L = 0; for (let i = 0; i + 1 < p.length; i++) L += Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); return L * J.cell; };
+  const lerpAt = (a, s, i) => {   // column i of a list sorted by its first column
+    if (!a.length) return NaN; let lo = 0, hi = a.length - 1; if (s <= a[0][0]) return a[0][i]; if (s >= a[hi][0]) return a[hi][i];
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m][0] <= s) lo = m; else hi = m; }
+    const t = (s - a[lo][0]) / Math.max(1e-9, a[hi][0] - a[lo][0]); return a[lo][i] + t * (a[hi][i] - a[lo][i]);
+  };
+  function groundAt(g, x, y, lim) {   // a surface between cell centres; outside the limits only where the job carries real surrounding ground
+    const c = Math.round(x), q = Math.round(y), ok = (k) => J.reg[k] !== 255 || (J.context3d && !lim);
+    if (!(c >= 0 && q >= 0 && c < J.nx && q < J.ny) || !ok(q * J.nx + c)) return NaN;
+    const c0 = Math.max(0, Math.min(J.nx - 2, Math.floor(x))), r0 = Math.max(0, Math.min(J.ny - 2, Math.floor(y))), u = Math.min(1, Math.max(0, x - c0)), v = Math.min(1, Math.max(0, y - r0)), k = r0 * J.nx + c0, n = [k, k + 1, k + J.nx, k + J.nx + 1];
+    if (!n.every(ok)) return J.zbase + g[q * J.nx + c] / 100;
+    return J.zbase + ((g[n[0]] * (1 - u) + g[n[1]] * u) * (1 - v) + (g[n[2]] * (1 - u) + g[n[3]] * u) * v) / 100;
   }
-  const FLATP = (r) => r.sys === "water" || r.sys === "elec";   // follows the ground at a set cover (no slope schedule)
-  function profInv(r, s) {   // invert and diameter of the run's pipe at station s
-    if (FLATP(r)) { const w = r.wprof; if (!w.length || s < w[0][0] || s > w[w.length - 1][0]) return null;
-      for (let i = 0; i + 1 < w.length; i++) if (s <= w[i + 1][0]) { const t = (s - w[i][0]) / Math.max(1e-6, w[i + 1][0] - w[i][0]); return { inv: w[i][1] + t * (w[i + 1][1] - w[i][1]), d: r.d, p: null }; } return null; }
-    const p = r.pipes.find(p => s >= p.s0 && s <= p.s1); if (!p) return null; return { inv: p.inv0 + (p.inv1 - p.inv0) * (s - p.s0) / Math.max(1e-6, p.s1 - p.s0), d: p.d, p };
+  const egZ = (x, y) => groundAt(J.eg, x, y, false), fgZ = (x, y) => groundAt(J.fg, x, y, true) + state.dz;
+  function profGround(r, s) {   // finish grade, or existing ground outside the limits, or the ground stored with a designed run
+    if (r.path.length) { const x = lerpAt(r.path, s, 1), y = lerpAt(r.path, s, 2), f = fgZ(x, y); if (isFinite(f)) return f; const e = egZ(x, y); if (isFinite(e)) return e; }
+    return r.ground && r.ground.length ? lerpAt(r.ground, s, 1) : NaN;
   }
-  function profGround(r, s) { const g = r.ground; if (!g.length) return NaN; if (s <= g[0][0]) return g[0][1]; for (let i = 0; i + 1 < g.length; i++) if (s <= g[i + 1][0]) { const t = (s - g[i][0]) / Math.max(1e-6, g[i + 1][0] - g[i][0]); return g[i][1] + t * (g[i + 1][1] - g[i][1]); } return g[g.length - 1][1]; }
-  function drawProfile() {
-    const P = J && J.profiles; if (!P || $("profbox").hidden) return; const r = P.runs[+$("profrun").value || 0]; if (!r) return; PF.run = r;
-    const cv = $("profcv"), box = $("profscroll"), dpr = window.devicePixelRatio || 1, W = Math.max(600, (box.clientWidth || 900)) * (+$("profzoom").value || 1), H = 440;
-    cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = "#f7f2e7"; c.fillRect(0, 0, W, H);
-    const col = PROFC[r.sys], grav = !FLATP(r), el = r.sys === "elec", mL = 52, mR = 16, mT = 118, mB = grav ? 96 : 40;
-    let zlo = Infinity, zhi = -Infinity; r.ground.forEach(g => { zlo = Math.min(zlo, g[1]); zhi = Math.max(zhi, g[1]); });
-    if (grav) r.pipes.forEach(p => { zlo = Math.min(zlo, p.inv0, p.inv1); }); else r.wprof.forEach(w => { zlo = Math.min(zlo, w[1]); });
-    r.cross.forEach(x => { zlo = Math.min(zlo, x.inv); }); zlo = Math.floor(zlo - 1); zhi = Math.ceil(zhi + 1);
-    const X = s => mL + (s / Math.max(1, r.len)) * (W - mL - mR), Y = z => mT + (zhi - z) / (zhi - zlo) * (H - mT - mB); PF.geom = { X, Y, mL, mR, W, len: r.len };
-    const pxFt = (H - mT - mB) / (zhi - zlo);
-    // grid
-    c.font = "11px " + getComputedStyle(document.body).fontFamily; c.textBaseline = "middle"; c.lineWidth = 1;
-    const dz = (zhi - zlo) > 40 ? 10 : (zhi - zlo) > 16 ? 5 : 2;
-    for (let z = Math.ceil(zlo / dz) * dz; z <= zhi; z += dz) { c.strokeStyle = "#e3dac8"; c.beginPath(); c.moveTo(mL, Y(z)); c.lineTo(W - mR, Y(z)); c.stroke(); c.fillStyle = "#5d5142"; c.textAlign = "right"; c.fillText(z.toFixed(0), mL - 6, Y(z)); }
-    const ds = [50, 100, 200, 500, 1000].find(d => (W - mL - mR) * d / Math.max(1, r.len) > 70) || 1000;
-    c.textAlign = "center"; c.textBaseline = "top";
-    for (let s = 0; s <= r.len; s += ds) { c.strokeStyle = "#ece4d3"; c.beginPath(); c.moveTo(X(s), mT); c.lineTo(X(s), H - mB); c.stroke(); c.fillStyle = "#5d5142"; c.fillText(sta(s).replace(".0", ""), X(s), H - mB + (grav ? 78 : 6)); }
-    c.strokeStyle = "#1f1811"; c.strokeRect(mL, mT, W - mL - mR, H - mT - mB);
-    // pipes
-    c.fillStyle = col + "55"; c.strokeStyle = col; c.lineWidth = 1.2;
-    const band = (pts) => { c.beginPath(); pts.forEach(([s, z], i) => i ? c.lineTo(X(s), Y(z)) : c.moveTo(X(s), Y(z))); c.closePath(); c.fill(); c.stroke(); };
-    if (grav) r.pipes.forEach(p => band([[p.s0, p.inv0], [p.s1, p.inv1], [p.s1, p.inv1 + p.d / 12], [p.s0, p.inv0 + p.d / 12]]));
-    else band(r.wprof.map(w => [w[0], w[1]]).concat(r.wprof.slice().reverse().map(w => [w[0], w[1] + r.d / 12])));
-    // ground
-    c.strokeStyle = "#4a3828"; c.lineWidth = 1.6; c.beginPath(); r.ground.forEach((g, i) => i ? c.lineTo(X(g[0]), Y(g[1])) : c.moveTo(X(g[0]), Y(g[1]))); c.stroke();
-    // crossings of other pipes, to scale vertically
-    r.cross.forEach(x => { const ry = Math.max(2.5, x.d / 24 * pxFt), cy = Y(x.inv + x.d / 24); c.fillStyle = PROFC[x.sys] || "#888"; c.globalAlpha = 0.85; c.beginPath(); c.ellipse(X(x.s), cy, Math.max(2.5, Math.min(ry, 7)), ry, 0, 0, 6.2832); c.fill(); c.globalAlpha = 1; });
-    // structures and labels
-    c.textBaseline = "middle";
-    if (grav) {
-      let lastTop = -99, lastBot = -99;
-      r.nodes.forEach(n => { const x = X(n.s), low = Math.min(...n.inv_in.concat(n.inv_out)), wpx = Math.max(3, n.size / Math.max(1, r.len) * (W - mL - mR));
-        if (n.size > 0) { c.fillStyle = "#f7f2e7cc"; c.strokeStyle = "#1f1811"; c.lineWidth = 1.2; c.fillRect(x - wpx / 2, Y(n.rim), wpx, Y(low - 0.5) - Y(n.rim)); c.strokeRect(x - wpx / 2, Y(n.rim), wpx, Y(low - 0.5) - Y(n.rim)); }
-        if (x - lastTop >= 13) { lastTop = x; c.save(); c.translate(x, mT - 6); c.rotate(-Math.PI / 2); c.textAlign = "left"; c.fillStyle = "#1f1811"; c.font = "600 10.5px " + getComputedStyle(document.body).fontFamily;
-          c.fillText(`${n.id}  TOP ${n.rim.toFixed(2)}`, 0, 0); c.restore(); c.strokeStyle = "#94856b"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, mT - 4); c.lineTo(x, Y(n.rim)); c.stroke(); }
-        if (x - lastBot >= 13) { lastBot = x; const t = [n.inv_in.length ? "IN " + n.inv_in.map(v => v.toFixed(2)).join("/") : "", n.inv_out.length ? "OUT " + n.inv_out[0].toFixed(2) : ""].filter(Boolean).join("  ");
-          c.save(); c.translate(x, H - mB + 4); c.rotate(-Math.PI / 2); c.textAlign = "right"; c.fillStyle = "#4a3f33"; c.font = "10px " + getComputedStyle(document.body).fontFamily; c.fillText(t.length > 15 ? (n.inv_out.length ? "INV " + n.inv_out[0].toFixed(2) : "INV " + low.toFixed(2)) : t, 0, 0); c.restore(); }
+  function profInv(r, s) { const p = r.parts.find(p => s >= p.s0 - 1e-6 && s <= p.s1 + 1e-6); if (p) return { inv: lerpAt(p.prof, s, 1), d: p.d, p };
+    let a = null, b = null; r.parts.forEach(q => { if (q.s1 < s && (!a || q.s1 > a.s1)) a = q; if (q.s0 > s && (!b || q.s0 < b.s0)) b = q; }); if (!a || !b) return null;   // inside a structure, between two pipes
+    const z0 = a.prof[a.prof.length - 1][1], z1 = b.prof[0][1]; return { inv: z0 + (z1 - z0) * (s - a.s1) / Math.max(1e-9, b.s0 - a.s1), d: Math.max(a.d, b.d), p: null }; }
+
+  function designRuns(P) {   // the job's own designed runs
+    const U = (J.util3d && J.util3d.pipes) || [], at = new Map(), used = new Set(), cx = (E) => (E - J.x0) / J.cell, cy = (N) => (N - J.y0) / J.cell;
+    U.forEach((p, i) => { const k = (p.run || "").split(":")[0]; if (!at.has(k)) at.set(k, i); });
+    const lay = (pts, s0, s1) => { const L = planLen(pts) || 1; let a = 0; return pts.map((q, i) => { if (i) a += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) * J.cell; return [s0 + a / L * (s1 - s0), q[0], q[1]]; }); };
+    return P.runs.map(r => {
+      const o = { sys: r.sys, name: r.name, label: "", len: r.len, lf: r.len, design: true, ground: r.ground || [], parts: [], nodes: [], own: new Set(), path: [], given: r.cross || [] };
+      o.nodes = (r.nodes || []).map(n => { const inv = (n.inv_in || []).concat(n.inv_out || []); return Object.assign({ inv_in: [], inv_out: [], d_in: [], d_out: [] }, n, { x: cx(n.E), y: cy(n.N), low: n.low != null ? n.low : inv.length ? Math.min(...inv) : null }); });
+      if (r.wprof) {
+        o.parts = [{ s0: 0, s1: r.len, d: r.d, prof: r.wprof, how: "WPM design", mat: r.kind || "", L: r.len }];
+        if (r.sys === "water") o.label = r.kind || "";
+        const i = U.findIndex((p, i) => !used.has(i) && p.sys === r.sys && (r.sys === "elec" ? (p.run || "").startsWith(r.name + " ") : p.d === r.d && (p.run || "").startsWith(r.kind || "") && Math.abs(planLen(p.p) - r.len) < 1 && Math.abs(p.p[0][2] - p.d / 24 - r.wprof[0][1]) < 0.06));
+        if (i >= 0) { used.add(i); o.own.add(i); o.path = lay(U[i].p, 0, r.len); }
+      } else {
+        o.parts = r.pipes.map(p => ({ s0: p.s0, s1: p.s1, d: p.d, prof: [[p.s0, p.inv0], [p.s1, p.inv1]], slope: p.slope, L: p.L, mat: p.mat, Q: p.Q, cap: p.cap, how: "WPM design" }));
+        for (let i = 0; i + 1 < o.nodes.length; i++) {
+          const a = o.nodes[i], b = o.nodes[i + 1], k = at.get(`${b.id} to ${a.id}`); if (k != null) o.own.add(k);
+          const seg = lay(k != null ? U[k].p.slice().reverse() : [[a.x, a.y], [b.x, b.y]], a.s, b.s); o.path.push(...(i ? seg.slice(1) : seg));
+        }
+      }
+      return o;
+    });
+  }
+  function joinedRuns(U, skip) {   // pipes joined end to end: same system, straightest way through, gravity lines never from one low end to another
+    const P = U.pipes, S = U.structs || [], cell = J.cell, ends = [], half = (p) => p.d / 24, runs = [], num = {};
+    const sid = S.map(s => { if (s.id) return s.id; num[s.sys] = (num[s.sys] || 0) + 1; return `${(STP[s.sys] || ["S"])[0]}-${num[s.sys]}`; });
+    P.forEach((p, i) => [0, 1].forEach(e => {
+      const n0 = p.p.length, a = p.p[e ? n0 - 1 : 0], o = p.p[e ? 0 : n0 - 1]; let b = o;
+      for (let k = 1; k < n0; k++) { b = p.p[e ? n0 - 1 - k : k]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) * cell > 0.5) break; }
+      const n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let st = -1, bd = Infinity;
+      S.forEach((s, k) => { if (s.sys !== p.sys) return; const d = Math.hypot(a[0] - s.x, a[1] - s.y) * cell; if (d <= (s.w || 4) / 2 + 2.5 && d < bd) { bd = d; st = k; } });
+      ends.push({ i, e, x: a[0], y: a[1], z: a[2], dx: (b[0] - a[0]) / n, dy: (b[1] - a[1]) / n, st, low: o[2] - a[2] > 0.02 ? 1 : a[2] - o[2] > 0.02 ? -1 : 0 });
+    }));
+    const cand = [];
+    for (let a = 0; a < ends.length; a++) for (let b = a + 1; b < ends.length; b++) {
+      const A = ends[a], B = ends[b]; if (A.i === B.i || (skip && (skip.has(A.i) || skip.has(B.i)))) continue; const pa = P[A.i], pb = P[B.i]; if (pa.sys !== pb.sys || !!pa.existing !== !!pb.existing) continue;
+      const gap = Math.hypot(A.x - B.x, A.y - B.y) * cell; if (gap > 1.5 && !(A.st >= 0 && A.st === B.st)) continue;
+      const turn = Math.acos(Math.max(-1, Math.min(1, -(A.dx * B.dx + A.dy * B.dy)))) * 57.2958; if (turn > 110) continue;
+      const ia = A.z - half(pa), ib = B.z - half(pb), step = Math.min(Math.abs(ia - ib), Math.abs(A.z + half(pa) - B.z - half(pb))), met = A.st >= 0 && A.st === B.st, soft = SOFT(pa.how) && SOFT(pb.how);
+      let cost = turn + gap + step * 8 + (pa.sys === "elec" ? 0 : Math.abs(pa.d - pb.d) * (GRAV(pa.sys) ? 4 : 2));   // stay on the main line
+      if (GRAV(pa.sys)) {
+        if (A.low * B.low > 0) { if (!soft || step > 0.75) continue; cost += 60; }   // both fall toward the join, or both away
+        else if (A.low * B.low < 0) { const drop = A.low > 0 ? ia - ib : ib - ia; if (drop < (soft ? -0.75 : -0.3) || step > (met ? 12 : 0.75)) continue; }   // arriving invert above the leaving one
+        else if (step > 0.75) continue;
+      } else { if (step > 3) continue; if (pa.run !== pb.run) cost += 20; }
+      cand.push([cost, a, b]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    const mate = new Array(ends.length).fill(-1), up = P.map((p, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    cand.forEach(([c, a, b]) => { if (mate[a] >= 0 || mate[b] >= 0) return; const ra = root(ends[a].i), rb = root(ends[b].i); if (ra === rb) return; up[ra] = rb; mate[a] = b; mate[b] = a; });
+    const seen = new Set(skip || []);
+    P.forEach((p0, i0) => [0, 1].forEach(e0 => {
+      if (seen.has(i0) || mate[2 * i0 + e0] >= 0) return;
+      let i = i0, e = e0; const ch = [];   // [pipe, the end it is entered by]
+      while (true) { seen.add(i); ch.push([i, e]); const m = mate[2 * i + (1 - e)]; if (m < 0) break; i = ends[m].i; e = ends[m].e; }
+      const sys = p0.sys, zA = ends[2 * ch[0][0] + ch[0][1]].z, q = ch[ch.length - 1], zB = ends[2 * q[0] + 1 - q[1]].z;
+      const back = ch.reduce((m, [i, e]) => m + (e ? 1 : -1) * planLen(P[i].p), 0);
+      if (GRAV(sys) ? zA > zB : back > 0) { ch.reverse(); ch.forEach(c => { c[1] = 1 - c[1]; }); }   // station 0+00 at the low end
+      const r = { sys, len: 0, lf: 0, parts: [], nodes: [], own: new Set(), path: [], ex: !!p0.existing }; let s = 0;
+      ch.forEach(([i, e]) => {
+        const p = P[i], pts = e ? p.p.slice().reverse() : p.p, prof = []; r.own.add(i);
+        pts.forEach(v => { const l = r.path[r.path.length - 1]; if (l) s += Math.hypot(v[0] - l[1], v[1] - l[2]) * cell; if (!l || s > l[0] + 1e-6) r.path.push([s, v[0], v[1]]); prof.push([s, v[2] - half(p)]); });
+        const a = prof[0], b = prof[prof.length - 1], L = b[0] - a[0]; r.lf += L;
+        r.parts.push({ s0: a[0], s1: b[0], d: p.d, prof, how: p.how || "", run: p.run || "", mat: "", L, slope: GRAV(sys) && L > 1 ? (b[1] - a[1]) / L * 100 : null });
       });
-      c.font = "10.5px " + getComputedStyle(document.body).fontFamily; c.textAlign = "center"; c.fillStyle = "#1f1811";
-      r.pipes.forEach(p => { const t = `${p.d}" ${p.mat}  ${fmt(p.L)}'  ${p.slope.toFixed(2)}%`, t2 = `${p.d}"  ${p.slope.toFixed(2)}%`, w = X(p.s1) - X(p.s0) - 6, xm = (X(p.s0) + X(p.s1)) / 2, ym = Y((p.inv0 + p.inv1) / 2 + p.d / 24);
-        const use = c.measureText(t).width <= w ? t : c.measureText(t2).width <= w ? t2 : null; if (!use) return;
-        const a = Math.atan2(Y(p.inv1) - Y(p.inv0), X(p.s1) - X(p.s0)); c.save(); c.translate(xm, ym - Math.max(9, p.d / 24 * pxFt + 8)); c.rotate(a); c.fillText(use, 0, 0); c.restore(); });
-    } else {
-      if (el) { let lastTop = -99; r.nodes.forEach((n, i) => { const x = X(n.s), wpx = Math.max(3, n.size / Math.max(1, r.len) * (W - mL - mR));
-        if (i) { c.fillStyle = "#f7f2e7cc"; c.strokeStyle = "#1f1811"; c.lineWidth = 1.2; c.fillRect(x - wpx / 2, Y(n.rim), wpx, Y(n.low) - Y(n.rim)); c.strokeRect(x - wpx / 2, Y(n.rim), wpx, Y(n.low) - Y(n.rim)); }
-        if (x - lastTop >= 13) { lastTop = x; c.save(); c.translate(x, mT - 6); c.rotate(-Math.PI / 2); c.textAlign = "left"; c.fillStyle = "#1f1811"; c.font = "600 10.5px " + getComputedStyle(document.body).fontFamily;
-          c.fillText(`${n.id}  TOP ${n.rim.toFixed(2)}`, 0, 0); c.restore(); c.strokeStyle = "#94856b"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, mT - 4); c.lineTo(x, Y(n.rim)); c.stroke(); } }); }
-      else { c.font = "11px " + getComputedStyle(document.body).fontFamily; c.textAlign = "left"; c.fillStyle = "#1f1811"; c.fillText(`${r.name}: ${r.d} in ${r.kind || "water"} line, 4.0 ft cover, ${fmt(r.len)} LF. Dots = pipes it crosses.`, mL + 8, mT - 14); } }
-    c.textAlign = "left"; c.textBaseline = "top"; c.font = "600 12px " + getComputedStyle(document.body).fontFamily; c.fillStyle = "#1f1811";
-    c.fillText(`${r.name}  ${SYSN[r.sys] || r.sys}  ${fmt(r.len)} LF   STA 0+00 = ${r.sys === "elec" ? "electrical yard" : "downstream end"}   vertical ${((W - mL - mR) / Math.max(1, r.len) > 0 ? (pxFt / ((W - mL - mR) / Math.max(1, r.len))).toFixed(0) : "")}x`, 6, 4);
-    profTable(r);
+      r.len = s; if (s < 1) return;
+      S.forEach((st, k) => {
+        if (st.sys !== sys) return; let bs = 0, bd = Infinity;
+        for (let j = 0; j + 1 < r.path.length; j++) { const a = r.path[j], b = r.path[j + 1], vx = b[1] - a[1], vy = b[2] - a[2], t = Math.min(1, Math.max(0, ((st.x - a[1]) * vx + (st.y - a[2]) * vy) / Math.max(1e-9, vx * vx + vy * vy))), d = Math.hypot(a[1] + t * vx - st.x, a[2] + t * vy - st.y); if (d < bd) { bd = d; bs = a[0] + t * (b[0] - a[0]); } }
+        const w = st.w || 4; if (bd * cell > w / 2 + 2.5) return;
+        const n = { s: bs, id: sid[k], type: (STP[sys] || ["", "Structure"])[1], size: w, rim: st.top, low: st.bot, inv_in: [], inv_out: [], d_in: [], d_out: [], x: st.x, y: st.y, E: J.x0 + st.x * cell, N: J.y0 + st.y * cell }, tol = w / 2 + 3;
+        const put = (out, v, d) => { (out ? n.inv_out : n.inv_in).push(v); (out ? n.d_out : n.d_in).push(d); };
+        r.parts.forEach(p => {
+          const a = p.prof[0][1], b = p.prof[p.prof.length - 1][1], d0 = Math.abs(p.s0 - bs), d1 = Math.abs(p.s1 - bs);
+          if (Math.min(d0, d1) <= tol) { const hi = d1 < d0, here = hi ? b : a, there = hi ? a : b; put(Math.abs(here - there) > 0.02 ? here > there : hi, here, p.d); }   // the pipe leaves from its higher end
+          else if (bs > p.s0 && bs < p.s1) { const v = lerpAt(p.prof, bs, 1); put(false, v, p.d); put(true, v, p.d); }
+        });
+        n.inv = n.inv_in.length + n.inv_out.length ? Math.min(...n.inv_in, ...n.inv_out) : null;
+        ends.forEach(q => { if (q.st === k && !r.own.has(q.i) && !ends.some(o => o !== q && o.i === q.i && o.st === k)) put(q.low < 0, q.z - half(P[q.i]), P[q.i].d); });   // branches into the same structure
+        const inv = n.inv_in.concat(n.inv_out); n.depth = n.rim - (inv.length && sys !== "elec" ? Math.min(...inv) : n.low); r.nodes.push(n);
+      });
+      r.nodes.sort((a, b) => a.s - b.s); runs.push(r);
+    }));
+    const cnt = {};
+    runs.sort((a, b) => b.lf - a.lf).forEach(r => {
+      cnt[r.sys] = (cnt[r.sys] || 0) + 1; r.name = `${SYSP[r.sys] || "P"}-${cnt[r.sys]}`; const L = [...new Set(r.parts.map(p => p.run).filter(Boolean))];
+      r.label = [L.slice(0, 2).join(", ") + (L.length > 2 ? ` and ${L.length - 2} more` : ""), r.ex ? "existing" : ""].filter(Boolean).join(", ");
+    });
+    return runs;
   }
+  const trueNorth = () => !!J.crs && !isStationFrame();
+  function groundRuns() {   // the road centreline on a station grid, otherwise two sections through the middle of the work
+    const mk = (name, a, b, sta0) => {
+      const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))); let p = []; for (let i = 0; i <= n; i++) p.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+      const ok = (q) => isFinite(egZ(q[0], q[1])) || isFinite(fgZ(q[0], q[1])); let i = 0, j = p.length - 1; while (i < j && !ok(p[i])) i++; while (j > i && !ok(p[j])) j--; p = p.slice(i, j + 1); if (p.length < 3) return null;
+      const L = planLen(p); return { sys: "ground", name, label: "", len: L, lf: L, parts: [], nodes: [], own: new Set(), path: p.map((q, k) => [L * k / (p.length - 1), q[0], q[1]]), sta0: sta0 == null ? 0 : sta0 + p[0][0] * J.cell };
+    };
+    if (isStationFrame()) { const y = -J.y0 / J.cell; return [mk("Road centreline", [0, y], [J.nx - 1, y], J.x0)].filter(Boolean); }
+    let c0 = J.nx, c1 = 0, r0 = J.ny, r1 = 0, sx = 0, sy = 0, n = 0;
+    for (let y = 0, k = 0; y < J.ny; y++) for (let x = 0; x < J.nx; x++, k++) if (J.reg[k] !== 255) { if (x < c0) c0 = x; if (x > c1) c1 = x; if (y < r0) r0 = y; if (y > r1) r1 = y; sx += x; sy += y; n++; }
+    if (!n) return []; const row = new Int32Array(J.ny), col = new Int32Array(J.nx), t = trueNorth(); for (let y = 0, k = 0; y < J.ny; y++) for (let x = 0; x < J.nx; x++, k++) if (J.reg[k] !== 255) { row[y]++; col[x]++; }
+    const pick = (a, mid) => { let b = 0; a.forEach((v, i) => { if (v > a[b]) b = i; }); return a[mid] >= a[b] / 2 ? mid : b; }, mx = pick(col, Math.round(sx / n)), my = pick(row, Math.round(sy / n));
+    return [mk(t ? "Section west to east" : "Section left to right", [c0, my], [c1, my]), mk(t ? "Section south to north" : "Section bottom to top", [mx, r0], [mx, r1])].filter(Boolean);
+  }
+  function engRuns() {
+    const hit = PF.cache.get(J); if (hit) return hit;
+    const P = J.profiles, U = J.util3d, has = !!(P && (P.runs || []).length), u = !!(U && (U.pipes || []).length), order = Object.keys(SYSG);
+    const des = has ? designRuns(P) : [], own = new Set(); des.forEach(r => r.own.forEach(p => own.add(p)));
+    const runs = des.concat(u ? joinedRuns(U, own) : [], groundRuns()); runs.sort((a, b) => order.indexOf(a.sys) - order.indexOf(b.sys) || (a.sys === "ground" ? 0 : b.len - a.len));
+    const of = new Map(); runs.forEach((r, i) => r.own.forEach(p => { if (!of.has(p)) of.set(p, i); }));
+    const o = { runs, of, sel: 0, design: has, note: has ? P.note : u ? U.note : "" }; PF.cache.set(J, o); return o;
+  }
+  const lineKind = (p) => (/^\s*(fire|domestic|irrigation|raw|chilled)\b/i.exec((p && p.run) || "") || ["", ""])[1].toLowerCase();
+  function runCross(r) {   // every other pipe whose plan line meets this run
+    if (r.cx) return r.cx; const out = (r.given || []).map(x => Object.assign({}, x)), had = out.length, P = (J.util3d && J.util3d.pipes) || [], T = r.path, tol = 4 / J.cell;
+    P.forEach((p, pi) => {
+      if (r.own.has(pi)) return; let last = -99; const e0 = p.p[0], e1 = p.p[p.p.length - 1];
+      for (let i = 0; i + 1 < p.p.length; i++) {
+        const a = p.p[i], b = p.p[i + 1], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), dx = b[0] - a[0], dy = b[1] - a[1];
+        for (let j = 0; j + 1 < T.length; j++) {
+          const q = T[j], w = T[j + 1]; if (Math.max(q[1], w[1]) < x0 || Math.min(q[1], w[1]) > x1 || Math.max(q[2], w[2]) < y0 || Math.min(q[2], w[2]) > y1) continue;
+          const ux = w[1] - q[1], uy = w[2] - q[2], den = ux * dy - uy * dx; if (Math.abs(den) < 1e-9) continue;
+          const t = ((a[0] - q[1]) * dy - (a[1] - q[2]) * dx) / den, v = ((a[0] - q[1]) * uy - (a[1] - q[2]) * ux) / den; if (t < 0 || t > 1 || v < 0 || v > 1) continue;
+          const s = q[0] + t * (w[0] - q[0]), x = q[1] + t * ux, y = q[2] + t * uy; if (Math.abs(s - last) < 3 || out.some((o, k) => k < had && o.sys === p.sys && Math.abs(o.s - s) < 3)) continue;
+          if (p.sys === r.sys && Math.min(Math.hypot(x - e0[0], y - e0[1]), Math.hypot(x - e1[0], y - e1[1]), Math.hypot(x - T[0][1], y - T[0][2]), Math.hypot(x - T[T.length - 1][1], y - T[T.length - 1][2])) < tol) continue;   // a branch joining, not a crossing
+          const c = { s, sys: p.sys, d: p.d, inv: a[2] + v * (b[2] - a[2]) - p.d / 24, pi, soft: SOFT(p.how) }; last = s;
+          if (p.sys === r.sys && !GRAV(p.sys) && lineKind(p) === lineKind(P[[...r.own][0]])) { const q = crossClear(r, c); if (q && q.clr < 0) continue; }   // a tee or a cross between mains, or between banks
+          if (out.some(o => o.pi != null && o.pi !== pi && o.sys === c.sys && o.d === c.d && Math.abs(o.s - s) < 3 && Math.abs(o.inv - c.inv) < 0.3)) continue;   // two pipes of one line, jointed right here
+          out.push(c);
+        }
+      }
+    });
+    return (r.cx = out.sort((a, b) => a.s - b.s));
+  }
+  function crossClear(r, x) {
+    const w = profInv(r, x.s); if (!w) return null; const over = w.inv - (x.inv + x.d / 12), under = x.inv - (w.inv + w.d / 12), clr = Math.max(over, under), lim = r.sys === "elec" ? 0.95 : 1;
+    return { w, clr, above: over >= under, cls: clr < 0 ? "cl-clash" : clr < lim ? "cl-tight" : "" };
+  }
+  function runLine(r) {   // ground and pipe read along the run; sampled again each time because the grades can be moved
+    const n = Math.max(40, Math.min(1600, Math.ceil(r.len / Math.max(1, J.cell / 2)))), S = []; for (let i = 0; i <= n; i++) S.push(r.len * i / n); r.parts.forEach(p => S.push(p.s0, p.s1)); S.sort((a, b) => a - b);
+    return S.map(s => { const x = r.path.length ? lerpAt(r.path, s, 1) : NaN, y = r.path.length ? lerpAt(r.path, s, 2) : NaN, q = profInv(r, s), w = q && q.p ? q : null; return { s, e: egZ(x, y), f: fgZ(x, y), g: profGround(r, s), inv: w ? w.inv : NaN, d: w ? w.d : 0 }; });
+  }
+  function runStats(r, G) {
+    const t = { min: null, max: null, cut: 0, fill: 0, cutS: 0, fillS: 0 }; let a = 0, n = 0;
+    G.forEach(q => {
+      if (isFinite(q.inv) && isFinite(q.g)) { const c = q.g - q.inv - q.d / 12; a += c; n++; if (!t.min || c < t.min.c) t.min = { c, s: q.s }; if (!t.max || q.g - q.inv > t.max.c) t.max = { c: q.g - q.inv, s: q.s }; }
+      if (isFinite(q.e) && isFinite(q.f)) { const v = q.f - q.e; if (v > t.fill) { t.fill = v; t.fillS = q.s; } if (-v > t.cut) { t.cut = -v; t.cutS = q.s; } }
+    });
+    t.avg = n ? a / n : null; t.x = runCross(r).map(x => crossClear(r, x)).filter(Boolean); t.hit = t.x.filter(x => x.clr < 0).length; t.tight = t.x.filter(x => x.clr >= 0 && x.cls).length; return t;
+  }
+  const runSizes = (r) => { const d = [...new Set(r.parts.map(p => p.d))].sort((a, b) => b - a); return !d.length ? "" : r.sys === "elec" ? `bank ${f2(d[0] / 12, 1)} ft deep` : d.length === 1 ? `${d[0]} in` : `${d[d.length - 1]} to ${d[0]} in`; };
+  const runSoft = (r) => r.parts.filter(p => SOFT(p.how)).reduce((s, p) => s + p.L, 0);
+
+  function renderEngineering() {
+    let n = 0, m = 0; for (let k = 0; k < J.reg.length; k++) if (J.reg[k] !== 255) { n++; m += k; }   // the limits can be redrawn: then the ground sections move
+    const old = PF.cache.get(J), sig = n + ":" + m; if (old && old.sig && old.sig !== sig) { const was = old.runs[old.sel]; PF.cache.delete(J); PF.list = null; const now = engRuns(); now.sel = Math.max(0, now.runs.findIndex(r => was && r.sys === was.sys && r.name === was.name)); } engRuns().sig = sig;
+    const E = engRuns(), R = E.runs, has = R.length > 0, piped = R.filter(r => r.sys !== "ground"); $("eng-none").hidden = has; $("eng-body").hidden = !has;
+    say("eng-sub", `${J.name} \u00b7 ` + (piped.length ? `${piped.length} utility run${piped.length === 1 ? "" : "s"}, ${fmt(piped.reduce((s, r) => s + r.lf, 0))} LF` : "no pipe lines with elevations in this job, ground only")); if (!has) return;
+    if (PF.list !== R) {
+      PF.list = R; const sel = $("profrun"); sel.innerHTML = "";
+      Object.keys(SYSG).forEach(sys => {
+        const og = document.createElement("optgroup"); og.label = SYSG[sys];
+        R.forEach((r, i) => { if (r.sys !== sys) return; const o = document.createElement("option"); o.value = i; o.textContent = [r.name, `${fmt(r.lf)} LF`, runSizes(r), r.nodes.length ? `${r.nodes.length} structure${r.nodes.length === 1 ? "" : "s"}` : "", r.label].filter(Boolean).join(" \u00b7 "); og.appendChild(o); });
+        if (og.children.length) sel.appendChild(og);
+      });
+    }
+    if (PF.job !== J) {
+      PF.job = J; PF.s = null; say("eng-msg", ""); PF.base = J.aerial || J.aerialUrl ? "aerial" : "areas"; $("planview").querySelector('[data-v="north"]').textContent = trueNorth() ? "North up" : "Page up";
+    }
+    const b = $("planbase"), html = (J.aerial || J.aerialUrl || J.crs ? `<option value="aerial">Aerial</option>` : "") + `<option value="areas">Areas</option>` + (J.gradingUrl ? `<option value="grading">${esc(J.gradingLabel || "Grading plan")}</option>` : "");
+    if (PF.baseHtml !== html) { PF.baseHtml = html; b.innerHTML = html; } b.value = PF.base;
+    $("profrun").value = String(E.sel); $("eng-pp").hidden = PF.pane !== "pp"; $("eng-all").hidden = PF.pane !== "all";
+    if (PF.pane === "all") renderRunList(E); else drawEng();
+  }
+  function pickRun(i) {
+    const E = engRuns(); E.sel = Math.max(0, Math.min(E.runs.length - 1, i)); PF.s = null; $("profscroll").scrollLeft = 0;
+    if (PF.pane !== "pp") { PF.pane = "pp"; segPick($("eng-tabs"), $("eng-tabs").querySelector('[data-v="pp"]')); } renderEngineering();
+  }
+  function renderRunList(E) {
+    $("engtable").querySelector("tbody").innerHTML = E.runs.map((r, i) => {
+      if (r.sys === "ground") return ""; const t = runStats(r, runLine(r)), soft = runSoft(r), tight = t.hit + t.tight;
+      return `<tr data-i="${i}"><td class="l"><button type="button" class="quiet">${esc(r.name)}</button></td><td class="l">${esc(SYSG[r.sys] || r.sys)}</td><td class="l">${esc(r.label)}</td><td class="num">${fmt(r.lf)}</td><td>${runSizes(r)}</td><td class="num">${r.nodes.length || ""}</td>` +
+        `<td class="num${t.min && t.min.c < 0 ? " cl-clash" : ""}">${t.min ? f2(t.min.c, 1) : "\u2013"}</td><td class="num">${t.max ? f2(t.max.c, 1) : "\u2013"}</td><td class="num">${t.x.length || ""}</td><td class="num${t.hit ? " cl-clash" : tight ? " cl-tight" : ""}">${tight || ""}</td>` +
+        `<td class="l">${r.parts.every(p => p.how === "WPM design") ? "WPM design" : soft <= 0 ? "the job's pipe data" : soft >= r.lf - 1 ? "assumed" : `${fmt(soft)} LF assumed`}</td></tr>`;
+    }).join("") || `<tr><td class="l" colspan="11">No pipe lines with elevations in this job. The ground sections are on the plan and profile tab.</td></tr>`;
+  }
+
+  function engCanvas(id, W, H) {
+    const cv = $(id), dpr = Math.min(window.devicePixelRatio || 1, 16000 / W), c = cv.getContext("2d"); cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = cssVar("--panel"); c.fillRect(0, 0, W, H); return { c, dpr };
+  }
+  function drawEng(again) {
+    const E = engRuns(), r = E.runs[E.sel], box = $("profscroll"); if (!r || !box.clientWidth) return; PF.run = r; PF.w = box.clientWidth;
+    const G = runLine(r), st = runStats(r, G), W = Math.round(Math.max(640, box.clientWidth) * (+$("profzoom").value || 1)), soft = runSoft(r), pipe = r.parts.length > 0, at = (s) => "STA " + rsta(r, s);
+    $("eng-title").textContent = r.name; $("eng-lab").textContent = r.label; $("eng-prev").disabled = E.sel <= 0; $("eng-next").disabled = E.sel >= E.runs.length - 1;
+    $("eng-tiles").innerHTML = (pipe ? [
+      tileHtml("Run length", fmt(r.lf), "LF \u00b7 " + runSizes(r)),
+      tileHtml("Least cover", st.min ? f2(st.min.c, 1) : "\u2013", st.min ? `ft \u00b7 ${at(st.min.s)}${st.min.c < 0 ? ", pipe above grade" : ""}` : "no ground along this run", st.min && st.min.c < 0 ? "cut" : ""),
+      tileHtml("Average cover", f2(st.avg, 1), "ft over the pipe"),
+      tileHtml(r.sys === "elec" ? "Deepest bank" : "Deepest invert", st.max ? f2(st.max.c, 1) : "\u2013", st.max ? `ft below grade \u00b7 ${at(st.max.s)}` : "no ground along this run"),
+      tileHtml("Crossings", String(st.x.length), st.hit || st.tight ? `${st.hit} touching \u00b7 ${st.tight} under 1 ft clear` : st.x.length ? "all 1 ft clear or better" : "no other pipes crossed", st.hit ? "cut" : "")] : [
+      tileHtml("Section length", fmt(r.lf), "LF"),
+      tileHtml("Deepest cut", f2(st.cut, 1), st.cut ? "ft \u00b7 " + at(st.cutS) : "ft", "cut"),
+      tileHtml("Highest fill", f2(st.fill, 1), st.fill ? "ft \u00b7 " + at(st.fillS) : "ft", "fill"),
+      tileHtml("Pipes crossed", String(runCross(r).length), "at their plan depths")]).join("");
+    drawPlan(E, r, W); drawProfile(r, G, W); profTable(r);
+    const notes = []; if (pipe && (r.design || !E.design) && E.note) notes.push(E.note);
+    if (pipe) {
+      notes.push(`Station 0+00 is at the ${r.sys === "elec" && r.design ? "electrical yard" : GRAV(r.sys) ? "low end" : "start of the line as drawn"}. Cover is to finish grade, or to existing ground outside the limits.`);
+      if (!r.design) {
+        notes.push("The job file holds this line as separate pipes. This page joined them end to end into runs and numbered the runs, and any structure without a name, itself. Those numbers are not plan numbers.");
+        const how = new Map(); r.parts.forEach(p => { const k = p.how || "not stated"; how.set(k, (how.get(k) || 0) + p.L); });
+        [...how].sort((a, b) => b[1] - a[1]).slice(0, 6).forEach(([k, v]) => notes.push(`Depth, ${fmt(v)} LF: ${k}.`)); if (how.size > 6) notes.push(`${how.size - 6} more depth sources on this run; the Pipe table lists them.`);
+      }
+      const back = r.parts.filter(p => p.slope < -0.02); if (back.length) notes.push(`${back.length} pipe${back.length === 1 ? "" : "s"} on this run (${fmt(back.reduce((s, p) => s + p.L, 0))} LF) ${back.length === 1 ? "falls" : "fall"} away from the low end. Check the direction of flow there.`);
+      if (soft > 0) notes.push(`${fmt(soft)} of ${fmt(r.lf)} LF is at an assumed depth. Get the real inverts before anyone builds or stakes from this.`);
+    }
+    notes.push(`Grades are read from the job's surfaces on a ${J.cell} ft grid${state.dz ? `, with finish grade moved ${f2(state.dz)} ft` : ""}.`); if (G.some(q => !isFinite(q.g))) notes.push("The ground line stops where the job has no surface."); if (!r.path.length) notes.push("This run has no matching line in the plan data, so only the profile is drawn.");
+    $("eng-notes").innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join(""); moveCursor(PF.s); if (again !== true && box.clientWidth !== PF.w) drawEng(true);
+  }
+  function baseImage(kind) {   // aerial or grading plan; while it loads the plan is drawn without it, and again when it arrives
+    if (kind !== "aerial" && kind !== "grading") return null; if (J[kind]) return J[kind];
+    if (J[kind + "Err"]) { $("planmsg").textContent = kind === "aerial" ? "No aerial: " + J.aerialErr : J.gradingErr; return null; }
+    if (kind === "aerial") wantAerial(); else wantGrading(); $("planmsg").textContent = "Loading image\u2026"; const job = J;
+    if (!job.engWait) { job.engWait = true; setTimeout(() => { job.engWait = false; if (J === job && MOD === "engineering" && PF.pane === "pp") drawEng(); }, 400); } return null;
+  }
+  function areaImage() {   // the area map as a picture, one pixel a cell, clear outside the limits
+    const { nx, ny, reg } = J, cv = document.createElement("canvas"); cv.width = nx; cv.height = ny; const c = cv.getContext("2d"), im = c.createImageData(nx, ny), q = im.data, rgb = J.regions.map(g => hexToRgb(colors[g.type] || colors.other)), oth = hexToRgb(colors.other);
+    for (let y = 0, k = 0; y < ny; y++) for (let x = 0; x < nx; x++, k++) if (reg[k] !== 255) { const p = ((ny - 1 - y) * nx + x) * 4, g = rgb[reg[k]] || oth; q[p] = g[0]; q[p + 1] = g[1]; q[p + 2] = g[2]; q[p + 3] = 75; }
+    c.putImageData(im, 0, 0); return cv;
+  }
+  function drawPlan(E, r, W) {
+    const msg = $("planmsg"), cell = J.cell, T = r.path, zoom = +$("profzoom").value || 1, mL = 58, mR = 18, pw = W - mL - mR, Hmax = { 1: 380, 2: 520, 4: 720, 8: 960 }[zoom] || 380, fs = getComputedStyle(document.body).fontFamily; msg.textContent = "";
+    PF.plan = null; if (!T.length) { const { c } = engCanvas("plancv", W, 60); c.fillStyle = cssVar("--muted"); c.font = "12px " + fs; c.fillText("No plan line for this run.", mL, 34); return; }
+    const ink = cssVar("--fg"), mut = cssVar("--muted"), pan = cssVar("--panel"), a = T[0], b = T[T.length - 1], ang = PF.view === "run" && Math.hypot(b[1] - a[1], b[2] - a[2]) > 1e-6 ? Math.atan2(b[2] - a[2], b[1] - a[1]) : 0, ca = Math.cos(ang), sa = Math.sin(ang);
+    const rot = (x, y) => [(x * ca + y * sa) * cell, (-x * sa + y * ca) * cell]; let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; T.forEach(q => { const [u, v] = rot(q[1], q[2]); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
+    // the plan uses the profile's horizontal scale when the run fits, so stations sit over each other
+    const pad = 44, k0 = pw / Math.max(1, r.len), k = Math.min(k0, pw / Math.max(1, u1 - u0), (Hmax - 2 * pad) / Math.max(1, v1 - v0)), H = Math.round(Math.max(260, Math.min(Hmax, (v1 - v0) * k + 2 * pad))), lined = PF.view === "run" && k > k0 * 0.995;
+    const ox = (lined ? mL : mL + (pw - (u1 - u0) * k) / 2) - u0 * k, oy = H / 2 + (v0 + v1) / 2 * k, X = (x, y) => { const [u, v] = rot(x, y); return [ox + u * k, oy - v * k]; };
+    const { c, dpr: d } = engCanvas("plancv", W, H), pic = baseImage(PF.base), im = pic || areaImage();
+    {
+      const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, p = X(-0.5, J.ny - 0.5), q = X(J.nx - 0.5, J.ny - 0.5), s = X(-0.5, -0.5);
+      c.save(); c.setTransform(d * (q[0] - p[0]) / iw, d * (q[1] - p[1]) / iw, d * (s[0] - p[0]) / ih, d * (s[1] - p[1]) / ih, d * p[0], d * p[1]); c.imageSmoothingEnabled = !!pic; c.imageSmoothingQuality = "high"; c.drawImage(im, 0, 0); c.restore();
+      if (pic && PF.base === "aerial") { c.fillStyle = pan; c.globalAlpha = 0.28; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    }
+    const ring = (g) => { g.forEach((q, i) => { const p = X(q[0], q[1]); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.closePath(); };
+    J.regions.forEach(g => (g.rings || []).forEach(poly => { c.beginPath(); poly.forEach(ring); c.globalAlpha = pic ? 0.55 : 0.8; c.strokeStyle = pic ? pan : mut; c.lineWidth = 0.8; c.stroke(); c.globalAlpha = 1; }));
+    c.setLineDash([8, 5]); c.strokeStyle = ink; c.lineWidth = 1.2; (J.limitsRings || []).forEach(poly => { c.beginPath(); poly.forEach(ring); c.stroke(); }); c.setLineDash([]);
+    const P = (J.util3d && J.util3d.pipes) || [], line = (pts, i) => { c.beginPath(); pts.forEach((q, j) => { const p = X(q[i], q[i + 1]); j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); }; c.lineJoin = c.lineCap = "round";
+    P.forEach((p, i) => { if (r.own.has(i)) return; line(p.p, 0); if (pic) { c.strokeStyle = pan; c.globalAlpha = 0.75; c.lineWidth = 3.4; c.stroke(); c.globalAlpha = 1; } c.setLineDash(p.existing ? [6, 4] : []); c.strokeStyle = PROFC[p.sys] || mut; c.lineWidth = 1.6; c.stroke(); c.setLineDash([]); });
+    ((J.util3d && J.util3d.structs) || []).forEach(s => { const p = X(s.x, s.y), w = Math.max(4, (s.w || 4) * k); c.fillStyle = pan; c.strokeStyle = PROFC[s.sys] || mut; c.lineWidth = 1.2; c.fillRect(p[0] - w / 2, p[1] - w / 2, w, w); c.strokeRect(p[0] - w / 2, p[1] - w / 2, w, w); });
+    line(T, 1); c.strokeStyle = pan; c.lineWidth = 8; c.stroke(); c.strokeStyle = PROFC[r.sys] || ink; c.lineWidth = 4; c.stroke();
+    runCross(r).forEach(x => { const p = X(lerpAt(T, x.s, 1), lerpAt(T, x.s, 2)); c.beginPath(); c.arc(p[0], p[1], 4, 0, 6.2832); c.fillStyle = pan; c.fill(); c.strokeStyle = PROFC[x.sys] || mut; c.lineWidth = 2; c.stroke(); });
+    const north = trueNorth(), bar = [10, 20, 50, 100, 200, 500, 1000, 2000].filter(q => q * k <= 130).pop() || 10, taken = [[0, H - 40, bar * k + 76, H]]; if (north) taken.push([W - 60, 6, W, 66]);
+    const text = (t, x, y, f, st) => {   // skipped when it would land on another label
+      c.font = f; const w = c.measureText(t).width, B = [x - 2, y - 8, x + w + 2, y + 7]; if (B[0] < 2 || B[1] < 2 || B[2] > W - 2 || B[3] > H - 2 || taken.some(q => B[0] < q[2] && B[2] > q[0] && B[1] < q[3] && B[3] > q[1])) return false;
+      taken.push(B); c.textAlign = "left"; c.textBaseline = "middle"; c.lineWidth = 3.5; c.strokeStyle = pan; c.strokeText(t, x, y); c.fillStyle = st; c.fillText(t, x, y); return true; };
+    r.nodes.forEach(n => { const p = X(n.x, n.y), w = Math.max(7, n.size * k); c.fillStyle = pan; c.strokeStyle = ink; c.lineWidth = 1.5; c.fillRect(p[0] - w / 2, p[1] - w / 2, w, w); c.strokeRect(p[0] - w / 2, p[1] - w / 2, w, w); });
+    let left = 0; r.nodes.forEach(n => { const p = X(n.x, n.y), f = "600 11px " + fs; if (!text(n.id, p[0] + 8, p[1] - 12, f, ink) && !text(n.id, p[0] + 8, p[1] + 13, f, ink)) left++; });
+    const ds = [50, 100, 200, 500, 1000, 2000, 5000].find(q => q * k > 64) || 10000, s00 = r.sta0 || 0;
+    for (let s = Math.ceil(s00 / ds) * ds - s00; s <= r.len; s += ds) {
+      const e = Math.max(1, 6 / k), p = X(lerpAt(T, s, 1), lerpAt(T, s, 2)), q0 = X(lerpAt(T, s - e, 1), lerpAt(T, s - e, 2)), q1 = X(lerpAt(T, s + e, 1), lerpAt(T, s + e, 2)), L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1, nx = -(q1[1] - q0[1]) / L, ny = (q1[0] - q0[0]) / L;
+      c.strokeStyle = ink; c.lineWidth = 1.4; c.beginPath(); c.moveTo(p[0] - nx * 7, p[1] - ny * 7); c.lineTo(p[0] + nx * 7, p[1] + ny * 7); c.stroke(); text(rsta(r, s).replace(".0", ""), p[0] + nx * 14 - (Math.abs(nx) < 0.5 ? 14 : nx < 0 ? 34 : 0), p[1] + ny * 16, "11px " + fs, mut);
+    }
+    c.fillStyle = pan; c.globalAlpha = 0.85; c.fillRect(8, H - 32, bar * k + 62, 26); c.globalAlpha = 1; c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(16, H - 22); c.lineTo(16, H - 15); c.lineTo(16 + bar * k, H - 15); c.lineTo(16 + bar * k, H - 22); c.stroke();
+    c.font = "11px " + fs; c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = ink; c.fillText(`${bar} ft`, 22 + bar * k, H - 17);
+    if (north) {
+      const x = W - 34, y = 34, nx = sa, ny = -ca; c.fillStyle = pan; c.globalAlpha = 0.85; c.beginPath(); c.arc(x, y, 26, 0, 6.2832); c.fill(); c.globalAlpha = 1; c.fillStyle = ink; c.beginPath(); c.moveTo(x + nx * 10, y + ny * 10); c.lineTo(x - nx * 14 - ny * 6, y - ny * 14 + nx * 6); c.lineTo(x - nx * 9, y - ny * 9); c.lineTo(x - nx * 14 + ny * 6, y - ny * 14 - nx * 6); c.closePath(); c.fill();
+      c.font = "600 11px " + fs; c.textAlign = "center"; c.fillText("N", x + nx * 18, y + ny * 18);
+    }
+    PF.plan = { X, k, H, W };
+    if (!msg.textContent) msg.textContent = [lined && r.len - (u1 - u0) < r.len * 0.02 ? "stations line up with the profile" : "", left ? `${left} structure name${left === 1 ? "" : "s"} left off for room; widen to see them` : ""].filter(Boolean).join(" \u00b7 ");
+  }
+  function drawProfile(r, G, W) {
+    const H = 440, { c } = engCanvas("profcv", W, H), pan = cssVar("--panel"), ink = cssVar("--fg"), mut = cssVar("--muted"), lin = cssVar("--line-2"), cut = cssVar("--cut"), fil = cssVar("--fill"), fs = getComputedStyle(document.body).fontFamily;
+    const col = PROFC[r.sys] || ink, grav = GRAV(r.sys), N = r.nodes, XS = runCross(r), mL = 58, mR = 18, mT = N.length ? 118 : 24, mB = grav && N.length ? 100 : 34, pw = W - mL - mR;
+    $("eng-asm").hidden = !r.parts.some(p => SOFT(p.how)); $("eng-pk").hidden = !r.parts.length; $("eng-pk").querySelector("i").style.background = col; $("profinfo").textContent = ""; PF.geom = null;
+    let lo = Infinity, hi = -Infinity; const see = (z) => { if (z != null && isFinite(z)) { lo = Math.min(lo, z); hi = Math.max(hi, z); } };
+    G.forEach(q => { see(q.e); see(q.f); see(q.g); see(q.inv); see(q.inv + q.d / 12); }); N.forEach(n => { see(n.rim); see(n.low); }); XS.forEach(x => { see(x.inv); see(x.inv + x.d / 12); });
+    if (lo === Infinity) { c.fillStyle = mut; c.font = "13px " + fs; c.fillText("No elevations along this line.", mL, 60); return; }
+    const gap = Math.max(1, (hi - lo) * 0.06); lo = Math.floor(lo - gap); hi = Math.ceil(hi + gap);
+    const X = s => mL + s / Math.max(1, r.len) * pw, pf = (H - mT - mB) / (hi - lo), Y = z => mT + (hi - z) * pf; PF.geom = { X, Y, mL, mR, mT, mB, W, H, len: r.len };
+    const dz = [1, 2, 5, 10, 20, 50].find(q => q * pf >= 24) || 100; c.lineWidth = 1; c.font = "11px " + fs; c.textBaseline = "middle"; c.textAlign = "right";
+    for (let z = Math.ceil(lo / dz) * dz; z <= hi; z += dz) { c.strokeStyle = lin; c.beginPath(); c.moveTo(mL, Y(z)); c.lineTo(W - mR, Y(z)); c.stroke(); c.fillStyle = mut; c.fillText(String(z), mL - 7, Y(z)); }
+    const ds = [50, 100, 200, 500, 1000, 2000, 5000].find(q => pw * q / Math.max(1, r.len) > 70) || 10000, s00 = r.sta0 || 0; c.textAlign = "center"; c.textBaseline = "top";
+    for (let s = Math.ceil(s00 / ds) * ds - s00; s <= r.len; s += ds) { c.strokeStyle = lin; c.beginPath(); c.moveTo(X(s), mT); c.lineTo(X(s), H - mB); c.stroke(); c.fillStyle = mut; c.fillText(rsta(r, s).replace(".0", ""), X(s), H - 18); }
+    // cut and fill between the two grounds
+    c.globalAlpha = 0.13;
+    for (let i = 0; i + 1 < G.length; i++) { const a = G[i], b = G[i + 1]; if (![a.e, a.f, b.e, b.f].every(isFinite)) continue; c.fillStyle = a.f + b.f < a.e + b.e ? cut : fil; c.beginPath(); c.moveTo(X(a.s), Y(a.e)); c.lineTo(X(b.s), Y(b.e)); c.lineTo(X(b.s), Y(b.f)); c.lineTo(X(a.s), Y(a.f)); c.closePath(); c.fill(); }
+    c.globalAlpha = 1; c.lineJoin = "round";
+    r.parts.forEach(p => {
+      c.beginPath(); p.prof.concat(p.prof.slice().reverse().map(q => [q[0], q[1] + p.d / 12])).forEach((q, i) => i ? c.lineTo(X(q[0]), Y(q[1])) : c.moveTo(X(q[0]), Y(q[1]))); c.closePath();
+      c.globalAlpha = 0.3; c.fillStyle = col; c.fill(); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash(SOFT(p.how) ? [5, 3] : []); c.stroke(); c.setLineDash([]);
+    });
+    const trace = (k) => { let on = false; c.beginPath(); G.forEach(q => { if (!isFinite(q[k])) { on = false; return; } if (on) c.lineTo(X(q.s), Y(q[k])); else c.moveTo(X(q.s), Y(q[k])); on = true; }); c.stroke(); };
+    c.strokeStyle = mut; c.lineWidth = 1.4; c.setLineDash([7, 4]); trace("e"); c.setLineDash([]); c.strokeStyle = ink; c.lineWidth = 2; trace(G.some(q => isFinite(q.f)) || G.some(q => isFinite(q.e)) ? "f" : "g");
+    XS.forEach(x => { const ry = Math.max(3, x.d / 24 * pf); c.fillStyle = PROFC[x.sys] || mut; c.beginPath(); c.ellipse(X(x.s), Y(x.inv + x.d / 24), Math.max(3, Math.min(ry, 7)), ry, 0, 0, 6.2832); c.fill(); c.strokeStyle = pan; c.lineWidth = 1; c.stroke(); });
+    const up = (t, x, y, al, f) => { c.save(); c.translate(x, y); c.rotate(-Math.PI / 2); c.textAlign = al; c.textBaseline = "middle"; c.font = f; c.fillStyle = ink; c.fillText(t, 0, 0); c.restore(); }; let lt = -99, lb = -99, left = 0;
+    N.forEach(n => {
+      const x = X(n.s), w = Math.max(4, n.size / Math.max(1, r.len) * pw), bot = n.low == null ? n.rim : r.design && grav ? n.low - 0.5 : n.low;
+      if (n.size > 0) { c.fillStyle = pan; c.globalAlpha = 0.8; c.fillRect(x - w / 2, Y(n.rim), w, Y(bot) - Y(n.rim)); c.globalAlpha = 1; c.strokeStyle = ink; c.lineWidth = 1.3; c.strokeRect(x - w / 2, Y(n.rim), w, Y(bot) - Y(n.rim)); }
+      if (x - lt >= 14) { lt = x; up(`${n.id}  TOP ${f2(n.rim)}`, x, mT - 8, "left", "600 11px " + fs); c.strokeStyle = mut; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, mT - 5); c.lineTo(x, Y(n.rim)); c.stroke(); } else left++;
+      if (grav && x - lb >= 14 && (n.inv_in.length || n.inv_out.length)) { lb = x; up(`INV ${f2(n.inv != null ? n.inv : n.inv_out.length ? n.inv_out[0] : Math.min(...n.inv_in))}`, x, H - mB + 6, "right", "11px " + fs); }
+    });
+    c.textBaseline = "middle"; c.textAlign = "center"; c.font = "11px " + fs;
+    r.parts.forEach(p => {
+      const x0 = X(p.s0), x1 = X(p.s1), w = x1 - x0 - 8, sz = r.sys === "elec" ? "duct bank" : `${p.d} in`, sl = p.slope != null ? `${f2(p.slope)}%` : "", t = [[sz, p.mat, `${fmt(p.L)} ft`, sl], [sz, sl], [sz]].map(q => q.filter(Boolean).join("  ")).find(q => c.measureText(q).width <= w); if (!t) return;
+      const y = Y(lerpAt(p.prof, (p.s0 + p.s1) / 2, 1)) + 12, a = grav ? Math.atan2(Y(p.prof[p.prof.length - 1][1]) - Y(p.prof[0][1]), x1 - x0) : 0;
+      c.save(); c.translate((x0 + x1) / 2, Math.min(y, H - mB - 8)); c.rotate(a); c.lineWidth = 3.5; c.strokeStyle = pan; c.strokeText(t, 0, 0); c.fillStyle = ink; c.fillText(t, 0, 0); c.restore();
+    });
+    c.strokeStyle = mut; c.lineWidth = 1; c.strokeRect(mL, mT, pw, H - mT - mB);
+    const ex = pf / (pw / Math.max(1, r.len)); $("profinfo").textContent = `vertical ${ex >= 9.5 ? fmt(ex) : f2(ex, 1)}x` + (left ? ` \u00b7 ${left} structure label${left === 1 ? "" : "s"} left off for room` : "");
+  }
+  const bankAt = (r, n) => { if (n.top != null && n.bot != null) return [n.top, n.bot]; const w = profInv(r, Math.max(r.parts[0].s0, Math.min(r.parts[r.parts.length - 1].s1, n.s))); return w ? [w.inv + w.d / 12, w.inv] : [null, null]; };   // top and bottom of the duct bank at a manhole
   function profTable(r) {
-    const th = $("proftable").querySelector("thead"), tb = $("proftable").querySelector("tbody"), td = (v) => `<td>${v}</td>`;
-    if (r.sys === "elec") { th.innerHTML = "<tr><th>STA</th><th>Item</th><th>Top (rim) / ground</th><th>Top of bank</th><th>Bottom of bank</th><th>Cover ft</th><th>Other pipe invert</th><th>Clear ft</th><th>E / N</th></tr>";
-      const rows = r.nodes.map(n => ({ s: n.s, h: `<tr>${td(sta(n.s))}${td(`<b>${n.id}</b> ${n.type}`)}${td(n.rim.toFixed(2))}${td(n.top.toFixed(2))}${td(n.bot.toFixed(2))}${td((n.rim - n.top).toFixed(1))}${td("")}${td("")}${td(`${fmt(n.E, 0)} / ${fmt(n.N, 0)}`)}</tr>` }));
-      r.cross.forEach(x => { const w = profInv(r, x.s); if (!w) return; const over = w.inv - (x.inv + x.d / 12), under = x.inv - (w.inv + r.d / 12), clr = Math.max(over, under), gz = profGround(r, x.s);
-        rows.push({ s: x.s, h: `<tr>${td(sta(x.s))}${td(`Crosses ${SYSN[x.sys].toLowerCase()} ${x.d} in, ${over >= under ? "bank over the pipe" : "bank under the pipe"}`)}${td(gz.toFixed(2))}${td((w.inv + r.d / 12).toFixed(2))}${td(w.inv.toFixed(2))}${td((gz - w.inv - r.d / 12).toFixed(1))}${td(x.inv.toFixed(2))}<td class="${clr < 0 ? "cl-clash" : clr < 0.95 ? "cl-tight" : ""}">${clr.toFixed(2)}</td>${td("")}</tr>` }); });
-      tb.innerHTML = rows.sort((a, b) => a.s - b.s).map(o => o.h).join(""); return; }
-    if (r.sys === "water") { th.innerHTML = "<tr><th>Crossing STA</th><th>Crosses</th><th>Other pipe invert</th><th>Water invert</th><th>Water top</th><th>Ground</th><th>Clear ft</th></tr>";
-      tb.innerHTML = r.cross.slice().sort((a, b) => a.s - b.s).map(x => { const w = profInv(r, x.s); if (!w) return ""; const over = w.inv - (x.inv + x.d / 12), under = x.inv - (w.inv + r.d / 12), clr = Math.max(over, under);
-        return `<tr>${td(sta(x.s))}${td(`${SYSN[x.sys]} ${x.d} in ${over >= under ? "under the water line" : "over the water line"}`)}${td(x.inv.toFixed(2))}${td(w.inv.toFixed(2))}${td((w.inv + r.d / 12).toFixed(2))}${td(profGround(r, x.s).toFixed(2))}<td class="${clr < 0 ? "cl-clash" : clr < 1 ? "cl-tight" : ""}">${clr.toFixed(2)}</td></tr>`; }).join("") || `<tr><td colspan="7">No crossings on this line.</td></tr>`; return; }
-    th.innerHTML = "<tr><th>Structure</th><th>Type</th><th>STA</th><th>Top</th><th>Invert in</th><th>Invert out</th><th>Depth ft</th><th>Pipe upstream</th><th>Length ft</th><th>Slope %</th>" + (r.sys === "storm" ? "<th>Q / full cfs</th>" : "") + "<th>E / N</th></tr>";
-    tb.innerHTML = r.nodes.map((n, i) => { const p = r.pipes[i];
-      return `<tr>${td(n.id)}${td(n.type)}${td(sta(n.s))}${td(n.rim.toFixed(2))}${td(n.inv_in.map((v, k) => `${v.toFixed(2)} (${n.d_in[k]}")`).join(", "))}${td(n.inv_out.map((v, k) => `${v.toFixed(2)} (${n.d_out[k]}")`).join(", "))}${td(n.depth.toFixed(1))}${td(p ? `${p.d} in ${p.mat}` : "")}${td(p ? fmt(p.L, 1) : "")}${td(p ? p.slope.toFixed(2) : "")}${r.sys === "storm" ? td(p && p.Q != null ? `${fmt(p.Q, 1)} / ${fmt(p.cap, 1)}` : "") : ""}${td(`${fmt(n.E, 0)} / ${fmt(n.N, 0)}`)}</tr>`; }).join("");
+    const T = $("proftable"), td = (v, c) => `<td class="${c || "num"}">${v}</td>`, l = (v) => td(v, "l"), XS = runCross(r), n = { pipe: r.parts.length, st: r.nodes.length, x: XS.length }, tab = n[PF.tab] ? PF.tab : ["pipe", "st", "x"].find(k => n[k]) || "x"; let rows = [];
+    $("proftabs").querySelectorAll("button").forEach(b => { const v = b.dataset.v; b.disabled = !n[v]; b.setAttribute("aria-pressed", v === tab); b.textContent = `${{ pipe: "Pipe", st: "Structures", x: "Crossings" }[v]} ${n[v]}`; });
+    const head = (h) => { T.querySelector("thead").innerHTML = "<tr>" + h.map(t => t[0] === "<" ? `<th class="l">${t.slice(1)}</th>` : `<th>${t}</th>`).join("") + "</tr>"; }, xy = trueNorth() ? "E / N" : "X / Y", en = (q) => `${fmt(q.E, 0)} / ${fmt(q.N, 0)}`;   // a leading < marks a left-aligned column
+    if (tab === "pipe") {
+      const q = r.parts.some(p => p.Q != null), cv = (s, v, d) => { const g = profGround(r, s) - v - d / 12; return td(f2(g, 1), "num" + (g < 0 ? " cl-clash" : "")); };
+      head(["<From STA", "<To STA", "<Size", "Length ft", "Invert, low station", "Invert, high station", "Slope %", "Cover, low station ft", "Cover, high station ft"].concat(q ? ["Flow / full cfs"] : [], ["<Depth from"]));
+      rows = r.parts.map(p => { const a = p.prof[0][1], b = p.prof[p.prof.length - 1][1]; return l(rsta(r, p.s0)) + l(rsta(r, p.s1)) + l(esc([r.sys === "elec" ? "Duct bank" : `${p.d} in`, p.mat].filter(Boolean).join(" "))) + td(fmt(p.L, 1)) + td(f2(a)) + td(f2(b)) + td(p.slope != null ? f2(p.slope) : "") + cv(p.s0, a, p.d) + cv(p.s1, b, p.d) + (q ? td(p.Q != null ? `${fmt(p.Q, 1)} / ${fmt(p.cap, 1)}` : "") : "") + l(esc(p.how)); });
+    } else if (tab === "st") {
+      const inv = (v, d) => v.map((z, k) => `${f2(z)} (${d[k]} in)`).join(", "), el = r.sys === "elec"; head(["<Structure", "<Type", "<STA", "Top"].concat(el ? ["Top of bank", "Bottom of bank", "Floor"] : ["Invert in", "Invert out"], ["Depth ft", xy]));
+      rows = r.nodes.map(q => l(`<b>${esc(q.id)}</b>`) + l(esc(q.type)) + l(rsta(r, q.s)) + td(f2(q.rim)) + (el ? td(f2(bankAt(r, q)[0])) + td(f2(bankAt(r, q)[1])) + td(f2(q.low)) + td(f2(q.rim - q.low, 1)) : td(inv(q.inv_in, q.d_in)) + td(inv(q.inv_out, q.d_out)) + td(f2(q.depth, 1))) + td(en(q)));
+    } else {
+      head(["<STA", "<Crosses", "Its invert", "Its top"].concat(r.parts.length ? ["This line's invert", "This line's top"] : [], ["Ground"], r.parts.length ? ["Clear ft"] : []));
+      rows = XS.map(x => { const v = crossClear(r, x), what = x.sys === "elec" ? "Duct bank" : `${SYSN[x.sys] || x.sys} ${x.d} in`; return l(rsta(r, x.s)) + l(esc(what + (v ? v.above ? ", passing under" : ", passing over" : "") + (x.soft ? " (assumed depth)" : ""))) + td(f2(x.inv)) + td(f2(x.inv + x.d / 12)) + (r.parts.length ? td(v ? f2(v.w.inv) : "") + td(v ? f2(v.w.inv + v.w.d / 12) : "") : "") + td(f2(profGround(r, x.s))) + (r.parts.length ? td(v ? f2(v.clr) : "", "num " + (v ? v.cls : "")) : ""); });
+    }
+    T.querySelector("tbody").innerHTML = rows.map(h => `<tr>${h}</tr>`).join("") || `<tr><td class="l">Nothing to list on this line.</td></tr>`;
   }
-  async function profCsv() {
-    const P = J && J.profiles; if (!P) return; const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const rows = [["System", "Run", "Structure", "Type", "STA", "Top (rim)", "Invert in", "Invert out", "Depth ft", "Pipe upstream in", "Material", "Length ft", "Slope %", "Q cfs", "Full capacity cfs", "Easting", "Northing"]];
-    P.runs.forEach(r => { if (r.sys === "water") return;
-      if (r.sys === "elec") { r.nodes.forEach(n => rows.push(["Electrical duct bank", r.name, n.id, n.type, sta(n.s), n.rim.toFixed(2), "top of bank " + n.top.toFixed(2), "bottom of bank " + n.bot.toFixed(2), n.depth.toFixed(1), "", r.kind, "", "", "", "", n.E.toFixed(1), n.N.toFixed(1)])); return; }
-      r.nodes.forEach((n, i) => { const p = r.pipes[i];
-      rows.push([SYSN[r.sys], r.name, n.id, n.type, sta(n.s), n.rim.toFixed(2), n.inv_in.map(v => v.toFixed(2)).join(" / "), n.inv_out.map(v => v.toFixed(2)).join(" / "), n.depth.toFixed(1), p ? p.d : "", p ? p.mat : "", p ? p.L.toFixed(1) : "", p ? p.slope.toFixed(2) : "", p && p.Q != null ? p.Q.toFixed(1) : "", p && p.cap != null ? p.cap.toFixed(1) : "", n.E.toFixed(1), n.N.toFixed(1)]); }); });
-    const text = rows.map(r => r.map(q).join(",")).join("\r\n"), filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_utility_schedule.csv`;
-    const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
-    if (dl) { try { await dl.save({ filename, data: text }); } catch (e) { $("status").textContent = "Schedule not saved (" + ((e && e.code) || "declined") + ")."; } return; }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  function profCsv() {
+    const v = (z, d) => z == null || !isFinite(z) ? "" : z.toFixed(d == null ? 2 : d), rows = [["System", "Run", "Plan label", "Item", "Type", "From STA", "To STA", "Top (rim)", "Invert in / low station", "Invert out / high station", "Depth ft", "Size in", "Material", "Length ft", "Slope %", "Q cfs", "Full capacity cfs", "Clear ft", "Easting", "Northing", "Depth from"]];
+    engRuns().runs.forEach(r => {
+      if (r.sys === "ground") return; const h = [SYSG[r.sys] || r.sys, r.name, r.label], S = (s) => rsta(r, s);
+      r.parts.forEach(p => rows.push(h.concat("Pipe", r.sys === "elec" ? "Duct bank" : "Pipe", S(p.s0), S(p.s1), "", v(p.prof[0][1]), v(p.prof[p.prof.length - 1][1]), "", p.d, p.mat, v(p.L, 1), v(p.slope), v(p.Q, 1), v(p.cap, 1), "", "", "", p.how)));
+      r.nodes.forEach(n => rows.push(h.concat(n.id, n.type, S(n.s), "", v(n.rim), ...(r.sys === "elec" ? [`top of bank ${v(bankAt(r, n)[0])}`, `bottom of bank ${v(bankAt(r, n)[1])}`] : [n.inv_in.map(z => v(z)).join(" / "), n.inv_out.map(z => v(z)).join(" / ")]), v(n.depth, 1), "", "", "", "", "", "", "", v(n.E, 1), v(n.N, 1), "")));
+      runCross(r).forEach(x => { const q = crossClear(r, x); rows.push(h.concat("Crossing", `${SYSN[x.sys] || x.sys}${q ? q.above ? " under" : " over" : ""}`, S(x.s), "", "", v(x.inv), "", "", x.d, "", "", "", "", "", q ? v(q.clr) : "", "", "", x.soft ? "assumed depth" : "")); });
+    });
+    if (rows.length < 2) { say("eng-msg", "No utility runs to download in this job."); return; } return saveCsv(rows, "utility_schedule", "eng-msg");
   }
-  function profHover(e) {
-    const r = PF.run, g = PF.geom; if (!r || !g) return; const b = $("profcv").getBoundingClientRect(), x = e.clientX - b.left, s = (x - g.mL) / (g.W - g.mL - g.mR) * g.len;
-    if (s < 0 || s > g.len) { $("profread").textContent = "Hover the profile for station, ground, invert and cover"; return; }
-    const gz = profGround(r, s), w = profInv(r, s), near = (r.nodes || []).reduce((m, n) => Math.abs(n.s - s) < Math.abs((m ? m.s : 1e9) - s) ? n : m, null);
-    $("profread").textContent = `STA ${sta(s)}   ground ${gz.toFixed(2)}` + (w ? r.sys === "elec" ? `   bottom of bank ${w.inv.toFixed(2)}   top of bank ${(w.inv + w.d / 12).toFixed(2)}   cover ${(gz - w.inv - w.d / 12).toFixed(2)} ft` : `   invert ${w.inv.toFixed(2)}   top of pipe ${(w.inv + w.d / 12).toFixed(2)}   cover ${(gz - w.inv - w.d / 12).toFixed(2)} ft   ${w.d} in${w.p ? ` at ${w.p.slope.toFixed(2)}%` : ""}` : "")
-      + (near && Math.abs(near.s - s) < g.len / 150 + 4 ? `   |   ${near.id}: top ${near.rim.toFixed(2)}, ${r.sys === "elec" ? "floor " + near.low.toFixed(2) : "invert out"} ${r.sys === "elec" ? "" : near.inv_out.length ? near.inv_out[0].toFixed(2) : "-"}, ${near.depth.toFixed(1)} ft deep` : "");
+  function moveCursor(s) {   // one station marked on the plan, the profile, the slider and the readout
+    const r = PF.run, g = PF.geom, p = PF.plan, on = s != null && !!r && !!g, out = $("profread"); PF.s = on ? Math.max(0, Math.min(r.len, s)) : null; $("profline").hidden = !on; $("plandot").hidden = !on || !p;
+    if (!on) { $("profsta").value = 0; out.textContent = "Move over the plan or the profile, or drag the station slider, to read grades and depths."; return; }
+    s = PF.s; $("profline").style.cssText = `left:${g.X(s)}px;top:${g.mT}px;height:${g.H - g.mT - g.mB}px`; $("profsta").value = Math.round(s / Math.max(1, r.len) * 1000); $("profsta").setAttribute("aria-valuetext", "station " + rsta(r, s));
+    const x = lerpAt(r.path, s, 1), y = lerpAt(r.path, s, 2), e = egZ(x, y), f = fgZ(x, y), gz = profGround(r, s), w = profInv(r, s), n = r.nodes.reduce((m, q) => !m || Math.abs(q.s - s) < Math.abs(m.s - s) ? q : m, null), t = [`STA ${rsta(r, s)}`], tn = trueNorth();
+    if (p) { const q = p.X(x, y); $("plandot").style.cssText = `left:${q[0]}px;top:${q[1]}px`; }
+    if (isFinite(x)) t.push(`${tn ? "E" : "X"} ${fmt(J.x0 + x * J.cell, 1)}  ${tn ? "N" : "Y"} ${fmt(J.y0 + y * J.cell, 1)}`); if (isFinite(e)) t.push(`existing ${f2(e)}`); if (isFinite(f)) t.push(`finish ${f2(f)}`);
+    if (isFinite(e) && isFinite(f) && Math.abs(f - e) >= 0.005) t.push(`${f > e ? "fill" : "cut"} ${f2(Math.abs(f - e))}`); if (!isFinite(e) && !isFinite(f)) t.push(isFinite(gz) ? `ground ${f2(gz)}` : "no ground here");
+    if (w) t.push(r.sys === "elec" ? `bank ${f2(w.inv)} to ${f2(w.inv + w.d / 12)}` : `${w.d} in invert ${f2(w.inv)}, top ${f2(w.inv + w.d / 12)}`, `cover ${f2(gz - w.inv - w.d / 12)} ft`); if (n && Math.abs(n.s - s) < r.len / 150 + 3) t.push(`${n.id} top ${f2(n.rim)}, ${f2(n.depth, 1)} ft deep`);
+    out.textContent = t.join("  \u00b7  ");
   }
+  function profHover(e) { const g = PF.geom; if (!g) return; const s = (e.clientX - $("profcv").getBoundingClientRect().left - g.mL) / (g.W - g.mL - g.mR) * g.len; if (s > -g.len * 0.02 && s < g.len * 1.02) moveCursor(s); }
+  const planPt = (e) => { const b = $("plancv").getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  function segNear(pts, i, m) { const best = { d: Infinity, j: 0, t: 0 }; let a = null; pts.forEach((q, j) => { const b = PF.plan.X(q[i], q[i + 1]); if (a) { const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.min(1, Math.max(0, ((m[0] - a[0]) * vx + (m[1] - a[1]) * vy) / Math.max(1e-9, vx * vx + vy * vy))), d = Math.hypot(a[0] + t * vx - m[0], a[1] + t * vy - m[1]); if (d < best.d) { best.d = d; best.j = j - 1; best.t = t; } } a = b; }); return best; }
+  function planHit(m) { const of = engRuns().of; let d = 9, hit = -1; ((J.util3d && J.util3d.pipes) || []).forEach((p, i) => { if (!of.has(i) || PF.run.own.has(i)) return; const q = segNear(p.p, 0, m); if (q.d < d) { d = q.d; hit = of.get(i); } }); return hit; }
+  function planHover(e) { const r = PF.run; if (!r || !PF.plan) return; const m = planPt(e), q = segNear(r.path, 1, m); $("plancv").style.cursor = q.d > 9 && planHit(m) >= 0 ? "pointer" : "crosshair"; if (q.d > 60) return; const a = r.path[q.j], b = r.path[q.j + 1]; moveCursor(a[0] + q.t * (b[0] - a[0])); }
+  function planClick(e) { if (!PF.run || !PF.plan) return; const m = planPt(e); if (segNear(PF.run.path, 1, m).d <= 9) return; const i = planHit(m); if (i >= 0) pickRun(i); }
   const pName = (pp) => pp.shape === "bank" ? "Duct bank" : `${SYSN[pp.sys] || pp.sys} ${pp.d} in`;
   function findClashes(U, minClr) {   // plan crossings of two pipes, and pipes through another system's structure, with the clear space between walls
     const P = U.pipes, segs = [], out = [];
     P.forEach((pp, pi) => { for (let i = 0; i + 1 < pp.p.length; i++) { const a = pp.p[i], b = pp.p[i + 1];
       segs.push({ pi, a, b, x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }); } });
     const cell = J.cell, end = (pp, x, y) => { const e0 = pp.p[0], e1 = pp.p[pp.p.length - 1]; return Math.min(Math.hypot(e0[0] - x, e0[1] - y), Math.hypot(e1[0] - x, e1[1] - y)) * cell; };
-    const soft = (pp) => /assumed|no label/.test(pp.how || "");
+    const soft = pp => SOFT(pp.how || "");
     const fgAt = (x, y) => { const c = Math.round(x), r = Math.round(y); if (c < 0 || r < 0 || c >= J.nx || r >= J.ny) return NaN; const k = r * J.nx + c; return J.reg[k] === 255 ? NaN : J.zbase + J.fg[k] / 100; };
     segs.sort((s, t) => s.x0 - t.x0); const seen = new Set();
     for (let i = 0; i < segs.length; i++) { const s = segs[i];
@@ -4405,8 +4731,14 @@ ${text}`;
   $("zero").addEventListener("click", () => { if (!J) return; state.dz = 0; syncInputs(); render(); $("status").textContent = "Plan grade as drawn."; });
   $("tieslope").addEventListener("input", () => { const v = parseFloat($("tieslope").value); if (!J || isNaN(v) || v < 0.5) return; state.tie = v; applyAreaDz(); render(); scheduleSync(); });
   $("dxfout").addEventListener("click", saveDXF);
-  $("profrun").addEventListener("change", drawProfile); $("profzoom").addEventListener("change", drawProfile); $("profcsv").addEventListener("click", profCsv);
-  $("profcv").addEventListener("mousemove", profHover); window.addEventListener("resize", () => { if (J && J.profiles) drawProfile(); });
+  $("profrun").addEventListener("change", () => pickRun(+$("profrun").value)); $("eng-prev").addEventListener("click", () => pickRun(engRuns().sel - 1)); $("eng-next").addEventListener("click", () => pickRun(engRuns().sel + 1));
+  $("profzoom").addEventListener("change", drawEng); $("planbase").addEventListener("change", () => { PF.base = $("planbase").value; drawEng(); }); $("profcsv").addEventListener("click", profCsv); $("profsta").addEventListener("input", () => { if (!PF.run) return; moveCursor(+$("profsta").value / 1000 * PF.run.len); const g = PF.geom, b = $("profscroll"); if (g && PF.s != null) { const x = g.X(PF.s); if (x < b.scrollLeft + 40 || x > b.scrollLeft + b.clientWidth - 40) b.scrollLeft = x - b.clientWidth / 2; } });
+  $("planview").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; PF.view = b.dataset.v; segPick($("planview"), b); drawEng(); });
+  $("proftabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !PF.run) return; PF.tab = b.dataset.v; profTable(PF.run); });
+  $("eng-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; PF.pane = b.dataset.v; segPick($("eng-tabs"), b); renderEngineering(); });
+  $("engtable").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-i]"); if (tr) { pickRun(+tr.dataset.i); window.scrollTo(0, 0); } });
+  ["pointermove", "pointerdown"].forEach(k => { $("profcv").addEventListener(k, profHover); $("plancv").addEventListener(k, planHover); }); $("plancv").addEventListener("click", planClick);
+  window.addEventListener("resize", () => { if (MOD === "engineering" && hasJob() && PF.pane === "pp" && $("profscroll").clientWidth !== PF.w) drawEng(); });
   $("areadz0").addEventListener("click", () => { if (!J || !state.rdz) return; state.rdz = state.rdz.map(() => 0); applyAreaDz(); syncInputs(); render(); scheduleSync(); $("status").textContent = "Areas back to plan grade."; });
   $("reset").addEventListener("click", () => { if (!J) return; state = defaults(); applyAreaDz(); buildSections(); syncInputs(); render(); $("status").textContent = "Job defaults restored."; });
   $("copy").addEventListener("click", () => {
@@ -4420,7 +4752,7 @@ ${text}`;
   // the bid sheet (renderBid fills EST with every priced line), and Schedule, Quotes and Bid secretary all read EST.
   // What they save rides in the job's bid next to __mob and __fees (JB.items.__sched, JB.items.__rfq), so the
   // database stores it with the job and local mode keeps it in this browser.
-  const MODS = ["estimate", "model", "schedule", "quotes", "secretary"];
+  const MODS = ["estimate", "model", "engineering", "schedule", "quotes", "secretary"];
   let MOD = "estimate";
   let lastJob = null;
   const say = (id, t) => { const el = $(id); if (el) el.textContent = t || ""; };
@@ -4451,7 +4783,7 @@ ${text}`;
     if (!has) return;
     if (lastJob !== J.name) { lastJob = J.name; const dc = $("docscard"); if (dc) dc.open = false; }
     renderEstimate();
-    if (MOD === "schedule") renderSchedule(); else if (MOD === "quotes") renderQuoteDesk(); else if (MOD === "secretary") renderSecretary();
+    if (MOD === "engineering") renderEngineering(); else if (MOD === "schedule") renderSchedule(); else if (MOD === "quotes") renderQuoteDesk(); else if (MOD === "secretary") renderSecretary();
   }
   $("modnav").addEventListener("click", (e) => { const a = e.target.closest("a[data-mod]"); if (!a) return; e.preventDefault(); showMod(a.dataset.mod); window.scrollTo(0, 0); });
   window.addEventListener("hashchange", () => { const m = location.hash.slice(1); if (MODS.includes(m) && m !== MOD) showMod(m, true); });
@@ -4773,7 +5105,7 @@ ${text}`;
     sync3DOptions();
     if (!J.egAll && layer === "egd") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     state = defaults(); applySaved(job); J.fg0 = null; J.reach = null; applyAreaDz();
-    renderUtilities(); buildProfiles(); $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan"; $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
+    renderUtilities(); $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan"; $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     tool.trace = [];
     $("jobtitle").textContent = J.name; $("jobsub").textContent = J.sub; $("jobinfo").textContent = `${J.regions.length} areas`;
     $("basis").innerHTML = J.basis.map(b => `<li>${b}</li>`).join("");
@@ -4986,7 +5318,7 @@ ${text}`;
     return sampleP;
   };
   var pageContext = function () {
-    box.hidden = true; var t = ""; try { t = document.body.innerText || ""; } catch (e) {} box.hidden = false;
+    var runs = g("profrun"); box.hidden = true; if (runs) runs.hidden = true; var t = ""; try { t = document.body.innerText || ""; } catch (e) {} box.hidden = false; if (runs) runs.hidden = false;
     var pick = g("jobpick"), job = pick && pick.selectedOptions[0] ? pick.selectedOptions[0].textContent : "";
     return "Job on screen: " + job + "\n\nText of the page as the user sees it now (quantities, phase and utilities tables, notes):\n" + t.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").slice(0, 14000);
   };
