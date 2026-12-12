@@ -1,8 +1,8 @@
 <meta charset="utf-8">
-<title>Earthwork Takeoff Studio</title>
+<title>Takeoff Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Martian+Mono:wdth,wght@75,400..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/d3-delaunay@6.0.4/dist/d3-delaunay.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -12,17 +12,14 @@
    sticky control rail. One light theme by decision (the estimator reads this next to plan sheets): cool paper
    ground, white cards, survey-stake amber accent; cut = iron red, fill = creek blue. */
 :root {
-  /* paper and ink. --panel, --panel-2, --cut, --fill must stay 6-digit hex: the map canvas reads them with hexToRgb(cssVar()) */
-  --bg: #e6dece; --panel: #f7f2e7; --panel-2: #e0dacb; --field: #fffdf7; --line: #94856b; --line-2: #d3c9b4; --fg: #1f1811; --ink-2: #33291f; --muted: #5d5142;
-  --accent: #d99a00; --accent-fg: #1f1811; --accent-soft: #f3e3b3; --accent-ink: #7a5200; --cut: #a83e22; --fill: #1d5c87; --ok: #2f6f4a; --warn: #8a5a00; --err: #a12a1c;
-  --s-top: #33291f; --s-loam: #6b5539; --s-clay: #a08a63; --s-cal: #cdbf9f; --s-lime: #e9dfc8;
-  --hatch-cut: repeating-linear-gradient(135deg, var(--cut) 0 1.5px, transparent 1.5px 6px);
-  --stipple-fill: radial-gradient(circle at 1.5px 1.5px, var(--fill) 1.1px, transparent 1.5px) 0 0 / 6px 6px, radial-gradient(circle at 1.5px 1.5px, var(--fill) 1.1px, transparent 1.5px) 3px 3px / 6px 6px;
-  --earth-hatch: repeating-linear-gradient(135deg, var(--fg) 0 1px, transparent 1px 6px);
-  --bedding: repeating-linear-gradient(0deg, transparent 0 23px, rgba(51, 41, 31, .055) 23px 24px);
-  --display: "Archivo", "Arial Narrow", "Segoe UI", Arial, sans-serif; --label: "Archivo", "Segoe UI", Arial, sans-serif; --body: "Archivo", "Segoe UI", Arial, sans-serif; --mono: "Martian Mono", Consolas, "Cascadia Mono", ui-monospace, monospace;
-  --r: 0px; --r-ctl: 2px; --shadow: none; --rule: 1px solid var(--fg); --rule-heavy: 3px solid var(--fg);
-  --batter: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); --scrim: rgba(31, 24, 17, .6);
+  /* WPM tokens. --panel, --panel-2, --cut, --fill must stay 6-digit hex: the map canvas reads them with hexToRgb(cssVar()) */
+  --bg: #f3f1ec; --panel: #ffffff; --panel-2: #e9e5dc; --field: #ffffff; --line: #cfc8b8; --line-2: #e2ddd0; --fg: #1d2129; --ink-2: #2c313b; --muted: #5d6270;
+  --accent: #c7790f; --accent-fg: #ffffff; --accent-soft: #f6e6cc; --accent-ink: #8a5206; --cut: #b3432f; --fill: #2f6fa8; --ok: #2e7d4f; --warn: #8a5a00; --err: #a12a1c;
+  --s-top: #2c313b; --s-loam: #5d6270; --s-clay: #9a9fa9; --s-cal: #cfc8b8; --s-lime: #e9e5dc;
+  --hatch-cut: none; --stipple-fill: none; --earth-hatch: none; --bedding: none;
+  --display: "Barlow Condensed", "Arial Narrow", "Segoe UI", Arial, sans-serif; --label: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; --body: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; --mono: "IBM Plex Mono", Consolas, "Cascadia Mono", ui-monospace, monospace;
+  --r: 0px; --r-ctl: 2px; --shadow: none; --rule: 1px solid var(--line); --rule-heavy: 2px solid var(--fg);
+  --batter: none; --scrim: rgba(29, 33, 41, .6);
   color-scheme: light;
 }
 * { box-sizing: border-box }
@@ -277,150 +274,177 @@ td.num { font-family: var(--mono); font-size: 12.5px }
   #bidbox .bwarn { color: #b45309; font-size: 11px; font-weight: 600; cursor: help; }
   #bidwarn { margin: 6px 0; padding: 7px 10px; border-left: 3px solid #d97706; background: rgba(217,119,6,.12); }
   #bidwarn[hidden] { display: none; }
-/* ===== CUT BANK: the page is a section through the ground. The header is the surface (ground line and earth hatch),
-   the control rail is a boring log, excavation stands above the line and embankment hangs below it.
-   No radii, shadows or blur: hard horizontal contacts and ink rules only. Patterns are rationed: earth hatch once
-   (header), lithology only in the rail strip, cut hatch and fill stipple only on the two tiles. ===== */
-body { background: var(--bedding), var(--bg); font: 13.5px/1.45 var(--body); font-variant-numeric: tabular-nums lining-nums }
-.wrap { padding-block: 18px 56px } .wrap::after { content: ""; display: block; margin-top: 34px; border-top: 3px double var(--fg) }
-header { position: relative; border-bottom: var(--rule-heavy); padding-bottom: 10px; margin-bottom: 30px }
-header::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 3px); height: 8px; background: var(--earth-hatch); opacity: .6; pointer-events: none }
-h1 { font: 800 condensed 36px/1 var(--display); letter-spacing: 0 }
-header .sub, #status { font: 11.5px var(--mono); color: var(--muted) }
-#persist { border-radius: 0; font: 600 11px var(--mono) }
-#persist.db { color: var(--ok); border-color: currentColor; background: color-mix(in srgb, var(--ok) 10%, var(--panel)) }
-#persist.local { color: var(--accent-ink); border-color: currentColor; background: color-mix(in srgb, var(--accent) 14%, var(--panel)) }
-#persist.readonly { color: var(--cut); border-color: currentColor; background: color-mix(in srgb, var(--cut) 10%, var(--panel)) }
-/* cards and stratum tabs */
-.card { border: var(--rule); border-radius: 0; box-shadow: none; margin-bottom: 22px }
-.card h2, .panel h2 { display: block; width: fit-content; font: 700 semi-expanded 11px/1 var(--label); text-transform: uppercase; letter-spacing: .09em; color: var(--panel); background: var(--ink-2); padding: 7px 24px 6px 10px; clip-path: var(--batter); margin: -16px 0 12px -18px }
-.panel h2 { margin: -14px 0 10px -16px }
-.cardhead { margin: -16px -18px 12px; padding: 0 18px; border-bottom: 1px solid var(--line-2); align-items: stretch } .cardhead h2 { margin: 0 0 0 -18px; display: flex; align-items: center } .cardhead .jobsel { padding: 6px 0 } .cardhead > .hint { padding: 6px 0; align-self: center }
-#gate h2, #people h2, #qform h2 { font: 800 condensed 26px/1 var(--display) }
-#gate, #people, #qform { background: var(--scrim) }
-#gate form, #people .peoplebox, #qform .qbox { border: 2px solid var(--fg); border-radius: 0; box-shadow: none }
-#people th { background: none; color: var(--muted) }
-.hint { font-size: 11.5px; line-height: 1.4 }
-/* plate buttons */
-button { font: 600 12.5px var(--body); border: var(--rule); border-radius: var(--r-ctl); background: var(--panel); padding: 6px 12px }
-button:hover { background: var(--accent-soft); border-color: var(--fg) } button:active { transform: translateY(1px) }
-button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--fg); font-weight: 700; box-shadow: inset 0 -3px 0 rgba(31, 24, 17, .28) } button.primary:hover { background: #e6a80c; filter: none }
-button.quiet { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 3px } button.quiet:hover { background: var(--accent-soft) }
-button:disabled { transform: none }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, .dropzone:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent) }
-/* field-book entry inputs */
-input[type=number], input[type=text], input[type=password], input[type=date], select, textarea { border: 1px solid var(--line-2); border-bottom: 2px solid var(--fg); border-radius: 0; background: var(--field); font: 12.5px var(--mono); padding: 4px 7px; color: var(--fg) }
-input[type=range], input[type=checkbox], input[type=radio], .ctl input[type=range], .ctl3d input[type=range], .ctl3d input[type=checkbox] { accent-color: var(--fg) }
-.jobsel select, #jobpick { font: 600 13px var(--body); flex: 1 1 200px; min-width: 0 }
-/* intake */
-.dropzone { border: 2px dashed var(--fg); border-radius: 0; background: var(--bedding), var(--bg) } .dropzone.over { border-style: solid; border-color: var(--fg); background: var(--accent-soft) }
-.dropzone strong { font: 700 condensed 25px/1.1 var(--display) }
-.drop { border: 1px dashed var(--fg); border-radius: 0 } .drop.over { border-style: solid; border-color: var(--fg); background: var(--accent-soft) } .drop strong { font: 700 semi-expanded 11px var(--label) }
-.dot { width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg) } .dot.warn { background: transparent; border: 2.5px solid var(--warn) }
-.finding summary { color: var(--accent-ink); text-decoration: underline }
-.progress { height: 6px; border-radius: 0; border: 1px solid var(--line) } .progress i { background: repeating-linear-gradient(135deg, rgba(31, 24, 17, .3) 0 2px, transparent 2px 7px), var(--accent) }
-/* boring-log rail */
-.layout { grid-template-columns: 300px minmax(0, 1fr); gap: 22px }
-.rail { gap: 0; border: var(--rule); background: var(--panel); top: calc(env(safe-area-inset-top, 0px) + 10px); max-height: calc(100vh - 24px) }
-.rail .panel { border: 0; border-bottom: var(--rule); border-radius: 0; box-shadow: none; position: relative; padding: 14px 14px 14px 30px } .rail .panel:last-child { border-bottom: 0 }
-.rail .panel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; border-right: var(--rule); background: var(--s-lime) }
-.rail .panel:nth-child(1)::before { background: radial-gradient(circle at 2px 2px, #6b5539 1px, transparent 1.3px) 0 0 / 5px 5px, var(--s-top) }
-.rail .panel:nth-child(2)::before { background: repeating-linear-gradient(135deg, rgba(247, 242, 231, .4) 0 1px, transparent 1px 5px), var(--s-loam) }
-.rail .panel:nth-child(3)::before { background: repeating-linear-gradient(0deg, rgba(31, 24, 17, .5) 0 1px, transparent 1px 5px), var(--s-clay) }
-.rail .panel:nth-child(4)::before { background: radial-gradient(circle at 2px 2px, rgba(31, 24, 17, .55) .9px, transparent 1.2px) 0 0 / 6px 6px, var(--s-cal) }
-.rail .panel:nth-child(n+5)::before { background: repeating-linear-gradient(90deg, rgba(31, 24, 17, .25) 0 1px, transparent 1px 7px), repeating-linear-gradient(0deg, rgba(31, 24, 17, .25) 0 1px, transparent 1px 4px), var(--s-lime) }
-.ctl label { font-size: 12.5px }
-.panel { border: var(--rule); border-radius: 0; box-shadow: none }
+/* ===== CANVAS LOOK (module redesign, 2026-12-11): warm paper ground, flat white panels, 1px hairlines, no shadows,
+   2px radius on buttons only. Barlow Condensed for titles and numbers, IBM Plex Sans for text, IBM Plex Mono for
+   figures and inputs. Amber is the one accent: primary buttons, focus, the balance tile's top rule. The page is five
+   module screens (Estimate, 3D model and earthwork, Schedule, Quotes, Bid secretary) under one module bar. ===== */
+[hidden] { display: none !important }
+body { font: 400 14px/1.45 var(--body) }
+body::before { background: var(--panel) }
+.wrap { max-width: 1500px; padding-block: 18px 40px }
+a { color: var(--fg) } a:hover { color: var(--muted) }
+/* app bar: brand, module bar, job picker */
+header.appbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); background: var(--panel); border-bottom: 1px solid var(--line) }
+.brand { font: 700 24px/1 var(--display); letter-spacing: .01em }
+.modnav { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 2px; overflow: hidden }
+.modnav a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; background: var(--panel-2); color: var(--fg); text-decoration: none; font: 500 13px/1.2 var(--body) }
+.modnav a + a { border-left: 1px solid var(--line) }
+.modnav a:hover { background: var(--bg); color: var(--fg) }
+.modnav a[aria-current=page] { background: var(--fg); color: var(--bg) }
+.modnav a:focus-visible { outline-offset: -3px }
+.jobbar { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0 }
+.jobbar label { font-size: 13px; color: var(--muted) }
+.jobbar #jobpick { min-height: 36px; width: auto; flex: 0 1 auto; max-width: min(340px, 72vw); font: 400 13px/1.2 var(--mono) }
+.jobbar #persist { border: 0; border-radius: 0; background: none; padding: 0; font: 400 12px/1.45 var(--mono) }
+.jobbar #persist.db, .jobbar #persist.local, .jobbar #persist.readonly { background: none; border: 0 }
+.jobbar #persist.local { color: var(--muted) }
+/* module title row */
+.modhead { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; padding-bottom: 10px; margin-bottom: 18px; border-bottom: 2px solid var(--fg) }
+.modhead .ttl { flex: 1 1 420px; min-width: 0 }
+h1 { font: 700 34px/1 var(--display); letter-spacing: .01em }
+.modhead .sub { margin: 6px 0 0; font-size: 13px; color: var(--muted) }
+.modhead .sub b { font-weight: 500; color: var(--fg) }
+.modhead .msg { display: block; margin-top: 2px; font: 400 12px/1.45 var(--mono); color: var(--muted); min-height: 0 }
+.modhead .msg:empty { display: none }
+#status { margin: 0; font: inherit; color: inherit }
+.modhead .acts { display: flex; flex-wrap: wrap; gap: 8px }
+.modhead .acts button { min-height: 44px }
+/* buttons and fields */
+button { font: 500 13px/1.2 var(--body); padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel-2); color: var(--fg) }
+button:hover { border-color: var(--muted) }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600 }
+button.primary:hover { filter: brightness(.95) }
+button.quiet { background: none; border-color: transparent; color: var(--muted) } button.quiet:hover { background: var(--panel-2); color: var(--fg) }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, .dropzone:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+input[type=number], input[type=text], input[type=password], input[type=date], input[type=time], input[type=email], select, textarea { font: 400 13px/1.2 var(--mono); padding: 6px; border: 1px solid var(--line); border-radius: 0; background: var(--panel-2); color: var(--fg) }
+textarea { line-height: 1.45; font-family: var(--body) }
+input[type=range], input[type=checkbox], input[type=radio], .ctl input[type=range], .ctl3d input[type=range], .ctl3d input[type=checkbox] { accent-color: var(--accent) }
+::placeholder { color: var(--muted); opacity: 1 }
+/* panels, tiles, tables */
+.card, .panel { padding: 14px } .card { margin-bottom: 18px }
+.card h2, .panel h2 { font: 600 15px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px }
+.cardhead h2, .panelhead h2 { margin: 0 }
+.panelhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px } .panelhead h2 { flex: 1 1 auto }
+.panelhead .readout { margin-left: auto }
+.panel > .tablebox, details.fold .tablebox { margin-bottom: 0 }
+.panel + .panel, .panel + .two, .two + .panel, .tiles + .panel, details.fold { margin-top: 0 }
+.stack { display: grid; gap: 18px; min-width: 0 } .stack > * { margin: 0; min-width: 0 }
+.layout { grid-template-columns: 300px minmax(0, 1fr); gap: 20px }
+.layout > .stack .tiles, .layout > main .tiles { margin-bottom: 18px } .layout > .stack .tiles { margin-bottom: 0 }
+.rail { gap: 14px }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr } .rail { max-height: none; overflow: visible } }
-/* section-profile quantity tiles: cut stands above the line, fill hangs below it */
-.tiles { gap: 26px 0; margin: 14px 0 32px; padding-right: 1px }
-.tile { position: relative; border: var(--rule); border-top: var(--rule); border-radius: 0; box-shadow: none; margin-right: -1px; padding: 9px 12px 10px; background: var(--panel) }
-.tile.cut { margin-top: -12px; padding-top: 21px; background: linear-gradient(var(--fg), var(--fg)) 0 12px / 100% 1px no-repeat, var(--hatch-cut) 0 0 / 100% 12px no-repeat, var(--panel) }
-.tile.fill { margin-bottom: -12px; padding-bottom: 22px; background: linear-gradient(var(--fg), var(--fg)) 0 calc(100% - 12px) / 100% 1px no-repeat, var(--panel) }
-.tile.fill::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: var(--stipple-fill) }
-.tile.bal { background: linear-gradient(var(--accent), var(--accent)) 0 0 / 6px 100% no-repeat, var(--panel); padding-left: 18px }
-.tile.cut, .tile.fill, .tile.bal { border-top-color: var(--fg) }
-.tile .k { font: 600 11px/1.2 var(--mono); letter-spacing: .06em }
-.tile .v { font: 700 condensed 34px/1.05 var(--display); font-variant-numeric: tabular-nums lining-nums; color: var(--fg) }
-.tile .u { font-size: 11.5px }
-@media (max-width: 600px) { h1 { font-size: 28px } }
-@media (max-width: 520px) { .tile .v { font-size: 28px } .tile { padding: 8px 10px } }
-/* map and 3D stage */
-.mapbox { border: var(--rule); border-radius: 0; box-shadow: none; padding: 0; margin-bottom: 22px }
-.maphead { padding: 8px 10px; margin: 0; border-bottom: var(--rule); background: var(--s-lime) }
-.mapscroll { background: var(--panel-2) } .mapscroll canvas, #map { border-radius: 0 }
-#view3d { padding: 10px } .ctl3d { font-size: 12px }
-.mapbox > .legend { margin: 0; padding: 8px 10px; border-top: 1px solid var(--line-2) }
-.ramp { width: 180px; height: 12px; border-radius: 0; border: 1px solid var(--fg) }
-.legend .aerialbtn { border: var(--rule); border-radius: 2px; background: var(--panel) } .sw { border-radius: 0; border-color: var(--fg) }
-.readout { font: 11.5px var(--mono) }
-.seg, .segv, .views3d { border: var(--rule); border-radius: 0; background: var(--panel); box-shadow: none; backdrop-filter: none; max-width: 100% }
+.ctl { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px } .ctl label { font-size: 13px }
+.rail .ctl input[type=number], .rail .ctl input[type=text] { width: 96px } .rail .ctl input[type=date], .rail .ctl input[type=time] { width: 132px }
+.tile .k { font: 400 11px/1.45 var(--body) } .tile .v { font: 600 30px/1.1 var(--display) }
+th { font: 600 12px/1.2 var(--display) }
+td.num, .kv .n { font: 400 12.5px/1.45 var(--mono) }
+td.l, th.l { text-align: left; white-space: normal }
+tr.sub td { color: var(--muted) }
+tbody tr:hover { background: var(--bg) }
+.kv .sum { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 600 }
+.kv .m { font: 400 12px/1.45 var(--mono); color: var(--muted); text-align: right }
+.hint { font-size: 12px } .notes { color: var(--fg) }
+#bidwarn { margin: 0 0 18px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 }
+#bidbox h3 { margin: 16px 0 6px; font: 600 13px/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+#bidbox .bwarn { color: var(--accent-ink) }
+details.fold > summary { cursor: pointer; font: 600 15px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+details.fold > summary:hover { color: var(--fg) } details.fold[open] > summary { margin-bottom: 4px }
+details.adv summary { font-size: 13px }
+#biditems[data-show=earth] tbody tr[data-g]:not([data-g=earth]), #biditems[data-show=pave] tbody tr[data-g]:not([data-g=pave]), #biditems[data-show=util] tbody tr[data-g]:not([data-g=util]), #biditems[data-show=other] tbody tr[data-g]:not([data-g=other]) { display: none }
+/* segmented controls */
+.seg, .segv, .segm, .views3d { display: inline-flex; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; background: var(--panel-2); box-shadow: none; backdrop-filter: none; max-width: 100% }
 .seg { overflow-x: auto }
-.seg button, .segv button, .views3d button { border: 0; border-radius: 0; background: transparent; box-shadow: none; white-space: nowrap } .seg button:hover, .segv button:hover, .views3d button:hover { background: var(--accent-soft) }
-.seg button + button, .segv button + button, .views3d button + button { border-left: 1px solid var(--line) }
-.seg button[aria-pressed=true], .segv button[aria-pressed=true], .views3d button[aria-pressed=true] { background: var(--fg); color: var(--panel) }
-.stage3d { border: var(--rule); border-radius: 0; box-shadow: none; background: linear-gradient(180deg, #d3d8d0 0 22%, #dcdfd4 22% 44%, #e6e4d6 44% 66%, #eee8d8 66% 100%) }
-.stage3d.seq { background: linear-gradient(180deg, #c4d2d6 0 22%, #d3dcd9 22% 44%, #e2e3d8 44% 66%, #eee8d8 66% 100%) }
-.stage3d::after { inset: 6px; background: none; border: 1px solid rgba(31, 24, 17, .35) }
-.hud3d.tl { background: var(--panel); border: var(--rule); border-radius: 0; box-shadow: none; backdrop-filter: none } .hud3d.tl b { font: 700 condensed 19px/1.05 var(--display); letter-spacing: 0 }
-.hud3d.bl { background: var(--fg); color: var(--panel); border-radius: 0 } .hud3d.br { color: var(--fg); background: var(--panel); border: var(--rule); padding: 3px 7px }
-@media (max-width: 860px) { .hud3d.tr { top: 10px; bottom: auto; right: 10px } .hud3d.tl { top: 48px; max-width: calc(100% - 20px) } }
+.seg button, .segv button, .segm button, .views3d button { border: 0; border-radius: 0; background: var(--panel-2); min-height: 36px; padding: 0 12px; font: 500 12px/1.2 var(--body); white-space: nowrap; flex: 0 0 auto }
+.seg button + button, .segv button + button, .segm button + button, .views3d button + button { border-left: 1px solid var(--line) }
+.seg button:hover, .segv button:hover, .segm button:hover, .views3d button:hover { background: var(--bg) }
+.seg button[aria-pressed=true], .segv button[aria-pressed=true], .segm button[aria-pressed=true], .views3d button[aria-pressed=true] { background: var(--fg); color: var(--bg) }
+/* documents, map and 3D stage */
+.dropzone { border: 2px dashed var(--line); background: var(--panel-2) } .dropzone.over { border-color: var(--accent); background: var(--bg) }
+.drop { border: 2px dashed var(--line); border-radius: 0; background: var(--panel-2) }
+.filerow, canvas, .ramp, .sw, .seqbox .sw, .seqhead, #bidbox .chip { border-radius: 0 }
+.progress { border-radius: 0 } .finding summary { color: var(--fg); text-decoration: underline }
+.mapbox { padding: 10px } .ramp { border: 1px solid var(--line) }
+.legend .aerialbtn { border: 1px solid var(--line); border-radius: 2px; background: var(--panel-2) }
+.stage3d { border: 1px solid var(--line); border-radius: 0; box-shadow: none } .stage3d::after { background: none }
+.hud3d.tl { background: var(--panel); border: 1px solid var(--line); border-radius: 0; box-shadow: none; backdrop-filter: none } .hud3d.tl b { font: 600 18px/1.05 var(--display); letter-spacing: .01em }
+.hud3d.bl { background: var(--fg); color: var(--bg); border-radius: 0 } .hud3d.br { color: var(--muted) }
+@media (max-width: 860px) { .hud3d.tl { top: 52px; max-width: calc(100% - 20px) } }
 .seqbar { background: var(--fg); border-radius: 0; backdrop-filter: none } .seqbar button { background: var(--accent); color: var(--accent-fg); border: 0 } .seqsegs { border-radius: 0 }
-.seqbar select { background: rgba(247, 242, 231, .12); color: var(--panel); border-color: rgba(247, 242, 231, .3) }
-.seqcard { border-radius: 0; box-shadow: none; backdrop-filter: none }
-/* tables: stratum-cap heads, field-book totals */
-.tablebox { border: var(--rule); border-radius: 0; box-shadow: none; margin-bottom: 22px }
-table { font-size: 12.5px }
-th, td { padding: 5px 10px; border-bottom: 1px solid var(--line-2) }
-th { font: 700 semi-expanded 11px/1.2 var(--label); letter-spacing: .07em; color: var(--panel); background: var(--ink-2); padding: 6px 10px; border-bottom: 0 }
-td.num, .kv .n { font: 12px var(--mono) }
-tr.total td { font-weight: 700; border-top: 3px double var(--fg); background: var(--s-lime) }
-tbody tr:hover, #clashtable tbody tr:hover { background: var(--accent-soft) }
-.clashhead, .profhead, .seqctl { background: var(--s-lime); border-bottom: 1px solid var(--line) }
-.clashhead > b, .profhead > b, .seqctl > b { font: 700 semi-expanded 11px var(--label); text-transform: uppercase; letter-spacing: .08em }
-.two { gap: 22px } .kv .sum { border-top: 3px double var(--fg); font-weight: 600 } .notes { font-size: 12.5px }
-.cl-clash { color: var(--err) } .cl-tight { color: var(--warn) } .cl-rule { color: #5f3a8a }
-.pill { border-radius: 0; font: 600 11px var(--mono); padding: 1px 7px; border: 1px solid currentColor }
-/* profile panel */
-.profscroll { background: var(--panel); border-top: var(--rule); border-bottom: var(--rule) }
-#profread { font: 11.5px var(--mono); background: var(--fg); color: var(--panel); padding: 5px 10px }
-/* bid and floating pieces */
-#bidwarn { border-left: 6px solid var(--accent); background: var(--accent-soft); border-radius: 0 }
-#bidbox h3 { display: flex; align-items: center; gap: 10px; font: 700 semi-expanded 11.5px var(--label); text-transform: uppercase; letter-spacing: .07em } #bidbox h3::after { content: ""; flex: 1; border-top: var(--rule) }
-#aibtn { border-radius: 0; background: var(--fg); color: var(--panel); box-shadow: none; padding: 0 16px 0 26px; clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); font: 700 12.5px var(--body) }
-#aibtn:hover { background: var(--ink-2) }
-#aibtn:focus-visible { clip-path: none; outline: 2px solid var(--fg); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent) }
-#aichat { border: 2px solid var(--fg); border-radius: 0; box-shadow: none; background: var(--panel); font: 13px/1.45 var(--body) }
-#aihead, #aisend { background: var(--fg); color: var(--panel) } .aimsg { border-radius: 0 } .aimsg.u { background: var(--ink-2); color: var(--panel) } .aimsg.a { background: var(--field); border: 1px solid var(--line); color: var(--fg) } #ailog { background: var(--bg) }
-#egg { background: var(--fg); color: var(--panel); border: var(--rule); font: 12px/1.25 var(--body); backdrop-filter: none } #egg button { border-radius: 0 } #egg #eggplay { background: var(--accent); color: var(--accent-fg) } #eggbars i, #eggfill { background: var(--accent) } #eggsub { font-family: var(--mono) }
-details.adv summary { font: 12px var(--mono); text-decoration: underline }
-#aiform { background: var(--panel); border-top: var(--rule) } #aitext { background: var(--field); color: var(--fg); border: 1px solid var(--line-2); border-bottom: 2px solid var(--fg); border-radius: 0 } #aisend { border-radius: var(--r-ctl) } .aimsg.n { color: var(--muted) }
-.seqcard b, .seqcard span { display: table; margin-inline: auto; background: var(--fg); color: var(--panel); text-shadow: none; padding: 4px 12px } .seqcard span { margin-top: 0; padding-top: 0 } .seqcard span:empty { display: none }
-#bidbox .bwarn { color: var(--accent-ink) } .pill.import, .pill.export, .pill.even { background: none } #bidbox .bx { opacity: 1; color: var(--muted) } ::placeholder { color: var(--muted); opacity: 1 }
-button.primary:disabled, button.primary:disabled:hover { opacity: 1; background: var(--panel-2); color: var(--muted); border-color: var(--line); box-shadow: none } #aisend:disabled { opacity: 1; background: var(--s-loam); color: var(--panel) }
-.dot.run { box-shadow: 0 0 0 1.5px var(--fg) } .progress { border-color: var(--fg) } .progress i { box-shadow: 1px 0 0 var(--fg) }
-.tools select, .tools input[type=text], .tools input[type=number] { font-size: 12px; padding: 3px 5px }
-.filerow, #bidbox .chip, canvas, .seqbox .sw, .seqhead { border-radius: 0 } .seqhead { box-shadow: none }
-@media (max-width: 600px) { .jobgrid .ctl { grid-template-columns: minmax(0, 1fr) } .jobgrid .ctl select, .jobgrid .ctl input[type=text] { width: 100% !important; min-width: 0 } }
-@media (pointer: coarse) { button, select, input[type=number], input[type=text], input[type=password], input[type=date] { min-height: 36px } button.quiet, .seg button, .segv button, .views3d button, .tools button { min-width: 36px } .legend .aerialbtn { min-height: 36px; display: inline-flex; align-items: center } #eggdot, #egg button, #bidbox .bx { min-height: 0 } }
-.cardhead .jobsel { flex: 1 1 260px; min-width: 0 } .jobsel select, #jobpick { flex: 1 1 160px; min-width: 0; width: 0; max-width: 100% } .seg button, .segv button { flex: 0 0 auto }
-/* ---- splash: the page as a ground section you step into. Sky half lifts, ground half drops. */
-#splash { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: 58fr 42fr; color: var(--fg); font-family: var(--body) }
-#splash[hidden] { display: none }
-#splash .sp-sky { background: linear-gradient(var(--panel), var(--bg)); display: flex; flex-direction: column; justify-content: flex-end; padding: 24px max(24px, 7vw) 28px; border-bottom: var(--rule-heavy); min-height: 0 }
-#splash .sp-kicker { font: 500 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px }
-#splash h2 { font: 800 clamp(40px, 9vw, 112px)/.92 var(--display); letter-spacing: -.01em; margin: 0; text-wrap: balance; background: none; color: var(--fg); padding: 0; clip-path: none; text-transform: none }
-#splash .sp-sub { font-size: clamp(14px, 1.6vw, 18px); color: var(--ink-2); max-width: 46ch; margin: 16px 0 0 }
-#splash .sp-ground { position: relative; background: linear-gradient(var(--s-top) 0 9%, var(--s-loam) 9% 30%, var(--s-clay) 30% 58%, var(--s-cal) 58% 82%, var(--s-lime) 82%); min-height: 0; display: flex; align-items: flex-start; gap: 18px 28px; flex-wrap: wrap; padding: 0 max(24px, 7vw) }
-#splash .sp-ground::before { content: ""; position: absolute; inset: 0 0 auto; height: 12px; background: var(--earth-hatch) }
-#splash .sp-ground::after { content: ""; position: absolute; inset: 0; background: var(--bedding); pointer-events: none }
-#splash #sp-enter { position: relative; z-index: 1; margin-top: 34px; font: 700 18px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; padding: 18px 30px; background: var(--accent); color: var(--accent-fg); border: 2px solid var(--fg); border-radius: var(--r-ctl); cursor: pointer; min-height: 56px }
-#splash #sp-enter:hover { filter: brightness(.96) } #splash #sp-enter:focus-visible { outline: 3px solid var(--panel); outline-offset: 3px }
-#splash .sp-log { position: relative; z-index: 1; margin: 40px 0 0; font: 500 11px/1.7 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--panel); background: var(--fg); padding: 8px 12px }
-@media (prefers-reduced-motion: no-preference) {
-  #splash .sp-sky, #splash .sp-ground { transition: transform .55s cubic-bezier(.7, 0, .3, 1) }
-  #splash.go .sp-sky { transform: translateY(-101%) } #splash.go .sp-ground { transform: translateY(101%) }
-}
+.clashhead, .profhead, .seqctl { border-bottom: 1px solid var(--line) }
+.clashhead > b, .profhead > b, .seqctl > b { font: 600 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+#clashtable tbody tr:hover { background: var(--bg) } .cl-clash { color: var(--err) } .cl-tight { color: var(--warn) }
+.profscroll { background: var(--panel) } #profread { font: 400 12px/1.45 var(--mono); color: var(--muted) }
+details.docs > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px } details.docs > summary h2 { margin: 0 } details.docs[open] > summary { margin-bottom: 12px }
+/* floating pieces and dialogs */
+#gate, #people, #qform { background: var(--scrim) }
+#gate form, #people .peoplebox, #qform .qbox { border: 1px solid var(--line); border-radius: 0; box-shadow: none }
+#gate h2, #people h2, #qform h2 { font: 700 26px/1 var(--display); letter-spacing: .01em; text-transform: none; color: var(--fg) }
+#people th { background: none }
+#aibtn { border-radius: 2px; background: var(--fg); color: var(--bg); box-shadow: none; font: 600 13px/1.2 var(--body) } #aibtn:hover { background: var(--muted) }
+#aichat { border: 1px solid var(--fg); border-radius: 0; box-shadow: none; background: var(--panel); font: 13px/1.45 var(--body) }
+#aihead, #aisend { background: var(--fg); color: var(--bg) } .aimsg { border-radius: 0 } .aimsg.u { background: var(--fg); color: var(--bg) } .aimsg.a { background: var(--panel); border: 1px solid var(--line); color: var(--fg) } #ailog { background: var(--bg) } .aimsg.n { color: var(--muted) }
+#aiform { background: var(--panel); border-top: 1px solid var(--line) } #aitext { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 0 } #aisend { border-radius: 2px }
+#egg { background: var(--fg); color: var(--bg); border: 0; font: 12px/1.25 var(--body); backdrop-filter: none } #egg button { border-radius: 0; background: none } #egg #eggplay { background: var(--accent); color: var(--accent-fg) } #eggbars i, #eggfill { background: var(--accent) } #eggsub { font-family: var(--mono) }
+#eggdot { border: 0; background: none }
+@media (max-width: 600px) { h1 { font-size: 28px } .jobgrid .ctl { grid-template-columns: minmax(0, 1fr) } .jobgrid .ctl select, .jobgrid .ctl input[type=text] { width: 100% !important; min-width: 0 } .modnav { width: 100% } .modnav a { flex: 1 1 auto } .jobbar { margin-left: 0 } }
+@media (pointer: coarse) { button, select, input[type=number], input[type=text], input[type=password], input[type=date] { min-height: 36px } #eggdot, #egg button, #bidbox .bx { min-height: 0 } }
+/* pick list (Quotes: bid items) */
+.listpanel { padding: 0 } .listpanel h2 { padding: 14px 14px 10px; margin: 0 }
+.picklist button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 56px; padding: 8px 14px; background: var(--panel); border: 0; border-top: 1px solid var(--line); border-left: 3px solid var(--panel); border-radius: 0; text-align: left }
+.picklist button:hover { background: var(--bg) }
+.picklist button.thin { border-left-color: var(--line) }
+.picklist button[aria-pressed=true] { background: var(--panel-2); border-left-color: var(--fg) }
+.picklist .nm { display: block; font: 500 13px/1.3 var(--body) } .picklist .q, .picklist .c { font: 400 12px/1.45 var(--mono); color: var(--muted) } .picklist .c { white-space: nowrap }
+.itemhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 10px }
+.itemhead h3 { margin: 0; font: 600 22px/1.15 var(--display) } .itemhead span { font: 400 12px/1.45 var(--mono); color: var(--muted) }
+.carry { min-height: 32px; padding: 0 10px; font-size: 12px } .carry[aria-pressed=true] { background: var(--fg); color: var(--bg); border-color: var(--fg) }
+td.exp { color: var(--err) }
+/* schedule */
+.keys { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted) }
+.keys span { display: flex; align-items: center; gap: 6px } .keys i { width: 20px; height: 10px; background: var(--fg) } .keys i.fl { background: var(--panel-2); border: 1px solid var(--muted) }
+.ghead, .grow { display: grid; grid-template-columns: 240px 52px 52px minmax(0, 1fr) }
+.ghead { background: var(--panel-2); border-bottom: 1px solid var(--line); font: 600 12px/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+.ghead > div { padding: 7px 10px } .ghead > .r { padding: 7px 6px; text-align: right }
+.ghead > .gweeks { display: grid; padding: 0; border-left: 1px solid var(--line) } .gweeks div { padding: 7px 4px; border-right: 1px solid var(--line); overflow: hidden; white-space: nowrap } .gweeks div:last-child { border-right: 0 }
+.grow { width: 100%; min-height: 40px; padding: 0; background: var(--panel); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; font: 400 13px/1.3 var(--body) }
+.grow:last-child { border-bottom: 0 } .grow:hover { background: var(--bg) } .grow[aria-pressed=true] { background: var(--panel-2) } .grow[aria-pressed=true] .gn { font-weight: 600 }
+.grow .gn { padding: 9px 10px } .grow .gd { padding: 9px 6px; text-align: right; font: 400 12.5px/1.45 var(--mono) } .grow .gf { color: var(--muted) }
+.gbar { display: grid; align-items: center; height: 100%; border-left: 1px solid var(--line); background: repeating-linear-gradient(90deg, transparent 0, transparent calc(var(--wk) - 1px), var(--panel-2) calc(var(--wk) - 1px), var(--panel-2) var(--wk)) }
+.gbar i { grid-row: 1; height: 16px; background: var(--panel-2); border: 1px solid var(--muted) } .gbar i.crit { background: var(--fg); border-color: var(--fg) }
+.gbar u { grid-row: 1; height: 0; border-top: 1px dashed var(--muted) }
+.selname { font: 600 20px/1.15 var(--display); margin-bottom: 8px }
+.selcrew { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted) }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-bottom: 4px; border-bottom: 1px solid var(--fg) }
+.bars div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100% }
+.bars span { font: 400 11px/1.2 var(--mono); color: var(--muted) } .bars i { width: 100%; background: var(--muted) }
+.barsx { display: flex; justify-content: space-between; margin-top: 6px; font: 400 12px/1.45 var(--mono); color: var(--muted) }
+/* bid secretary */
+.rfq { display: flex; flex-wrap: wrap; gap: 18px }
+.rfq fieldset { flex: 1 1 300px; margin: 0; padding: 0; border: 0; min-width: 0 } .rfq legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--muted) }
+.vlist { border: 1px solid var(--line) }
+.vrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 40px; padding: 4px 10px; border-bottom: 1px solid var(--line); font-size: 13px }
+.vrow:last-child { border-bottom: 0 } .vrow .vn { flex: 1 1 120px; min-width: 0 } .vrow .vn small { display: block; font: 400 12px/1.45 var(--mono); color: var(--muted); overflow-wrap: anywhere }
+.vrow select { font-size: 12px; padding: 3px 5px } .vrow.add input { flex: 1 1 110px; min-width: 0 }
+.vrow .st { font: 400 12px/1.45 var(--mono) } .vrow .st.q { color: var(--fg) } .vrow .st.b { color: var(--err) }
+.rfq .msgcol { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px }
+.rfq .subj { padding: 6px 8px; background: var(--panel-2); border: 1px solid var(--line); font: 400 12px/1.45 var(--mono); overflow-wrap: anywhere }
+.rfq textarea { width: 100%; min-height: 190px; padding: 12px; font: 400 13px/1.45 var(--body); resize: vertical }
+.rfq .att { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 400 12px/1.45 var(--mono); color: var(--muted) }
+.rfq .send { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px } .rfq .send button { min-height: 44px }
+.loglist { display: flex; flex-direction: column; gap: 6px; font: 400 12px/1.45 var(--mono); color: var(--muted) } .loglist .b { color: var(--err) }
+#sec-docs { width: 100%; min-height: 76px; font: 400 12px/1.45 var(--mono) }
+/* ---- splash: a plain front door in the same look */
+#splash { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: 58fr 42fr; background: var(--bg); color: var(--fg); font-family: var(--body) }
+#splash .sp-sky { display: flex; flex-direction: column; justify-content: flex-end; padding: 24px max(24px, 7vw) 28px; border-bottom: 2px solid var(--fg); min-height: 0 }
+#splash .sp-kicker { font: 400 12px/1.45 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px }
+#splash h2 { font: 700 clamp(40px, 8vw, 96px)/.95 var(--display); letter-spacing: .01em; margin: 0; text-wrap: balance; text-transform: none; color: var(--fg) }
+#splash .sp-sub { font-size: clamp(14px, 1.6vw, 18px); color: var(--muted); max-width: 46ch; margin: 14px 0 0 }
+#splash .sp-ground { background: var(--panel); min-height: 0; display: flex; align-items: flex-start; gap: 14px 24px; flex-wrap: wrap; padding: 28px max(24px, 7vw) }
+#splash #sp-enter { font: 600 16px/1 var(--body); padding: 0 28px; min-height: 56px; background: var(--accent); color: var(--accent-fg); border: 1px solid var(--accent); border-radius: 2px; cursor: pointer }
+#splash #sp-enter:hover { filter: brightness(.95) }
+#splash .sp-log { margin: 0; align-self: center; font: 400 12px/1.45 var(--mono); color: var(--muted) }
+@media (prefers-reduced-motion: no-preference) { #splash { transition: opacity .3s ease } #splash.go { opacity: 0 } }
+#biditems td select { max-width: 170px }
 </style>
 
 <div id="splash" role="dialog" aria-modal="true" aria-labelledby="sp-title">
@@ -450,20 +474,138 @@ button.primary:disabled, button.primary:disabled:hover { opacity: 1; background:
 })();
 </script>
 
-<div class="wrap">
-<header>
-  <h1 id="jobtitle">Earthwork Takeoff Studio</h1>
-  <span class="sub" id="jobsub">Drop a plan set; get stripping, cut, fill and subgrade quantities</span>
-  <span id="status">Loading&hellip;</span>
-  <span id="persist" hidden></span>
-  <button id="peoplebtn" type="button" class="quiet" hidden>People</button>
-  <button id="signout" type="button" class="quiet" hidden>Sign out</button>
+<header class="appbar">
+  <div class="brand">Takeoff Studio</div>
+  <nav class="modnav" id="modnav" aria-label="Modules">
+    <a href="#estimate" data-mod="estimate" aria-current="page">Estimate</a>
+    <a href="#model" data-mod="model">3D model &amp; earthwork</a>
+    <a href="#schedule" data-mod="schedule">Schedule</a>
+    <a href="#quotes" data-mod="quotes">Quotes</a>
+    <a href="#secretary" data-mod="secretary">Bid secretary</a>
+  </nav>
+  <div class="jobbar">
+    <label for="jobpick">Job</label><select id="jobpick"></select>
+    <span id="persist" hidden></span>
+    <button id="peoplebtn" type="button" class="quiet" hidden>People</button>
+    <button id="signout" type="button" class="quiet" hidden>Sign out</button>
+  </div>
 </header>
 
-<div class="card">
-  <div class="cardhead"><h2>Documents</h2>
-    <div class="jobsel"><label for="jobpick" class="hint" style="margin:0">Open a built job</label><select id="jobpick"></select><span class="hint" id="jobinfo" style="margin:0"></span></div>
+<div class="wrap">
+
+<section class="mod" id="bidbox" data-mod="estimate">
+  <div class="modhead">
+    <div class="ttl"><h1>Estimate</h1><p class="sub" id="est-sub">No job open</p><span class="msg" id="est-msg" role="status"></span></div>
+    <div class="acts needjob" hidden><button type="button" data-a="copy">Copy bid tables</button><button type="button" id="est-csv">Export bid CSV</button><button type="button" class="primary" data-a="retake">Rebuild from takeoff</button></div>
   </div>
+  <p class="hint nojob">Pick a built job from the Job list, or build one from a plan set in 3D model &amp; earthwork. The estimate prices that job's takeoff.</p>
+  <div class="needjob" hidden>
+  <p class="hint" id="bidwarn">The equipment rates, crew production and trucking prices below are examples that show how the sheet works. Replace them with your own before you use any total.</p>
+  <div class="layout">
+  <aside class="rail">
+    <div class="panel">
+      <h2>Markup</h2>
+      <div class="ctl"><label for="bid-ovh">Overhead and indirect</label><span><input type="number" id="bid-ovh" data-t="ovh" data-f="ovh" value="10" min="0" max="100" step="0.5"><span class="unit">%</span></span></div>
+      <div class="ctl"><label for="bid-mk">Markup</label><span><input type="number" id="bid-mk" data-t="mk" data-f="mk" value="0" min="0" max="100" step="0.5"><span class="unit">%</span></span></div>
+      <div class="ctl"><label for="fee-bondPct">Bond</label><span><input type="number" id="fee-bondPct" data-t="fee" data-k="bondPct" data-f="fee|bondPct" min="0" max="20" step="0.01"><span class="unit">%</span></span></div>
+      <div class="ctl"><label for="fee-insPct">Insurance</label><span><input type="number" id="fee-insPct" data-t="fee" data-k="insPct" data-f="fee|insPct" min="0" max="20" step="0.01"><span class="unit">%</span></span></div>
+      <div class="ctl"><label for="fee-taxPct">Sales tax on materials</label><span><input type="number" id="fee-taxPct" data-t="fee" data-k="taxPct" data-f="fee|taxPct" min="0" max="20" step="0.01"><span class="unit">%</span></span></div>
+      <p class="hint">Markup on direct cost plus overhead; bond and insurance on the contract.</p>
+      <div class="ctl" id="outcomelabel" hidden style="margin-top:10px"><label for="bid-outcome">Project outcome</label><select id="bid-outcome"><option value="">not recorded</option><option value="pending">pending</option><option value="won">won</option><option value="lost">lost</option><option value="not_awarded">not awarded</option><option value="withdrawn">withdrawn</option></select></div>
+    </div>
+    <div class="panel">
+      <h2>Rates</h2>
+      <div class="ctl"><label for="lab-fuel">Fuel</label><span><input type="number" id="lab-fuel" data-t="lab" data-k="fuel" data-f="lab|fuel" min="0" step="0.01"><span class="unit">$ / gal</span></span></div>
+      <div class="ctl"><label for="lab-tools">Small tools, of crew labor</label><span><input type="number" id="lab-tools" data-t="lab" data-k="tools" data-f="lab|tools" min="0" max="100" step="0.1"><span class="unit">%</span></span></div>
+      <p class="hint" id="lab-sum"></p>
+    </div>
+    <div class="panel">
+      <h2>Sources</h2>
+      <div class="kv" id="est-src"></div>
+    </div>
+  </aside>
+
+  <div class="stack">
+    <div class="tiles" id="est-tiles"></div>
+    <div class="panel">
+      <div class="panelhead"><h2>Line items</h2>
+        <div class="segm" role="group" aria-label="Filter" id="est-filter"><button type="button" data-g="" aria-pressed="true">All</button><button type="button" data-g="earth" aria-pressed="false">Earthwork</button><button type="button" data-g="pave" aria-pressed="false">Paving</button><button type="button" data-g="util" aria-pressed="false">Utilities</button><button type="button" data-g="other" aria-pressed="false">Other</button></div>
+        <button type="button" data-a="additem">Add bid item</button>
+      </div>
+      <div class="tablebox"><table id="biditems"><thead><tr><th>Bid item</th><th>Quantity</th><th>Unit</th><th>Crew</th><th>Crew hours</th><th>Labor and equipment</th><th>Material $ / unit</th><th>Material</th><th>Direct cost</th><th>Bid price</th><th>Unit price</th></tr></thead><tbody></tbody></table></div>
+      <p class="hint" style="margin:8px 0 0">Labor and equipment = quantity / crew production x crew cost per hour. Quantities follow the takeoff: type a quantity to override it, clear it to go back. Trucking is priced in its own table and carried into the total as one line. Bid price = direct cost plus overhead, then markup on top. Equipment, crews, overhead and markup are company-wide. Quantities, crew choices, material prices and trucking are per job. With the database connected, edits are saved there and written to the activity log. On GitHub Pages they stay in this browser only.</p>
+    </div>
+    <details class="panel fold" id="est-setup">
+      <summary>Labor, equipment, crews, trucking and job costs</summary>
+    <p style="margin:10px 0 0"><button type="button" data-a="reset">Reset to example rates</button></p>
+    <h3>Labor: wages, burden and work week</h3>
+    <div class="ctl3d" style="margin:6px 0 4px">
+      <label>Operator <input type="number" id="wage-op" data-t="wage" data-k="op" data-f="wage|op" min="0" step="0.01" style="width:70px"> $ / hr</label>
+      <label>Laborer <input type="number" id="wage-lab" data-t="wage" data-k="lab" data-f="wage|lab" min="0" step="0.01" style="width:70px"> $ / hr</label>
+      <label>Foreman <input type="number" id="wage-fore" data-t="wage" data-k="fore" data-f="wage|fore" min="0" step="0.01" style="width:70px"> $ / hr</label>
+      <span class="hint" style="margin:0">base wages, before overtime and burden</span>
+    </div>
+    <div class="ctl3d" style="margin:0 0 4px">
+      <label>Work week <input type="number" id="lab-week" data-t="lab" data-k="week" data-f="lab|week" min="0" max="100" step="1" style="width:56px"> hr</label>
+      <label>Overtime after <input type="number" id="lab-otAfter" data-t="lab" data-k="otAfter" data-f="lab|otAfter" min="0" max="100" step="1" style="width:56px"> hr at <input type="number" id="lab-otMult" data-t="lab" data-k="otMult" data-f="lab|otMult" min="1" max="3" step="0.05" style="width:56px"> x</label>
+    </div>
+    <div class="ctl3d" style="margin:0 0 4px">
+      <label>FUTA <input type="number" id="lab-futa" data-t="lab" data-k="futa" data-f="lab|futa" min="0" max="20" step="0.01" style="width:64px"> %</label>
+      <label>SUTA <input type="number" id="lab-suta" data-t="lab" data-k="suta" data-f="lab|suta" min="0" max="20" step="0.01" style="width:64px"> %</label>
+      <label>Workers' comp <input type="number" id="lab-wc" data-t="lab" data-k="wc" data-f="lab|wc" min="0" max="100" step="0.01" style="width:64px"> % of payroll</label>
+      <label>General liability <input type="number" id="lab-gl" data-t="lab" data-k="gl" data-f="lab|gl" min="0" max="50" step="0.01" style="width:64px"> %
+        of <select id="lab-glBasis" data-t="lab" data-k="glBasis" data-f="lab|glBasis"><option value="payroll">payroll</option><option value="revenue">the contract</option></select></label>
+    </div>
+    <div class="ctl3d" style="margin:0 0 4px">
+      <label>Days per week <input type="number" id="lab-days" data-t="lab" data-k="days" data-f="lab|days" min="1" max="7" step="1" style="width:50px"></label>
+      <label>Per diem <input type="number" id="lab-perDiem" data-t="lab" data-k="perDiem" data-f="lab|perDiem" min="0" step="0.01" style="width:70px"> $ per person per day</label>
+      <label>Truck allowance <input type="number" id="lab-truck" data-t="lab" data-k="truck" data-f="lab|truck" min="0" step="0.01" style="width:70px"> $ per foreman per day</label>
+      <label>Paid <select id="lab-pdBasis" data-t="lab" data-k="pdBasis" data-f="lab|pdBasis"><option value="worked">per day worked</option><option value="calendar">7 days a week</option></select></label>
+    </div>
+    <p class="hint" style="margin:0 0 6px">Each crew's operators, laborers and foremen are priced at these wages (a crew can set its own laborer rate), then overtime and burden are added. Equipment rates that already include the operator: leave that crew's Operators at 0. Enter bare equipment rates and count the operators to price operators apart. FUTA and SUTA stop at their wage bases (FUTA $7,000, Texas SUTA $9,000 per worker), so enter the effective percentage for your payroll. Workers' comp: your class code rate per $100 of payroll is the same number as a percent.</p>
+    <h3>Equipment</h3>
+    <p class="hint" style="margin:6px 0">Fuel = each machine's gal / hr x the fuel price in Rates; leave gal / hr at 0 where the rate already includes fuel.</p>
+    <div class="tablebox"><table id="bideq"><thead><tr><th>Equipment</th><th>Rate $ / hr</th><th title="Leave 0 if the rate already includes fuel">Fuel gal / hr</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p style="margin:6px 0 0"><button type="button" data-a="addeq">Add equipment</button></p>
+    <h3>Crews</h3>
+    <div class="tablebox"><table id="bidcrew"><thead><tr><th>Crew</th><th>Equipment in the crew</th><th>Operators</th><th>Laborers</th><th>Foremen</th><th title="Leave blank to use the company laborer wage">Laborer $ / hr</th><th>Fuel $ / hr</th><th>Small tools $ / hr</th><th>Crew $ / hr</th><th>Production</th><th>Per hour</th><th>Cost per unit</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p style="margin:6px 0 0"><button type="button" data-a="addcrew">Add crew</button></p>
+    <h3>Trucking by the load</h3>
+    <div class="tablebox"><table id="bidtruck"><thead><tr><th>Haul</th><th>Quantity from</th><th>Quantity</th><th>Per load</th><th>Loads</th><th>$ per load</th><th>Cost</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p style="margin:6px 0 0"><button type="button" data-a="addtruck">Add haul</button></p>
+    <h3>Mobilization and demobilization</h3>
+    <div class="ctl3d" style="margin:6px 0 4px">
+      <label>Mobilizations <input type="number" id="mob-count" data-t="mob" data-k="count" data-f="mob|count" min="0" step="1" style="width:50px"></label>
+      <label>Haul <input type="number" id="mob-perMove" data-t="mob" data-k="perMove" data-f="mob|perMove" min="0" step="1" style="width:76px"> $ per piece per move</label>
+      <label>Pieces <input type="number" id="mob-pieces" data-t="mob" data-k="pieces" data-f="mob|pieces" min="0" step="1" style="width:56px" title="Blank = counted from the equipment in the crews assigned to bid items"></label>
+      <label>Other <input type="number" id="mob-other" data-t="mob" data-k="other" data-f="mob|other" min="0" step="1" style="width:84px"> $ per mobilization</label>
+      <label><input type="checkbox" id="mob-demob" data-t="mob" data-k="demob" data-f="mob|demob"> Demob priced the same</label>
+    </div>
+    <p class="hint" id="mob-sum" style="margin:0 0 6px"></p>
+    <h3>Permits and fees</h3>
+    <div class="ctl3d" style="margin:6px 0 4px">
+      <label>Permits and fees <input type="number" id="fee-permits" data-t="fee" data-k="permits" data-f="fee|permits" min="0" step="1" style="width:90px"> $</label>
+      <label>for <input type="text" id="fee-permitNote" data-t="fee" data-k="permitNote" data-f="fee|permitNote" placeholder="e.g. SWPPP, grading permit" style="width:220px"></label>
+    </div>
+    <p class="hint" style="margin:0 0 6px">Permits and sales tax are direct costs and take overhead and markup; sales tax is figured on the material prices in the bid items (leave 0 where the job is tax exempt). Bond and insurance (builder's risk, umbrella; GL is in the labor block) are figured on the final contract, themselves included, and are not marked up.</p>
+    </details>
+    <div class="two">
+      <div class="panel"><h2>Cost by type</h2><div class="kv" id="est-types"></div></div>
+      <div class="panel"><h2>Basis</h2><ul class="notes" id="est-basis" style="margin:0"></ul></div>
+    </div>
+  </div>
+  </div>
+  </div>
+</section>
+
+<section class="mod" id="mod-model" data-mod="model" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1>3D model &amp; earthwork</h1><p class="sub"><b id="jobtitle">No job open</b> &middot; <span id="jobsub">Drop a plan set; get stripping, cut, fill and subgrade quantities</span> &middot; <span id="status">Loading&hellip;</span> <span id="jobinfo"></span></p></div>
+    <div class="acts"><button id="zero" type="button">Back to plan grade</button><button id="balance" type="button" class="primary">Balance the site</button></div>
+  </div>
+
+<details class="card docs" id="docscard" open>
+  <summary><h2>Documents</h2><span class="hint" style="margin:0">Build a job from a plan set, or from CAD files</span></summary>
   <div class="intake">
     <div>
       <label class="dropzone" id="dropzone" tabindex="0">
@@ -502,7 +644,7 @@ button.primary:disabled, button.primary:disabled:hover { opacity: 1; background:
       </details>
     </div>
   </div>
-</div>
+</details>
 
 <div class="card" id="findcard" hidden>
   <div class="cardhead"><h2>What the app found</h2><span class="hint" id="findsub" style="margin:0"></span></div>
@@ -524,7 +666,6 @@ button.primary:disabled, button.primary:disabled:hover { opacity: 1; background:
     <p class="hint">Ground this far behind a paving edge is subgraded to the adjacent paving depth so the curb can be formed. Reported as its own row.</p>
     <div class="ctl"><label for="dz">Raise / lower finish grade</label><span><input type="number" id="dz" min="-3" max="3" step="0.01" value="0"><span class="unit">ft</span></span>
       <input type="range" id="dzr" min="-3" max="3" step="0.01" value="0" aria-label="finish grade offset slider"></div>
-    <div class="btnrow"><button id="balance" class="primary">Balance the site</button><button id="zero">Back to plan grade</button></div>
     <p class="hint">One offset on the whole design surface. Pads keep their FFE offset with it.</p>
   </div>
   <div class="panel" id="areadzpanel" hidden>
@@ -661,96 +802,130 @@ button.primary:disabled, button.primary:disabled:hover { opacity: 1; background:
     <p class="hint" id="unote" style="margin:8px 0 0"></p>
   </div>
 
-  <div class="card" id="bidbox" hidden style="margin-top:10px">
-    <h2>Bid pricing: equipment, crews, trucking and materials</h2>
-    <p class="hint" id="bidwarn">The equipment rates, crew production and trucking prices below are examples that show how the sheet works. Replace them with your own before you use any total.</p>
-    <div class="ctl3d" style="margin:6px 0 8px">
-      <label>Overhead and indirect <input type="number" id="bid-ovh" data-t="ovh" data-f="ovh" value="10" min="0" max="100" step="0.5" style="width:64px"> % added to direct cost</label>
-      <label>Markup <input type="number" id="bid-mk" data-t="mk" data-f="mk" value="0" min="0" max="100" step="0.5" style="width:64px"> % on cost plus overhead</label>
-      <label id="outcomelabel" hidden>Project outcome <select id="bid-outcome"><option value="">not recorded</option><option value="pending">pending</option><option value="won">won</option><option value="lost">lost</option><option value="not_awarded">not awarded</option><option value="withdrawn">withdrawn</option></select></label>
-      <button type="button" data-a="copy">Copy bid tables</button>
-      <button type="button" data-a="reset">Reset to example rates</button>
-    </div>
-    <h3>Labor: wages, burden and work week</h3>
-    <div class="ctl3d" style="margin:6px 0 4px">
-      <label>Operator <input type="number" id="wage-op" data-t="wage" data-k="op" data-f="wage|op" min="0" step="0.01" style="width:70px"> $ / hr</label>
-      <label>Laborer <input type="number" id="wage-lab" data-t="wage" data-k="lab" data-f="wage|lab" min="0" step="0.01" style="width:70px"> $ / hr</label>
-      <label>Foreman <input type="number" id="wage-fore" data-t="wage" data-k="fore" data-f="wage|fore" min="0" step="0.01" style="width:70px"> $ / hr</label>
-      <span class="hint" style="margin:0">base wages, before overtime and burden</span>
-    </div>
-    <div class="ctl3d" style="margin:0 0 4px">
-      <label>Work week <input type="number" id="lab-week" data-t="lab" data-k="week" data-f="lab|week" min="0" max="100" step="1" style="width:56px"> hr</label>
-      <label>Overtime after <input type="number" id="lab-otAfter" data-t="lab" data-k="otAfter" data-f="lab|otAfter" min="0" max="100" step="1" style="width:56px"> hr at <input type="number" id="lab-otMult" data-t="lab" data-k="otMult" data-f="lab|otMult" min="1" max="3" step="0.05" style="width:56px"> x</label>
-    </div>
-    <div class="ctl3d" style="margin:0 0 4px">
-      <label>FUTA <input type="number" id="lab-futa" data-t="lab" data-k="futa" data-f="lab|futa" min="0" max="20" step="0.01" style="width:64px"> %</label>
-      <label>SUTA <input type="number" id="lab-suta" data-t="lab" data-k="suta" data-f="lab|suta" min="0" max="20" step="0.01" style="width:64px"> %</label>
-      <label>Workers' comp <input type="number" id="lab-wc" data-t="lab" data-k="wc" data-f="lab|wc" min="0" max="100" step="0.01" style="width:64px"> % of payroll</label>
-      <label>General liability <input type="number" id="lab-gl" data-t="lab" data-k="gl" data-f="lab|gl" min="0" max="50" step="0.01" style="width:64px"> %
-        of <select id="lab-glBasis" data-t="lab" data-k="glBasis" data-f="lab|glBasis"><option value="payroll">payroll</option><option value="revenue">the contract</option></select></label>
-    </div>
-    <div class="ctl3d" style="margin:0 0 4px">
-      <label>Days per week <input type="number" id="lab-days" data-t="lab" data-k="days" data-f="lab|days" min="1" max="7" step="1" style="width:50px"></label>
-      <label>Per diem <input type="number" id="lab-perDiem" data-t="lab" data-k="perDiem" data-f="lab|perDiem" min="0" step="0.01" style="width:70px"> $ per person per day</label>
-      <label>Truck allowance <input type="number" id="lab-truck" data-t="lab" data-k="truck" data-f="lab|truck" min="0" step="0.01" style="width:70px"> $ per foreman per day</label>
-      <label>Paid <select id="lab-pdBasis" data-t="lab" data-k="pdBasis" data-f="lab|pdBasis"><option value="worked">per day worked</option><option value="calendar">7 days a week</option></select></label>
-    </div>
-    <p class="hint" id="lab-sum" style="margin:0 0 4px"></p>
-    <p class="hint" style="margin:0 0 6px">Each crew's operators, laborers and foremen are priced at these wages (a crew can set its own laborer rate), then overtime and burden are added. Equipment rates that already include the operator: leave that crew's Operators at 0. Enter bare equipment rates and count the operators to price operators apart. FUTA and SUTA stop at their wage bases (FUTA $7,000, Texas SUTA $9,000 per worker), so enter the effective percentage for your payroll. Workers' comp: your class code rate per $100 of payroll is the same number as a percent.</p>
-    <h3>Equipment</h3>
-    <div class="ctl3d" style="margin:6px 0 6px">
-      <label>Fuel <input type="number" id="lab-fuel" data-t="lab" data-k="fuel" data-f="lab|fuel" min="0" step="0.01" style="width:64px"> $ / gal</label>
-      <label>Small tools <input type="number" id="lab-tools" data-t="lab" data-k="tools" data-f="lab|tools" min="0" max="100" step="0.1" style="width:56px"> % of crew labor</label>
-      <span class="hint" style="margin:0">Fuel = each machine's gal / hr x this price; leave gal / hr at 0 where the rate already includes fuel.</span>
-    </div>
-    <div class="tablebox"><table id="bideq"><thead><tr><th>Equipment</th><th>Rate $ / hr</th><th title="Leave 0 if the rate already includes fuel">Fuel gal / hr</th><th></th></tr></thead><tbody></tbody></table></div>
-    <p style="margin:6px 0 0"><button type="button" data-a="addeq">Add equipment</button></p>
-    <h3>Crews</h3>
-    <div class="tablebox"><table id="bidcrew"><thead><tr><th>Crew</th><th>Equipment in the crew</th><th>Operators</th><th>Laborers</th><th>Foremen</th><th title="Leave blank to use the company laborer wage">Laborer $ / hr</th><th>Fuel $ / hr</th><th>Small tools $ / hr</th><th>Crew $ / hr</th><th>Production</th><th>Per hour</th><th>Cost per unit</th><th></th></tr></thead><tbody></tbody></table></div>
-    <p style="margin:6px 0 0"><button type="button" data-a="addcrew">Add crew</button></p>
-    <h3>Trucking by the load</h3>
-    <div class="tablebox"><table id="bidtruck"><thead><tr><th>Haul</th><th>Quantity from</th><th>Quantity</th><th>Per load</th><th>Loads</th><th>$ per load</th><th>Cost</th><th></th></tr></thead><tbody></tbody></table></div>
-    <p style="margin:6px 0 0"><button type="button" data-a="addtruck">Add haul</button></p>
-    <h3>Mobilization and demobilization</h3>
-    <div class="ctl3d" style="margin:6px 0 4px">
-      <label>Mobilizations <input type="number" id="mob-count" data-t="mob" data-k="count" data-f="mob|count" min="0" step="1" style="width:50px"></label>
-      <label>Haul <input type="number" id="mob-perMove" data-t="mob" data-k="perMove" data-f="mob|perMove" min="0" step="1" style="width:76px"> $ per piece per move</label>
-      <label>Pieces <input type="number" id="mob-pieces" data-t="mob" data-k="pieces" data-f="mob|pieces" min="0" step="1" style="width:56px" title="Blank = counted from the equipment in the crews assigned to bid items"></label>
-      <label>Other <input type="number" id="mob-other" data-t="mob" data-k="other" data-f="mob|other" min="0" step="1" style="width:84px"> $ per mobilization</label>
-      <label><input type="checkbox" id="mob-demob" data-t="mob" data-k="demob" data-f="mob|demob"> Demob priced the same</label>
-    </div>
-    <p class="hint" id="mob-sum" style="margin:0 0 6px"></p>
-    <h3>Bonds, insurance, permits and sales tax</h3>
-    <div class="ctl3d" style="margin:6px 0 4px">
-      <label>Bond <input type="number" id="fee-bondPct" data-t="fee" data-k="bondPct" data-f="fee|bondPct" min="0" max="20" step="0.01" style="width:64px"> % of the contract</label>
-      <label>Insurance <input type="number" id="fee-insPct" data-t="fee" data-k="insPct" data-f="fee|insPct" min="0" max="20" step="0.01" style="width:64px"> % of the contract</label>
-      <label>Sales tax <input type="number" id="fee-taxPct" data-t="fee" data-k="taxPct" data-f="fee|taxPct" min="0" max="20" step="0.01" style="width:64px"> % on materials</label>
-    </div>
-    <div class="ctl3d" style="margin:0 0 4px">
-      <label>Permits and fees <input type="number" id="fee-permits" data-t="fee" data-k="permits" data-f="fee|permits" min="0" step="1" style="width:90px"> $</label>
-      <label>for <input type="text" id="fee-permitNote" data-t="fee" data-k="permitNote" data-f="fee|permitNote" placeholder="e.g. SWPPP, grading permit" style="width:220px"></label>
-    </div>
-    <p class="hint" style="margin:0 0 6px">Permits and sales tax are direct costs and take overhead and markup; sales tax is figured on the material prices in the bid items (leave 0 where the job is tax exempt). Bond and insurance (builder's risk, umbrella; GL is in the labor block) are figured on the final contract, themselves included, and are not marked up.</p>
-    <h3>Quotes</h3>
-    <div class="ctl3d" style="margin:6px 0 4px">
-      <label>Show <select id="q-filter"><option value="job">quotes for this job</option><option value="all">all quotes</option></select></label>
-      <label>Scope <input type="text" id="q-search" placeholder="filter by scope or vendor" style="width:200px"></label>
-      <button type="button" id="q-add">Add quote</button>
-      <span class="hint" id="q-mode" style="margin:0"></span>
-    </div>
-    <div id="q-list"></div>
-    <h3>Bid items</h3>
-    <div class="tablebox"><table id="biditems"><thead><tr><th>Bid item</th><th>Quantity</th><th>Unit</th><th>Crew</th><th>Crew hours</th><th>Labor and equipment</th><th>Material $ / unit</th><th>Material</th><th>Direct cost</th><th>Bid price</th><th>Unit price</th></tr></thead><tbody></tbody></table></div>
-    <p style="margin:6px 0 0"><button type="button" data-a="additem">Add bid item</button></p>
-    <p class="hint" style="margin:8px 0 0">Labor and equipment = quantity / crew production x crew cost per hour. Equipment rates are taken as operated; laborers are priced separately in each crew. Quantities follow the takeoff: type a quantity to override it, clear it to go back. Trucking is priced in its own table and carried into the total as one line. Bid price = direct cost plus overhead, then markup on top. Equipment, crews, overhead and markup are company-wide. Quantities, crew choices, material prices and trucking are per job. With the database connected, edits are saved there and written to the activity log. On GitHub Pages they stay in this browser only. Example rates are not a bid until you change them.</p>
-  </div>
-
   <div class="two">
     <div class="panel"><h2>Mass balance</h2><div class="kv" id="balance-kv"></div></div>
     <div class="panel"><h2>Basis</h2><ul class="notes" id="basis"></ul></div>
   </div>
 </main>
 </div>
+</section>
+
+<section class="mod" id="mod-schedule" data-mod="schedule" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1>Schedule</h1><p class="sub" id="sc-sub">No job open</p><span class="msg" id="sc-msg" role="status"></span></div>
+    <div class="acts needjob" hidden><button type="button" id="sc-copy">Copy table</button><button type="button" class="primary" id="sc-build">Build schedule from estimate</button></div>
+  </div>
+  <p class="hint nojob">Pick a built job from the Job list. The schedule is worked out from that job's bid items, crews and production.</p>
+  <div class="layout needjob" hidden>
+  <aside class="rail">
+    <div class="panel">
+      <h2>Calendar</h2>
+      <div class="ctl"><label for="sc-ntp">Notice to proceed</label><input type="date" id="sc-ntp" data-sc="ntp"></div>
+      <div class="ctl"><label for="sc-dpw">Days per week</label><span><input type="number" id="sc-dpw" data-sc="dpw" min="1" max="7" step="1"><span class="unit">d</span></span></div>
+      <div class="ctl"><label for="sc-hrs">Shift</label><span><input type="number" id="sc-hrs" data-sc="hrs" min="1" max="24" step="0.5"><span class="unit">hr</span></span></div>
+      <div class="ctl"><label for="sc-wx">Weather allowance</label><span><input type="number" id="sc-wx" data-sc="wx" min="0" max="120" step="1"><span class="unit">d</span></span></div>
+      <p class="hint">Days per week and shift start from the estimate's work week; change them here for this job's schedule only.</p>
+    </div>
+    <div class="panel">
+      <h2>Selected activity</h2>
+      <div id="sc-sel"></div>
+    </div>
+  </aside>
+  <div class="stack">
+    <div class="tiles" id="sc-tiles"></div>
+    <div class="panel">
+      <div class="panelhead"><h2>Activities</h2>
+        <div class="keys"><span><i></i>Critical</span><span><i class="fl"></i>Has float</span></div>
+        <div class="segm" role="group" aria-label="Show" id="sc-filter"><button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="crit" aria-pressed="false">Critical path</button></div>
+      </div>
+      <div class="tablebox"><div id="sc-gantt"></div></div>
+    </div>
+    <div class="two">
+      <div class="panel"><h2>Crew loading</h2><div id="sc-crew"></div></div>
+      <div class="panel"><h2>Basis</h2><ul class="notes" id="sc-basis" style="margin:0"></ul></div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section class="mod" id="mod-quotes" data-mod="quotes" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1>Quotes</h1><p class="sub" id="qt-sub">No job open</p><span class="msg" id="qt-msg" role="status"></span></div>
+    <div class="acts needjob" hidden><button type="button" id="qt-csv">Export leveling sheet</button><button type="button" class="primary" id="qt-carry">Carry low quotes to estimate</button></div>
+  </div>
+  <p class="hint nojob">Pick a built job from the Job list. Quotes are leveled against that job's bid items.</p>
+  <div class="needjob" hidden>
+  <div class="tiles" id="qt-tiles"></div>
+  <div class="layout">
+  <aside class="rail">
+    <div class="panel listpanel"><h2>Bid items</h2><div class="picklist" id="qt-items"></div></div>
+  </aside>
+  <div class="stack">
+    <div class="panel">
+      <div class="panelhead">
+        <div class="segm" role="group" aria-label="View" id="qt-view"><button type="button" data-v="level" aria-pressed="true">Leveling</button><button type="button" data-v="book" aria-pressed="false">Price book</button><button type="button" data-v="vendors" aria-pressed="false">Vendors</button></div>
+        <button type="button" id="q-add">Add quote</button>
+        <span class="readout" id="q-mode"></span>
+      </div>
+      <div id="qt-level"></div>
+      <div id="qt-book" hidden>
+        <div class="ctl3d" style="margin:0 0 10px">
+          <label>Show <select id="q-filter"><option value="job">quotes for this job</option><option value="all">all quotes</option></select></label>
+          <label>Scope <input type="text" id="q-search" placeholder="filter by scope or vendor" style="width:200px"></label>
+        </div>
+        <div id="q-list"></div>
+      </div>
+      <div id="qt-vendors" hidden></div>
+    </div>
+  </div>
+  </div>
+  </div>
+</section>
+
+<section class="mod" id="mod-secretary" data-mod="secretary" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1>Bid secretary</h1><p class="sub" id="sec-sub">No job open</p><span class="msg" id="sec-msg" role="status"></span></div>
+    <div class="acts needjob" hidden><button type="button" data-sa="addendum">Record an addendum</button><button type="button" class="primary" data-sa="remind">Remind open vendors</button></div>
+  </div>
+  <p class="hint nojob">Pick a built job from the Job list. The secretary tracks who was asked to quote that job's key items.</p>
+  <div class="needjob" hidden>
+  <div class="tiles" id="sec-tiles"></div>
+  <div class="layout">
+  <aside class="rail">
+    <div class="panel">
+      <h2>Solicitation rules</h2>
+      <div class="ctl"><label for="sec-due">Quotes due</label><input type="date" id="sec-due" data-s="due"></div>
+      <div class="ctl"><label for="sec-time">Time</label><input type="time" id="sec-time" data-s="dueTime"></div>
+      <div class="ctl"><label for="sec-thr">Key item over</label><span><input type="number" id="sec-thr" data-s="threshold" min="0" step="1000"><span class="unit">USD</span></span></div>
+      <div class="ctl"><label for="sec-want">Quotes wanted</label><span><input type="number" id="sec-want" data-s="want" min="1" max="10" step="1"><span class="unit">ea</span></span></div>
+      <div class="ctl"><label for="sec-rem">Remind before due</label><span><input type="number" id="sec-rem" data-s="remind" min="0" max="30" step="1"><span class="unit">d</span></span></div>
+      <p class="hint">A bid item is a key item when its direct cost is over this amount, or when a vendor is already invited on it. A job with nothing that large shows its seven largest items.</p>
+    </div>
+    <div class="panel">
+      <h2>Bid documents</h2>
+      <label for="sec-docs" class="hint" style="display:block;margin:0 0 4px">Named in every request, one per line</label>
+      <textarea id="sec-docs" data-s="docs" placeholder="Plan set C-201 to C-206, rev 3&#10;Geotech report"></textarea>
+      <div class="kv" id="sec-add" style="margin-top:8px"></div>
+    </div>
+    <div class="panel">
+      <h2>Log</h2>
+      <div class="loglist" id="sec-log"></div>
+    </div>
+  </aside>
+  <div class="stack">
+    <div class="panel">
+      <h2>Key bid items</h2>
+      <div class="tablebox"><table id="sec-table"><thead><tr><th>Bid item</th><th>Invited</th><th>Responded</th><th>Intend</th><th>Quotes</th><th>Addenda</th><th class="l">Next step</th><th class="l">RFQ</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="panel">
+      <h2 id="sec-rfqhead">Request for quote</h2>
+      <div id="sec-rfq"></div>
+    </div>
+  </div>
+  </div>
+  </div>
+</section>
+
 </div>
 
 <div id="gate" hidden>
@@ -2109,6 +2284,9 @@ ${text}`;
       { id: "pipe", name: "Pipe crew", eq: [{ id: "exc", n: 1 }, { id: "loader", n: 1 }, { id: "comp", n: 1 }], labor: 3, laborRate: 38, prod: 25, unit: "LF" },
       { id: "struct", name: "Structure crew", eq: [{ id: "exc", n: 1 }], labor: 2, laborRate: 38, prod: 0.5, unit: "EA" }] });
   let B = bidDefaults();
+  // EST: every priced line of the open job's bid, refilled by renderBid; the Schedule, Quotes and Bid secretary screens read it
+  let EST = { rows: [] };
+  const bidGroup = (k) => /^(strip|cut|fill|import|export|prep)$/.test(k) ? "earth" : k.startsWith("area:") ? "pave" : /^(pipe:|st:|uagg)/.test(k) ? "util" : "other";
   let JB = null, JBname = null, BG = null, BJname = null;   // BG holds the company rates while a job that brings its own rate set (job file key "bid") is open
   const BIDWARN = "The equipment rates, crew production and trucking prices below are examples that show how the sheet works. Replace them with your own before you use any total.";
   // A job's own rate set is saved with that job's bid (items.__rates), never into the company rate library.
@@ -2413,7 +2591,7 @@ ${text}`;
     return it;
   }
   function renderBid() {
-    const box = $("bidbox"); if (!box) return; box.hidden = !(J && res); if (!J || !res) return;
+    EST = { rows: [] }; if (!J || !res) { if (window.__wpmMods) renderModules(); return; }
     if (JBname !== J.name) { JB = null; if (api.on) JB = J.savedBid || null; else { try { const v = localStorage.getItem("wpm_bid_v1:" + J.name); if (v) JB = JSON.parse(v); } catch (e) {} } if (!JB || !JB.items) { JB = { items: {}, custom: [], trucks: null }; if (!api.on) seedBidFromQuotes(J, JB); }
       JBname = J.name; }
     // rate set follows the open job (openJob sets JB directly when the database is on, so this is tracked apart from JBname)
@@ -2448,7 +2626,8 @@ ${text}`;
       const unit = cust ? `<select data-t="cust" data-i="${it.ci}" data-k="unit" data-f="cust|${it.ci}|unit">${unitsWith(it.unit).map(u => `<option${u === it.unit ? " selected" : ""}>${u}</option>`).join("")}</select>` : it.unit;
       const qcell = cust ? inp("cust", it.ci, "qty", it.qty, 84) : `<input type="number" min="0" step="any" data-t="item" data-i="${k}" data-k="qty" data-f="item|${k}|qty" value="${o.qty != null ? o.qty : ""}" placeholder="${fmt(it.qty)}" title="From the takeoff: ${fmt(it.qty)} ${it.unit}. Type to override, clear to go back." style="width:84px">`;
       const crew = `<select data-t="item" data-i="${k}" data-k="crew" data-f="item|${k}|crew"><option value="">no crew</option>${B.crews.map(x => `<option value="${x.id}"${x.id === cid ? " selected" : ""}>${bEsc(x.name)} (${fmt(x.prod, x.prod < 1 ? 2 : x.prod < 10 ? 1 : 0)} ${x.unit}/hr)</option>`).join("")}</select>`;
-      return `<tr><td>${name}</td><td class="num">${qcell}</td><td>${unit}</td><td>${crew}${warn}</td><td class="num">${hrs ? fmt(hrs, 1) : ""}</td><td class="num">${le ? money(le) : ""}</td><td class="num">${inp("item", it.key, "mat", o.mat || "", 76)}${quotePick(it.key, it.unit, o)}</td><td class="num">${mat ? money(mat) : ""}</td><td class="num">${money(d)}</td><td class="num">${money(d * m)}</td><td class="num">${qty > 0 && d ? money(d * m / qty, 2) : ""}</td></tr>`; }).join("");
+      EST.rows.push({ key: it.key, desc: it.desc, unit: it.unit, qty, d, le, mat, hrs, c, o, cust });
+      return `<tr data-g="${bidGroup(it.key)}"><td>${name}</td><td class="num">${qcell}</td><td>${unit}</td><td>${crew}${warn}</td><td class="num">${hrs ? fmt(hrs, 1) : ""}</td><td class="num">${le ? money(le) : ""}</td><td class="num">${inp("item", it.key, "mat", o.mat || "", 76)}${quotePick(it.key, it.unit, o)}</td><td class="num">${mat ? money(mat) : ""}</td><td class="num">${money(d)}</td><td class="num">${money(d * m)}</td><td class="num">${qty > 0 && d ? money(d * m / qty, 2) : ""}</td></tr>`; }).join("");
     direct += truckTot;
     // Mobilization and demobilization (per job): each mobilization moves every piece of equipment the bid's crews use
     // (largest count of each machine in any one crew), plus a lump of other costs; demob doubles it when checked.
@@ -2486,7 +2665,9 @@ ${text}`;
       `<tr class="total"><td>Total bid</td><td colspan="8"></td><td class="num">${money(contract)}</td><td></td></tr>` +
       `<tr class="sub"><td>Crew time</td><td colspan="10">${fmt(hrsT, 0)} crew hours = ${fmt(L.week > 0 ? hrsT / L.week : 0, 1)} crew weeks at ${fmt(L.week, 0)} hr (${fmt(L.days > 0 ? L.week / L.days : 0, 1)} hr days); in the direct cost: burdened labor ${money(wageT)}, per diem and truck allowance ${money(allowT)}, fuel ${money(fuelT)}, small tools ${money(toolsT)}</td></tr>`;
     window.__wpm.lastDirect = direct; window.__wpm.lastBidTotal = contract;
+    Object.assign(EST, { direct, contract, m, mo, leT, matT, hrsT, wageT, allowT, fuelT, toolsT, truckTot, loadTot, mobCost, permits, tax, bond, ins, glRev, L, MO, FE });
     renderQuotes();
+    if (window.__wpmMods) renderModules();
   }
   $("bidbox").addEventListener("change", (e) => { const t = e.target, d = t.dataset; if (!d.t || !J || !JB) return; const num = () => parseFloat(t.value) || 0;
     if (d.t === "ovh") B.ovh = num();
@@ -2520,7 +2701,10 @@ ${text}`;
     else if (a === "deltruck") { own(); JB.trucks.splice(i, 1); }
     else if (a === "additem") JB.custom.push({ key: "x" + Date.now(), desc: "New bid item", unit: "LS", qty: 1 });
     else if (a === "delitem") { delete JB.items[JB.custom[i].key]; JB.custom.splice(i, 1); }
-    else if (a === "copy") { const rows = (id) => [...$(id).rows].map(r => [...r.cells].map(c => { const el = c.querySelector("input,select"); return el ? (el.tagName === "SELECT" ? (el.selectedOptions[0] ? el.selectedOptions[0].textContent : "") : (el.value || el.placeholder || "")) : c.textContent; }).join("\t")).join("\n");
+    else if (a === "retake") { const n = Object.keys(JB.items).filter(k => !k.startsWith("__") && JB.items[k] && JB.items[k].qty != null).length;
+      if (!n) { say("est-msg", "Every quantity already follows the takeoff."); return; } if (!arm(t, "Rebuild from takeoff", `Click again to drop ${n} typed quantit${n === 1 ? "y" : "ies"}`)) return;
+      Object.keys(JB.items).forEach(k => { if (!k.startsWith("__") && JB.items[k]) delete JB.items[k].qty; }); say("est-msg", "Quantities are back on the takeoff."); }
+    else if (a === "copy") { say("est-msg", "Bid tables copied."); const rows = (id) => [...$(id).rows].map(r => [...r.cells].map(c => { const el = c.querySelector("input,select"); return el ? (el.tagName === "SELECT" ? (el.selectedOptions[0] ? el.selectedOptions[0].textContent : "") : (el.value || el.placeholder || "")) : c.textContent; }).join("\t")).join("\n");
       navigator.clipboard.writeText(["bideq", "bidcrew", "bidtruck", "biditems"].map(rows).join("\n\n")); return; }
     else if (a === "reset") { if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "Click again to reset"; return; } t.dataset.arm = ""; t.textContent = "Reset to example rates"; if (J.bid) B = jobRates(); else B = bidDefaults(); saveBid("rates"); renderBid(); return; }
     else return;
@@ -4230,6 +4414,347 @@ ${text}`;
     const done = () => { $("copymsg").textContent = "Table copied as tab-separated text."; }, fail = () => { $("copymsg").textContent = "Copy was refused here. Select the table and copy it."; };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(rows).then(done, fail); else fail();
   });
+
+  // ================================================================ modules: Estimate, 3D model and earthwork, Schedule, Quotes, Bid secretary
+  // One page, five screens. Each screen is a <section class="mod">; the module bar shows one at a time. Estimate is
+  // the bid sheet (renderBid fills EST with every priced line), and Schedule, Quotes and Bid secretary all read EST.
+  // What they save rides in the job's bid next to __mob and __fees (JB.items.__sched, JB.items.__rfq), so the
+  // database stores it with the job and local mode keeps it in this browser.
+  const MODS = ["estimate", "model", "schedule", "quotes", "secretary"];
+  let MOD = "estimate";
+  let lastJob = null;
+  const say = (id, t) => { const el = $(id); if (el) el.textContent = t || ""; };
+  const tileHtml = (k, v, u, cls) => `<div class="tile${cls ? " " + cls : ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`;
+  const kvHtml = (rows) => rows.map(([k, v, c]) => `<span class="${c === "sum" ? "sum" : ""}">${k}</span><span class="${c === "sum" ? "n sum" : c || "n"}">${v}</span>`).join("");
+  const arm = (btn, label, ask) => { if (btn.dataset.arm === "1") { btn.dataset.arm = ""; btn.textContent = label; return true; } btn.dataset.arm = "1"; btn.textContent = ask; setTimeout(() => { if (btn.dataset.arm === "1") { btn.dataset.arm = ""; btn.textContent = label; } }, 6000); return false; };
+  const copyText = (text, id, ok) => { const fail = () => say(id, "Copy was refused here."); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => say(id, ok), fail); else fail(); };
+  async function saveCsv(rows, suffix, id) {
+    const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`, text = rows.map(r => r.map(q).join(",")).join("\r\n"), filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_${suffix}.csv`;
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+    if (dl) { try { await dl.save({ filename, data: text }); say(id, `Saved ${filename}.`); } catch (e) { say(id, "Not saved (" + ((e && e.code) || "declined") + ")."); } return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); say(id, `Downloaded ${filename}.`);
+  }
+  const segPick = (box, btn) => box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === btn));
+  const hasJob = () => !!(J && res && JB && EST.direct != null);
+  function showMod(m, quiet) {
+    if (!MODS.includes(m)) m = "estimate"; MOD = m;
+    document.querySelectorAll(".mod").forEach(s => { s.hidden = s.dataset.mod !== m; });
+    document.querySelectorAll("#modnav a").forEach(a => { if (a.dataset.mod === m) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    try { sessionStorage.setItem("wpm-mod", m); } catch (e) {}
+    if (!quiet) { try { history.replaceState(null, "", "#" + m); } catch (e) {} }
+    if (m === "model") window.dispatchEvent(new Event("resize"));
+    renderModules();
+  }
+  function renderModules() {
+    const has = hasJob();
+    document.querySelectorAll(".mod .needjob").forEach(el => { el.hidden = !has; }); document.querySelectorAll(".mod .nojob").forEach(el => { el.hidden = has; });
+    if (!has) return;
+    if (lastJob !== J.name) { lastJob = J.name; const dc = $("docscard"); if (dc) dc.open = false; }
+    renderEstimate();
+    if (MOD === "schedule") renderSchedule(); else if (MOD === "quotes") renderQuoteDesk(); else if (MOD === "secretary") renderSecretary();
+  }
+  $("modnav").addEventListener("click", (e) => { const a = e.target.closest("a[data-mod]"); if (!a) return; e.preventDefault(); showMod(a.dataset.mod); window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { const m = location.hash.slice(1); if (MODS.includes(m) && m !== MOD) showMod(m, true); });
+
+  // ---------------------------------------------------------------- Estimate: tiles, sources, cost by type, basis
+  function renderEstimate() {
+    const E = EST, T = res.T, m = E.m, grp = (g) => E.rows.filter(r => bidGroup(r.key) === g), sum = (a) => a.reduce((s, r) => s + r.d, 0);
+    const earth = sum(grp("earth")) + E.truckTot, pave = grp("pave").filter(r => r.d > 0), util = sum(grp("util")), cyH = T.cut + T.fill, paveSY = pave.reduce((s, r) => s + r.qty, 0);
+    const typed = E.rows.filter(r => !r.cust && r.o.qty != null).length, quoted = E.rows.filter(r => r.o.matQuote).length;
+    say("est-sub", `${J.name} \u00b7 ${fmt(T.area * SY / 43560, 2)} ac disturbed \u00b7 ${E.rows.length} line item${E.rows.length === 1 ? "" : "s"}`);
+    const pcts = [`overhead ${fmt(B.ovh || 0, 1)}`, `markup ${fmt(B.markup || 0, 1)}`].concat(E.FE.bondPct ? [`bond ${fmt(E.FE.bondPct, 2)}`] : []).join(" \u00b7 ");
+    $("est-tiles").innerHTML = tileHtml("Direct cost", fmt(E.direct), "USD \u00b7 labor, equipment, material, trucking") +
+      tileHtml("Markup", fmt(E.contract - E.direct), "USD \u00b7 " + pcts) +
+      tileHtml("Bid total", fmt(E.contract), "USD \u00b7 rounded to the dollar", "bal") +
+      tileHtml("Earthwork", earth > 0 && cyH > 0 ? fmt(earth * m / cyH, 2) : "\u2013", `USD per CY \u00b7 ${fmt(cyH)} CY cut and fill, trucking in`) +
+      (paveSY > 0 ? tileHtml("Paving", fmt(sum(pave) * m / paveSY, 2), `USD per SY \u00b7 ${fmt(paveSY)} SY priced`)
+        : util > 0 ? tileHtml("Utilities", fmt(util * m), "USD \u00b7 pipe and structures, bid price")
+        : tileHtml("Crew time", fmt(E.L.week > 0 ? E.hrsT / E.L.week : 0, 1), `crew weeks at ${fmt(E.L.week, 0)} hr \u00b7 ${fmt(E.hrsT)} crew hours`));
+    const lab = E.wageT + E.allowT, eq = Math.max(0, E.leT - lab), mat = E.matT + E.tax, other = E.mobCost + E.permits;
+    $("est-types").innerHTML = kvHtml([["Labor, burdened", fmt(lab)], ["Equipment, fuel and small tools", fmt(eq)], ["Material", fmt(mat)], ["Trucking", fmt(E.truckTot)]].concat(other ? [["Mobilization and permits", fmt(other)]] : []).concat([["Direct cost", fmt(E.direct), "sum"]]));
+    $("est-src").innerHTML = kvHtml([["Takeoff", `${fmt(T.cut)} cut \u00b7 ${fmt(T.fill)} fill CY`, "m"], ["Typed quantities", typed ? String(typed) : "none", "m"], ["Prices from quotes", quoted ? `${quoted} item${quoted === 1 ? "" : "s"}` : "none", "m"],
+      ["Rate set", J.bid ? "this job's own" : B.touched ? "company rates" : "example rates", "m"], ["Saved", api.on ? (api.readOnly ? "read only" : "company database") : "this browser", "m"]]);
+    $("est-basis").innerHTML = [
+      `Quantities follow the model takeoff${typed ? `; ${typed} typed by hand` : ""}.`,
+      `Shrink ${fmt(state.shrink)}% and swell ${fmt(state.swell)}%, from the fill factors in the model.`,
+      quoted ? `${quoted} material price${quoted === 1 ? " is" : "s are"} carried from quotes; the rest are typed or blank.` : "No material prices are carried from quotes yet.",
+      `Bid price is direct cost plus ${fmt(B.ovh || 0, 1)}% overhead, then ${fmt(B.markup || 0, 1)}% markup${E.bond || E.ins ? `; bond and insurance add ${fmt(E.bond + E.ins)} USD on the contract` : ""}.`,
+    ].concat(!B.touched && !J.bid ? ["Equipment rates and crew production are example values until you change them."] : []).map(t => `<li>${esc(t)}</li>`).join("");
+  }
+  $("est-filter").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; segPick($("est-filter"), b); $("biditems").dataset.show = b.dataset.g; });
+  $("est-csv").addEventListener("click", () => { if (!hasJob()) return; const E = EST, m = E.m, r2 = (v) => Math.round(v * 100) / 100;
+    const rows = [["Bid item", "Quantity", "Unit", "Crew", "Crew hours", "Labor and equipment", "Material per unit", "Material", "Direct cost", "Bid price", "Unit price"]];
+    E.rows.forEach(r => rows.push([r.desc, r2(r.qty), r.unit, r.c ? r.c.name : "", r2(r.hrs), r2(r.le), r.o.mat || "", r2(r.mat), r2(r.d), r2(r.d * m), r.qty > 0 && r.d ? r2(r.d * m / r.qty) : ""]));
+    const ls = (n, v) => { if (v) rows.push([n, 1, "LS", "", "", "", "", "", r2(v), r2(v * m), r2(v * m)]); };
+    ls("Sales tax on materials", E.tax); ls("Permits and fees", E.permits); ls("Mobilization and demobilization", E.mobCost); ls("Trucking", E.truckTot);
+    rows.push(["Direct cost", "", "", "", "", "", "", "", r2(E.direct), "", ""]); rows.push(["Total bid", "", "", "", "", "", "", "", "", r2(E.contract), ""]);
+    saveCsv(rows, "estimate", "est-msg"); });
+
+  // ---------------------------------------------------------------- Schedule
+  // Activities are the bid items that have a crew with production (days = quantity / production / shift hours,
+  // rounded up), plus priced sub and material items at one day until a duration is typed. Logic is fixed by the kind
+  // of work: mobilize, strip, mass earthwork (fill and load-out start with the cut), pipe and structures, subgrade
+  // prep, paving areas in turn, and a closing cleanup that carries the weather days. Each kind of work is one front: its
+  // items follow each other in bid order, the fronts run side by side, and a crew is never in two places at once. A forward and backward pass
+  // gives each activity its float; zero float is the critical path.
+  let SC = { sel: null, show: "all", last: null };
+  const TIMEUNIT = /^(MO|MONTHS?|WK|WEEKS?|DAYS?|DY|HR|HRS|HOURS?)$/i;   // items paid by time (a superintendent by the month) run the length of the job; they are not activities
+  const schedCfg = () => { const S = (JB.items.__sched) || {}, L = labor(), hd = L.days > 0 && L.week > 0 ? L.week / L.days : 10;
+    return { S, ntp: S.ntp || today(), dpw: Math.min(7, Math.max(1, Math.round(S.dpw || Math.min(L.days || 5, 7)))), hrs: S.hrs > 0 ? S.hrs : Math.round(hd * 10) / 10, wx: Math.max(0, Math.round(S.wx || 0)), dur: S.dur || {} }; };
+  const schedSet = (k, v) => { const S = JB.items.__sched = JB.items.__sched || {}; S[k] = v; saveBid("job"); };
+  const headCount = (c) => c ? Math.max(c.ops || 0, c.eq.reduce((a, q) => a + q.n, 0)) + (c.labor || 0) + (c.fore || 0) : 0;
+  function buildSchedule() {
+    const C = schedCfg(), acts = [], by = {}, crewLast = {};
+    const add = (id, name, d, pred, o) => { const a = Object.assign({ id, name, d: Math.max(1, Math.ceil(d)), pred: pred.filter(p => by[p]), ss: null, men: 0 }, o || {}); if (a.ss && !by[a.ss]) a.ss = null; acts.push(a); by[id] = a; return a; };
+    const item = (r, pred, ss) => { const ov = +C.dur[r.key]; let d, how;
+      if (ov > 0) { d = ov; how = "typed"; } else if (r.c && r.c.prod > 0 && r.qty > 0) { d = r.qty / r.c.prod / C.hrs - 1e-9; how = "crew"; }
+      else if (r.d > 0 && /^(area:|extra:|q:|x)/.test(r.key)) { d = 1; how = "assumed"; } else return null;
+      const busy = r.c && crewLast[r.c.id], a = add(r.key, r.desc, d, busy ? pred.concat([busy]) : pred, { r, how, ss: ss || null, men: headCount(r.c) }); if (r.c) crewLast[r.c.id] = a.id; return a; };
+    const row = (k) => EST.rows.find(r => r.key === k), ids = (a) => a.filter(Boolean).map(x => x.id);
+    add("__mob", "Mobilization", +C.dur.__mob > 0 ? +C.dur.__mob : 1, [], { how: +C.dur.__mob > 0 ? "typed" : "fixed", men: 2, crewTxt: "Equipment moved in, site set up, erosion control" });
+    const strip = row("strip") && item(row("strip"), ["__mob"]), p0 = strip ? ["strip"] : ["__mob"];
+    const cut = row("cut") && item(row("cut"), p0), fill = row("fill") && item(row("fill"), p0, cut && "cut"), exp = row("export") && item(row("export"), p0, cut && "cut");
+    const earthDone = ids([cut, fill, exp]).length ? ids([cut, fill, exp]) : p0;
+    let prevP = null, firstP = null, prevS = null, prevO = null;
+    EST.rows.filter(r => r.key.startsWith("pipe:")).forEach(r => { const a = item(r, prevP ? [prevP] : earthDone); if (a) { prevP = a.id; firstP = firstP || a.id; } });
+    EST.rows.filter(r => r.key.startsWith("st:")).forEach(r => { const a = item(r, prevS ? [prevS] : earthDone, prevS ? null : firstP); if (a) prevS = a.id; });
+    const utilDone = [prevP, prevS].filter(Boolean), preP = earthDone.concat(utilDone);
+    const prep = row("prep") && item(row("prep"), preP), p2 = prep ? ["prep"] : preP;
+    let prevA = null; EST.rows.filter(r => r.key.startsWith("area:")).forEach(r => { const a = item(r, prevA ? [prevA] : p2); if (a) prevA = a.id; });
+    EST.rows.filter(r => bidGroup(r.key) === "other" && !TIMEUNIT.test(r.unit)).forEach(r => { const a = item(r, prevO ? [prevO] : earthDone); if (a) prevO = a.id; });
+    const sinks = acts.filter(a => !acts.some(b => b.pred.includes(a.id))).map(a => a.id);
+    add("__final", "Cleanup and demobilization", (+C.dur.__final > 0 ? +C.dur.__final : 1) + C.wx, sinks, { how: +C.dur.__final > 0 ? "typed" : "fixed", men: 2, crewTxt: C.wx ? `Punch list and move out, with ${C.wx} weather day${C.wx === 1 ? "" : "s"} carried here` : "Punch list and move out" });
+    acts.forEach(a => { a.es = Math.max(0, ...a.pred.map(p => by[p].es + by[p].d), a.ss ? by[a.ss].es : 0); a.ef = a.es + a.d; });
+    const total = Math.max(...acts.map(a => a.ef)); acts.forEach(a => { a.lf = total; });
+    for (let i = acts.length - 1; i >= 0; i--) { const a = acts[i], ls = a.lf - a.d; a.pred.forEach(p => { by[p].lf = Math.min(by[p].lf, ls); }); if (a.ss) by[a.ss].lf = Math.min(by[a.ss].lf, ls + by[a.ss].d); }
+    acts.forEach(a => { a.float = a.lf - a.ef; a.crit = a.float === 0; });
+    // working-day calendar: day n (0-based) to a date, from the notice to proceed
+    const p = C.ntp.split("-").map(Number), dt = new Date(p[0], (p[1] || 1) - 1, p[2] || 1), dates = [];
+    const works = (d) => { const w = d.getDay(); return C.dpw >= 7 || (w >= 1 && w <= C.dpw); };
+    for (let g = 0; dates.length <= total && g < 5000; g++) { if (works(dt)) dates.push(new Date(dt)); dt.setDate(dt.getDate() + 1); }
+    const load = []; for (let d = 0; d < total; d++) load.push(acts.reduce((s, a) => s + (a.es <= d && d < a.ef ? a.men : 0), 0));
+    const weeks = []; for (let d = 0; d < total; d += C.dpw) weeks.push({ d, men: Math.max(...load.slice(d, d + C.dpw)) });
+    return { C, acts, by, total, dates, weeks };
+  }
+  const dShort = (d) => d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const dLong = (d) => d ? d.toLocaleDateString("en-US", { weekday: "short" }) + ", " + d.getFullYear() : "";
+  function renderSchedule() {
+    const P = SC.last = buildSchedule(), { C, acts, by, total, dates, weeks } = P, nd = (n) => `${n} day${n === 1 ? "" : "s"}`;
+    if (!by[SC.sel]) SC.sel = (acts.filter(a => a.crit && a.r).sort((a, b) => b.d - a.d)[0] || acts[0]).id;
+    const S = C.S; [["sc-ntp", C.ntp], ["sc-dpw", C.dpw], ["sc-hrs", C.hrs], ["sc-wx", C.wx]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
+    const crit = acts.filter(a => a.crit).length, peak = weeks.reduce((m, w) => w.men > m.men ? w : m, weeks[0]), assumed = acts.filter(a => a.how === "assumed").length;
+    say("sc-sub", `${J.name} \u00b7 ${acts.length} activities from the estimate \u00b7 ${C.dpw} days \u00d7 ${fmt(C.hrs, C.hrs % 1 ? 1 : 0)} hr`);
+    $("sc-tiles").innerHTML = tileHtml("Duration", fmt(total), `working days${C.wx ? `, ${C.wx} weather` : ""}`, "bal") +
+      tileHtml("Start", dShort(dates[0]), `${dLong(dates[0])} \u00b7 notice to proceed`) + tileHtml("Finish", dShort(dates[total - 1]), `${dLong(dates[total - 1])} \u00b7 last working day`) +
+      tileHtml("Critical path", fmt(crit), `of ${acts.length} activities, 0 d float`) + tileHtml("Peak crew", fmt(peak.men), `workers, week of ${dShort(dates[peak.d])}`);
+    const step = Math.max(1, Math.ceil(weeks.length / 14)), wk = 100 * C.dpw / total, shown = acts.filter(a => SC.show === "all" || a.crit);
+    $("sc-gantt").style.minWidth = (344 + Math.max(556, Math.min(weeks.length, 40) * 46)) + "px"; $("sc-gantt").style.setProperty("--wk", wk + "%");
+    $("sc-gantt").innerHTML = `<div class="ghead"><div>Activity</div><div class="r">Days</div><div class="r">Float</div><div class="gweeks" style="grid-template-columns:repeat(${total}, minmax(0, 1fr))">` +
+      weeks.map((w, i) => `<div style="grid-column:${w.d + 1} / ${Math.min(total, w.d + C.dpw) + 1}">${i % step ? "" : dShort(dates[w.d])}</div>`).join("") + `</div></div>` +
+      shown.map(a => `<button type="button" class="grow" data-id="${esc(a.id)}" aria-pressed="${a.id === SC.sel}"><span class="gn">${esc(a.name)}</span><span class="gd">${a.d}</span><span class="gd gf">${a.float}</span>` +
+        `<span class="gbar" style="grid-template-columns:repeat(${total}, minmax(0, 1fr))"><i class="${a.crit ? "crit" : ""}" style="grid-column:${a.es + 1} / ${a.ef + 1}"></i>${a.float ? `<u style="grid-column:${a.ef + 1} / ${a.ef + a.float + 1}"></u>` : ""}</span></button>`).join("");
+    const x = by[SC.sel], r = x.r, c = r && r.c, perDay = c && c.prod > 0 ? c.prod * C.hrs : 0, follows = x.pred.map(p => by[p].name).concat(x.ss ? ["starts with " + by[x.ss].name] : []).join("; ") || "Notice to proceed";
+    const crewTxt = x.crewTxt || (c ? `${c.name}: ` + c.eq.map(q => { const e = B.equip.find(z => z.id === q.id); return e ? `${q.n} x ${e.name}` : ""; }).filter(Boolean).concat((c.labor || 0) ? [`${c.labor} laborer${c.labor === 1 ? "" : "s"}`] : []).concat((c.fore || 0) ? [`${c.fore} foreman`] : []).join(", ") : "No crew on this bid item (sub or material); type its days below.");
+    $("sc-sel").innerHTML = `<div class="selname">${esc(x.name)}</div><div class="kv">` + kvHtml([["Quantity", r ? `${fmt(r.qty)} ${esc(r.unit)}` : "\u2013"], ["Production", perDay ? `${fmt(perDay, perDay < 10 ? 1 : 0)} ${esc(c.unit)}/day` : "\u2013"],
+      ["Duration", nd(x.d) + (x.how === "typed" ? ", typed" : x.how === "assumed" ? ", assumed" : "")], ["Days", `${dShort(dates[x.es])} \u2013 ${dShort(dates[x.ef - 1])}`], ["Total float", nd(x.float)]]) +
+      `<span>Follows</span><span style="text-align:right">${esc(follows)}</span></div>` +
+      `<div class="ctl" style="margin:10px 0 0"><label for="sc-dur">Days, typed</label><span><input type="number" id="sc-dur" min="0" max="999" step="1" value="${C.dur[x.id] > 0 ? C.dur[x.id] : ""}" placeholder="${x.how === "typed" ? "" : x.d - (x.id === "__final" ? C.wx : 0)}"><span class="unit">d</span></span></div>` +
+      `<p class="selcrew">Crew: ${esc(crewTxt)}</p>`;
+    const mx = Math.max(1, ...weeks.map(w => w.men));
+    $("sc-crew").innerHTML = `<div class="bars" role="img" aria-label="Workers per week, peaking at ${peak.men} in the week of ${dShort(dates[peak.d])}">` + weeks.map(w => `<div><span>${weeks.length > 26 ? "" : w.men}</span><i style="height:${Math.round(w.men / mx * 118)}px"></i></div>`).join("") +
+      `</div><div class="barsx"><span>${dShort(dates[0])}</span><span>${dShort(dates[Math.floor(weeks.length / 2) * C.dpw] || dates[0])}</span><span>${dShort(dates[weeks[weeks.length - 1].d])}</span></div>`;
+    $("sc-basis").innerHTML = ["Durations are the estimate quantity divided by crew production and the shift, rounded up to whole days.",
+      "Order of work: mobilize, strip, mass earthwork (fill and load-out start with the cut), pipe and structures, subgrade prep, paving areas in turn, cleanup.",
+      "Each kind of work is one front: pipe runs, structures, paving areas and the other items each follow one another in bid order, and the fronts run side by side.",
+      "Items paid by time (months, weeks, days, hours) run the length of the job and are left out.",
+      "Workers count one operator for each machine in a crew, plus its laborers and foremen.",
+      C.wx ? `${nd(C.wx)} of weather carried inside the cleanup activity.` : "No weather days carried; add an allowance in the calendar."]
+      .concat(assumed ? [`${assumed} priced item${assumed === 1 ? " has" : "s have"} no crew and ${assumed === 1 ? "is" : "are"} carried at one day until days are typed.`] : []).map(t => `<li>${esc(t)}</li>`).join("");
+  }
+  $("mod-schedule").addEventListener("click", (e) => { if (!hasJob()) return; const g = e.target.closest(".grow"), f = e.target.closest("#sc-filter button");
+    if (g) { SC.sel = g.dataset.id; renderSchedule(); const b = [...document.querySelectorAll("#sc-gantt .grow")].find(x => x.dataset.id === SC.sel); if (b) b.focus(); }
+    else if (f) { SC.show = f.dataset.v; segPick($("sc-filter"), f); renderSchedule(); } });
+  $("mod-schedule").addEventListener("change", (e) => { if (!hasJob()) return; const t = e.target;
+    if (t.id === "sc-dur") { const S = JB.items.__sched = JB.items.__sched || {}; S.dur = S.dur || {}; const v = parseFloat(t.value); if (v > 0) S.dur[SC.sel] = Math.ceil(v); else delete S.dur[SC.sel]; saveBid("job"); renderSchedule(); }
+    else if (t.dataset.sc) { const k = t.dataset.sc; if (k === "ntp") { if (!t.value) return; schedSet(k, t.value); } else { const v = parseFloat(t.value); schedSet(k, isFinite(v) && v >= 0 ? v : 0); } renderSchedule(); } });
+  $("sc-copy").addEventListener("click", () => { if (!SC.last) return; const P = SC.last;
+    copyText([["Activity", "Days", "Start", "Finish", "Float", "Follows"].join("\t")].concat(P.acts.map(a => [a.name, a.d, dShort(P.dates[a.es]), dShort(P.dates[a.ef - 1]), a.float, a.pred.map(p => P.by[p].name).join("; ")].join("\t"))).join("\n"), "sc-msg", "Schedule copied as tab-separated text."); });
+  $("sc-build").addEventListener("click", () => { if (!hasJob()) return; const b = $("sc-build"), S = JB.items.__sched, n = S && S.dur ? Object.keys(S.dur).length : 0;
+    if (n && !arm(b, "Build schedule from estimate", `Click again to drop ${n} typed duration${n === 1 ? "" : "s"}`)) return;
+    if (n) { S.dur = {}; saveBid("job"); } renderSchedule(); say("sc-msg", `Built from the estimate: ${SC.last.acts.length} activities, ${SC.last.total} working days.`); });
+
+  // ---------------------------------------------------------------- Quotes: leveling, price book, vendors
+  // Key items are the bid items worth getting prices on: direct cost over the secretary's threshold, or with a
+  // vendor already invited. A quote line belongs to an item when the unit matches and the wording
+  // overlaps; a quote added from an item takes the item's name as its scope, so it always lands there.
+  let QD = { sel: null, view: "level" };
+  const rfq = () => (JB && JB.items.__rfq) || {};
+  const rfqW = () => (JB.items.__rfq = JB.items.__rfq || {});
+  const rfqItem = (k) => (rfq().items || {})[k] || { vendors: [] };
+  const QSTOP = new Set(["and", "the", "of", "in", "for", "to", "with", "at", "per", "pipe", "from", "by", "on", "a"]);
+  const qTok = (s) => (String(s || "").toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !QSTOP.has(w));
+  function keyItems() {
+    const R = rfq(), thr = R.threshold != null ? R.threshold : 25000, live = EST.rows.filter(r => r.d > 0 || r.qty > 0);
+    const k = live.filter(r => r.d >= thr || rfqItem(r.key).vendors.length);
+    // a small job with nothing over the threshold still shows its largest items
+    if (!live.some(r => r.d >= thr)) live.filter(r => r.d > 0 && !k.includes(r)).sort((a, b) => b.d - a.d).slice(0, Math.max(0, 7 - k.length)).forEach(r => k.push(r));
+    return k.sort((a, b) => b.d - a.d);
+  }
+  function linesFor(r) {
+    const want = new Set(qTok(r.desc)), unit = String(r.unit).toUpperCase(), out = [];
+    QUOTES.forEach(q => (q.items || []).forEach(l => { if (l.unitPrice == null || String(l.unit || "").toUpperCase() !== unit) return;
+      const carried = !!(r.o.matQuote && r.o.matQuote.id === q.id && r.o.matQuote.line === l.id), score = new Set(qTok(l.description || q.scope).filter(w => want.has(w))).size;
+      if (score >= Math.min(2, want.size) || carried) out.push({ q, l, score, carried, mine: qForJob(q) }); }));
+    const best = Math.max(0, ...out.map(x => x.score));
+    return out.filter(x => x.carried || x.score >= best * 0.6).sort((a, b) => a.l.unitPrice - b.l.unitPrice);
+  }
+  const vendorKey = (n) => String(n || "").trim().toLowerCase();
+  const VKEY = "wpm_vendors_v1";
+  const vendorBook = () => { try { return JSON.parse(localStorage.getItem(VKEY) || "{}") || {}; } catch (e) { return {}; } };
+  const vendorEmail = (n) => (rfq().contacts || {})[vendorKey(n)] || vendorBook()[vendorKey(n)] || "";
+  const setVendorEmail = (n, em) => { const k = vendorKey(n); if (!k) return; rfqW().contacts = Object.assign({}, rfq().contacts, { [k]: em }); try { localStorage.setItem(VKEY, JSON.stringify(Object.assign(vendorBook(), { [k]: em }))); } catch (e) {} };
+  function carryLine(r, x) { const o = JB.items[r.key] = JB.items[r.key] || {}; o.mat = x.l.unitPrice; o.matQuote = { id: x.q.id, line: x.l.id, vendor: x.q.vendor, quoteNo: x.q.quoteNo || "" }; }
+  function renderQuoteDesk() {
+    const K = keyItems(), L = new Map(K.map(r => [r.key, linesFor(r)]));
+    if (!K.some(r => r.key === QD.sel)) QD.sel = K.length ? K[0].key : null;
+    const mineQ = QUOTES.filter(qForJob), vend = new Set(mineQ.map(q => vendorKey(q.vendor))), covered = K.filter(r => L.get(r.key).filter(x => x.mine).length > 1).length;
+    const carried = EST.rows.filter(r => r.o.matQuote).reduce((s, r) => s + r.mat, 0), keyD = K.reduce((s, r) => s + r.d, 0);
+    say("qt-sub", `${J.name} \u00b7 ${K.length} key item${K.length === 1 ? "" : "s"} \u00b7 price book ${fmt(QUOTES.reduce((s, q) => s + (q.items || []).filter(l => l.unitPrice != null).length, 0))} prices \u00b7 ${new Set(QUOTES.map(q => vendorKey(q.vendor))).size} vendors`);
+    $("qt-tiles").innerHTML = tileHtml("Key items", fmt(K.length), `${EST.direct > 0 ? fmt(keyD / EST.direct * 100) : 0} % of direct cost`) + tileHtml("Quotes in", fmt(mineQ.length), `for this job, from ${vend.size} vendor${vend.size === 1 ? "" : "s"}`) +
+      tileHtml("Covered", fmt(covered), `of ${K.length} items with two or more quotes for this job`) + tileHtml("Carried", fmt(carried), "USD of material carried from quotes", "bal");
+    $("qt-items").innerHTML = K.length ? K.map(r => { const n = L.get(r.key).length; return `<button type="button" data-k="${esc(r.key)}" aria-pressed="${r.key === QD.sel}" class="${n > 1 ? "" : "thin"}"><span><span class="nm">${esc(r.desc)}</span><span class="q">${fmt(r.qty)} ${esc(r.unit)}</span></span><span class="c">${n} quote${n === 1 ? "" : "s"}</span></button>`; }).join("")
+      : `<p class="hint" style="margin:0;padding:0 14px 14px">No priced bid items yet. Price the estimate first.</p>`;
+    ["level", "book", "vendors"].forEach(v => { $("qt-" + v).hidden = QD.view !== v; });
+    const r = K.find(x => x.key === QD.sel);
+    if (!r) $("qt-level").innerHTML = `<p class="hint" style="margin:0">Nothing to level yet.</p>`;
+    else { const ls = L.get(r.key), low = ls.length ? ls[0].l.unitPrice : 0, o = r.o;
+      $("qt-level").innerHTML = `<div class="itemhead"><h3>${esc(r.desc)}</h3><span>${fmt(r.qty)} ${esc(r.unit)} \u00b7 ${o.mat ? `carried ${fmt(o.mat, 2)} USD/${esc(r.unit)}${o.matQuote ? " from " + esc(o.matQuote.vendor) : ", typed"}` : "no material price carried"}</span></div>` +
+        (ls.length ? `<div class="tablebox"><table><thead><tr><th>Vendor</th><th>Unit price</th><th>Extended</th><th>vs low</th><th class="l">Scope and terms</th><th class="l">Received</th><th class="l">Good thru</th><th class="l">Carry</th></tr></thead><tbody>` +
+          ls.map((x, i) => { const exp = x.q.expires && x.q.expires < today(), d = (x.l.unitPrice - low) * r.qty;
+            return `<tr><td${x.carried ? ' style="font-weight:600"' : ""}>${esc(x.q.vendor)}${x.mine ? "" : `<br><small>other job</small>`}</td><td class="num">${fmt(x.l.unitPrice, 2)}</td><td class="num">${fmt(x.l.unitPrice * r.qty)}</td><td class="num">${d > 0.5 ? "+" + fmt(d) : "low"}</td>` +
+              `<td class="l" style="color:var(--muted)">${esc(x.l.description || x.q.scope || "")}${x.q.notes ? `<br><small>${esc(x.q.notes.slice(0, 140))}</small>` : ""}</td><td class="num l">${esc(x.q.date || "")}</td><td class="num l${exp ? " exp" : ""}">${esc(x.q.expires || "")}${exp ? " expired" : ""}</td>` +
+              `<td class="l"><button type="button" class="carry" data-carry="${i}" aria-pressed="${x.carried}">${x.carried ? "Carried" : "Carry"}</button></td></tr>`; }).join("") + `</tbody></table></div>`
+          : `<p class="hint" style="margin:0">No quote lines match this item yet. Add one here and it is tied to the item by its scope.</p>`) +
+        `<div class="btnrow"><button type="button" id="qt-additem">Add a quote for this item</button><span class="hint" style="margin:0">Lines are matched to the item by unit and at least two words of its name. Carry writes the price to the estimate line as its material price.</span></div>`; }
+    if (QD.view === "vendors") renderVendors();
+  }
+  function renderVendors() {
+    const V = new Map(), yearAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10), groups = {};
+    QUOTES.forEach(q => { const k = vendorKey(q.vendor); if (!k) return; const v = V.get(k) || { name: q.vendor, scopes: new Set(), n: 0, low: 0, last: "" }; V.set(k, v);
+      if (q.scope) v.scopes.add(q.scope); if (!q.date || q.date >= yearAgo) v.n++; if ((q.date || "") > v.last) v.last = q.date; (groups[q.scope || ""] = groups[q.scope || ""] || []).push(q); });
+    Object.keys(groups).forEach(s => { const g = groups[s]; if (!s || g.length < 2) return; const lo = g.reduce((m, q) => qTotal(q) < qTotal(m) ? q : m, g[0]), v = V.get(vendorKey(lo.vendor)); if (v) v.low++; });
+    Object.values(rfq().items || {}).forEach(it => (it.vendors || []).forEach(x => { const k = vendorKey(x.name); if (k && !V.has(k)) V.set(k, { name: x.name, scopes: new Set(), n: 0, low: 0, last: "" }); }));
+    const rows = [...V.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    $("qt-vendors").innerHTML = rows.length ? `<div class="tablebox"><table><thead><tr><th>Vendor</th><th class="l">Trades</th><th>Quotes, 12 mo</th><th>Low on</th><th class="l">Last quote</th><th class="l">Email for requests</th></tr></thead><tbody>` +
+      rows.map(v => `<tr><td>${esc(v.name)}</td><td class="l" style="color:var(--muted)">${esc([...v.scopes].slice(0, 4).join(", ")) || "\u2013"}</td><td class="num">${v.n}</td><td class="num">${v.low}</td><td class="num l">${esc(v.last || "\u2013")}</td>` +
+        `<td class="l"><input type="email" data-vemail="${esc(v.name)}" value="${esc(vendorEmail(v.name))}" placeholder="name@company.com" aria-label="Email for ${esc(v.name)}" style="width:220px"></td></tr>`).join("") + `</tbody></table></div><p class="hint">Vendors come from the quotes on file and the bid secretary's invitation lists. Low on counts the scopes where the vendor's quote total was the lowest of two or more.</p>`
+      : `<p class="hint" style="margin:0">No vendors yet. They appear here as quotes are added or vendors are invited in Bid secretary.</p>`;
+  }
+  $("mod-quotes").addEventListener("click", (e) => { if (!hasJob()) return; const it = e.target.closest("#qt-items button"), v = e.target.closest("#qt-view button"), c = e.target.closest("[data-carry]");
+    if (it) { QD.sel = it.dataset.k; QD.view = "level"; segPick($("qt-view"), $("qt-view").querySelector('[data-v="level"]')); renderQuoteDesk(); }
+    else if (v) { QD.view = v.dataset.v; segPick($("qt-view"), v); renderQuoteDesk(); }
+    else if (c) { const r = EST.rows.find(x => x.key === QD.sel), x = r && linesFor(r)[+c.dataset.carry]; if (!x) return; carryLine(r, x); B.touched = true; saveBid("job"); renderBid(); say("qt-msg", `${x.q.vendor} carried on ${r.desc} at ${fmt(x.l.unitPrice, 2)} per ${r.unit}.`); }
+    else if (e.target.id === "qt-additem") { const r = EST.rows.find(x => x.key === QD.sel); if (!r) return; openQuote({ type: "material", scope: r.desc, items: [{ description: r.desc, unit: r.unit, qty: Math.round(r.qty * 100) / 100 }] }); qEditing = null; $("qhead").textContent = "Add quote"; } });
+  $("mod-quotes").addEventListener("change", (e) => { const t = e.target; if (!hasJob() || !t.dataset.vemail) return; setVendorEmail(t.dataset.vemail, t.value.trim()); saveBid("job"); say("qt-msg", `Email saved for ${t.dataset.vemail}.`); });
+  $("qt-carry").addEventListener("click", () => { if (!hasJob()) return; const todo = keyItems().map(r => ({ r, x: linesFor(r)[0] })).filter(p => p.x && !p.x.carried), b = $("qt-carry");
+    if (!todo.length) { say("qt-msg", "Every key item with a quote already carries its low price."); return; }
+    if (!arm(b, "Carry low quotes to estimate", `Click again to carry ${todo.length} low price${todo.length === 1 ? "" : "s"}`)) return;
+    todo.forEach(p => carryLine(p.r, p.x)); B.touched = true; saveBid("job"); renderBid(); say("qt-msg", `${todo.length} low price${todo.length === 1 ? "" : "s"} carried to the estimate.`); });
+  $("qt-csv").addEventListener("click", () => { if (!hasJob()) return; const rows = [["Bid item", "Quantity", "Unit", "Vendor", "Unit price", "Extended", "Over low", "Scope and terms", "Received", "Good thru", "Carried"]];
+    keyItems().forEach(r => { const ls = linesFor(r), low = ls.length ? ls[0].l.unitPrice : 0; if (!ls.length) rows.push([r.desc, Math.round(r.qty * 100) / 100, r.unit, "no quotes", "", "", "", "", "", "", ""]);
+      ls.forEach(x => rows.push([r.desc, Math.round(r.qty * 100) / 100, r.unit, x.q.vendor, x.l.unitPrice, Math.round(x.l.unitPrice * r.qty), Math.round((x.l.unitPrice - low) * r.qty), x.l.description || x.q.scope || "", x.q.date || "", x.q.expires || "", x.carried ? "yes" : ""])); });
+    saveCsv(rows, "quote_leveling", "qt-msg"); });
+
+  // ---------------------------------------------------------------- Bid secretary: who was asked, who answered, what is still open
+  // The page sends nothing itself. "Draft email" opens the estimator's own mail program with the request addressed
+  // (blind copy) to the checked vendors; the estimator reads it and sends it. Statuses after that are set by hand,
+  // except Quoted, which shows as soon as a quote from that vendor is filed against the item.
+  let SE = { sel: null };
+  const VSTAT = [["new", "Not sent"], ["sent", "RFQ sent"], ["intend", "Intends to bid"], ["declined", "Declined"], ["bounced", "Bounced"]];
+  const secLog = (text) => { const R = rfqW(); R.log = [{ t: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16), text }].concat(R.log || []).slice(0, 60); };
+  const secItemW = (k) => { const R = rfqW(); R.items = R.items || {}; return (R.items[k] = R.items[k] || { vendors: [] }); };
+  const dueText = (R) => { if (!R.due) return ""; const p = R.due.split("-").map(Number), d = new Date(p[0], p[1] - 1, p[2]), tm = R.dueTime ? (() => { const [h, mi] = R.dueTime.split(":").map(Number); return `, ${(h % 12) || 12}:${String(mi).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; })() : "";
+    return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + tm; };
+  const lastAdd = (R) => (R.addenda || []).length;
+  function secStats(r) {
+    const vs = rfqItem(r.key).vendors, quotedBy = new Set(linesFor(r).filter(x => x.mine).map(x => vendorKey(x.q.vendor))), n = lastAdd(rfq());
+    const st = vs.map(v => quotedBy.has(vendorKey(v.name)) ? "quoted" : v.status || "new");
+    const invited = st.filter(s => s !== "new").length, responded = st.filter(s => s === "intend" || s === "declined" || s === "quoted").length, intend = st.filter(s => s === "intend" || s === "quoted").length;
+    const ack = vs.filter((v, i) => (st[i] === "intend" || st[i] === "quoted") && (v.ack || 0) >= n).length;
+    return { vs, st, invited, responded, intend, quotes: quotedBy.size, ack, unsent: st.filter(s => s === "new").length, open: st.filter(s => s === "sent" || s === "intend").length };
+  }
+  function rfqBody(r) { const R = rfq(), docs = (R.docs || "").split(/\n+/).map(s => s.trim()).filter(Boolean), n = lastAdd(R), due = dueText(R);
+    return `Please quote ${fmt(r.qty)} ${r.unit} of ${r.desc} for ${J.name}.\n\n` + (docs.length ? `Basis: ${docs.join("; ")}${n ? `; addenda 1 to ${n}`.replace("1 to 1", "1") : ""}.\n` : n ? `Basis: the bid documents and addenda 1 to ${n}.\n`.replace("1 to 1", "1") : "") +
+      "The quantity is from our takeoff and is for pricing; check it against the plans.\nGive a unit price, your exclusions and how long the price is good.\n" + (due ? `Quotes are due ${due}.\n` : "") + (api.user && api.user.name ? `\n${api.user.name}\n` : ""); }
+  const rfqSubject = (r) => { const due = dueText(rfq()); return `RFQ: ${r.desc} \u00b7 ${J.name}${due ? " \u00b7 due " + due : ""}`; };
+  function openDraft(emails, subject, body) { const url = "mailto:?" + (emails.length ? "bcc=" + encodeURIComponent(emails.join(",")) + "&" : "") + "subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    const a = document.createElement("a"); a.href = url; document.body.appendChild(a); a.click(); a.remove(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(subject + "\n\n" + body).catch(() => {}); }
+  function renderSecretary() {
+    const R = rfq(), K = keyItems(), S = new Map(K.map(r => [r.key, secStats(r)])), n = lastAdd(R), want = R.want || 3, tot = { invited: 0, responded: 0, intend: 0, quotes: 0, ack: 0 };
+    if (!K.some(r => r.key === SE.sel)) SE.sel = K.length ? K[0].key : null;
+    [["sec-due", R.due || ""], ["sec-time", R.dueTime || ""], ["sec-thr", R.threshold != null ? R.threshold : 25000], ["sec-want", want], ["sec-rem", R.remind != null ? R.remind : 2], ["sec-docs", R.docs || ""]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
+    const p = R.due ? R.due.split("-").map(Number) : null, t0 = new Date(); t0.setHours(0, 0, 0, 0); const out = p ? Math.round((new Date(p[0], p[1] - 1, p[2]) - t0) / 864e5) : null;
+    const next = (s) => !s.vs.length ? "Invite vendors" : s.quotes >= want ? "Level and carry" : s.unsent ? "Send the request" : out != null && out < 0 && !s.quotes ? "Past due, no quotes" : out != null && out <= (R.remind != null ? R.remind : 2) && s.open ? "Remind open vendors" : s.quotes ? `Chase ${want - s.quotes} more quote${want - s.quotes === 1 ? "" : "s"}` : s.open ? "Wait for quotes" : "Invite more vendors";
+    $("sec-table").tBodies[0].innerHTML = K.map(r => { const s = S.get(r.key); ["invited", "responded", "intend", "quotes", "ack"].forEach(k => { tot[k] += s[k]; });
+      return `<tr><td>${esc(r.desc)}</td><td class="num">${s.invited}</td><td class="num">${s.responded}</td><td class="num">${s.intend}</td><td class="num">${s.quotes}</td><td class="num">${n ? `${s.ack} of ${s.intend}` : "\u2013"}</td><td class="l">${next(s)}</td>` +
+        `<td class="l"><button type="button" class="carry" data-sa="open" data-k="${esc(r.key)}" aria-pressed="${r.key === SE.sel}">Open</button></td></tr>`; }).join("") +
+      (K.length ? `<tr class="total"><td>Job</td><td class="num">${tot.invited}</td><td class="num">${tot.responded}</td><td class="num">${tot.intend}</td><td class="num">${tot.quotes}</td><td class="num">${n ? `${tot.ack} of ${tot.intend}` : "\u2013"}</td><td></td><td></td></tr>` : `<tr><td colspan="8">No priced bid items yet. Price the estimate first.</td></tr>`);
+    say("sec-sub", `${J.name} \u00b7 ${R.due ? "quotes due " + dueText(R) : "no due date set"} \u00b7 ${n ? `${n} addend${n === 1 ? "um" : "a"} issued` : "no addenda"}`);
+    $("sec-tiles").innerHTML = tileHtml("Invited", fmt(tot.invited), `vendors across ${K.length} item${K.length === 1 ? "" : "s"}`) + tileHtml("Responded", fmt(tot.responded), "answered either way") +
+      tileHtml("Intend to bid", fmt(tot.intend), n ? `${tot.ack} acknowledged addendum ${n}` : "no addenda issued") + tileHtml("Quotes in", fmt(tot.quotes), "filed to the price book") +
+      tileHtml("Due", R.due ? dueText(R).replace(/^\w+, /, "").replace(/,.*$/, "") : "\u2013", R.due ? `${dueText(R).split(",")[0]}${R.dueTime ? "," + dueText(R).split(",").pop() : ""} \u00b7 ${out === 0 ? "today" : out > 0 ? `${out} day${out === 1 ? "" : "s"} out` : `${-out} day${out === -1 ? "" : "s"} ago`}` : "set the date in the rules", "bal");
+    $("sec-add").innerHTML = (R.addenda || []).length ? kvHtml(R.addenda.map(a => [`Addendum ${a.n}`, esc(a.date), "m"])) : "";
+    $("sec-log").innerHTML = (R.log || []).length ? R.log.slice(0, 8).map(l => `<div${/bounced/i.test(l.text) ? ' class="b"' : ""}>${esc(l.t.replace("T", " "))} \u00b7 ${esc(l.text)}</div>`).join("") : `<div>Nothing logged yet.</div>`;
+    const r = K.find(x => x.key === SE.sel);
+    $("sec-rfqhead").textContent = r ? `Request for quote \u00b7 ${r.desc}` : "Request for quote";
+    if (!r) { $("sec-rfq").innerHTML = `<p class="hint" style="margin:0">Open a key bid item above.</p>`; return; }
+    const s = S.get(r.key), it = rfqItem(r.key), known = [...new Set(QUOTES.map(q => q.vendor).concat(Object.values(R.items || {}).flatMap(x => (x.vendors || []).map(v => v.name))))].filter(Boolean).sort();
+    const pick = s.vs.filter((v, i) => s.st[i] === "new" || s.st[i] === "sent" || s.st[i] === "intend").length;
+    $("sec-rfq").innerHTML = `<div class="rfq"><fieldset><legend>To, from the vendor list</legend><div class="vlist">` +
+      s.vs.map((v, i) => { const q = s.st[i] === "quoted", on = s.st[i] === "new" || s.st[i] === "sent" || s.st[i] === "intend";
+        return `<div class="vrow"><input type="checkbox" data-vi="${i}"${on ? " checked" : ""} aria-label="Include ${esc(v.name)}"><span class="vn">${esc(v.name)}<small>${esc(v.email || "no email on file")}${v.sent ? " \u00b7 sent " + esc(v.sent) : ""}</small></span>` +
+          (q ? `<span class="st q">Quoted</span>` : `<select data-sv="${i}" aria-label="Status of ${esc(v.name)}">${VSTAT.map(o => `<option value="${o[0]}"${o[0] === (v.status || "new") ? " selected" : ""}>${o[1]}</option>`).join("")}</select>`) +
+          (n ? `<label style="display:inline-flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-ack="${i}"${(v.ack || 0) >= n ? " checked" : ""}>add. ${n}</label>` : "") +
+          `<button type="button" class="quiet" data-sa="rmvendor" data-i="${i}" aria-label="Remove ${esc(v.name)}">x</button></div>`; }).join("") +
+      `<div class="vrow add"><input type="text" id="sec-vname" list="sec-vknown" placeholder="Vendor or sub" aria-label="Vendor name"><input type="email" id="sec-vemail" placeholder="email" aria-label="Vendor email"><button type="button" data-sa="addvendor">Add</button><datalist id="sec-vknown">${known.map(x => `<option value="${esc(x)}">`).join("")}</datalist></div>` +
+      `</div></fieldset><div class="msgcol"><div class="ctl" style="grid-template-columns:64px minmax(0, 1fr);margin:0"><span style="color:var(--muted);font-size:13px">Subject</span><span class="subj">${esc(rfqSubject(r))}</span></div>` +
+      `<textarea id="sec-body" aria-label="Request text">${esc(it.body != null ? it.body : rfqBody(r))}</textarea>` +
+      `<div class="att">${(R.docs || "").split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("") || "<span>No bid documents named yet</span>"}</div>` +
+      `<div class="send">${it.body != null ? `<button type="button" data-sa="resetbody">Back to the standard text</button>` : ""}<button type="button" data-sa="copyrfq">Copy request text</button><button type="button" class="primary" data-sa="draft"${pick ? "" : " disabled"}>${pick ? `Draft email to ${pick} vendor${pick === 1 ? "" : "s"}` : "Add vendors to send"}</button></div>` +
+      `<p class="hint" style="margin:0;text-align:right">Opens your mail program with the checked vendors on blind copy. Nothing is sent from this page.</p></div></div>`;
+  }
+  $("mod-secretary").addEventListener("change", (e) => { if (!hasJob()) return; const t = e.target, d = t.dataset;
+    if (d.s) { const R = rfqW(); R[d.s] = d.s === "threshold" || d.s === "want" || d.s === "remind" ? (parseFloat(t.value) || 0) : t.value; if (d.s === "want" && R.want < 1) R.want = 1; }
+    else if (t.id === "sec-body") { secItemW(SE.sel).body = t.value; saveBid("job"); return; }
+    else if (d.sv != null) { const v = secItemW(SE.sel).vendors[+d.sv]; if (!v) return; v.status = t.value; secLog(`${VSTAT.find(o => o[0] === t.value)[1].toLowerCase()} \u00b7 ${v.name} \u00b7 ${EST.rows.find(r => r.key === SE.sel).desc}`); }
+    else if (d.ack != null) { const v = secItemW(SE.sel).vendors[+d.ack]; if (!v) return; v.ack = t.checked ? lastAdd(rfq()) : 0; }
+    else return;
+    saveBid("job"); renderSecretary(); });
+  $("mod-secretary").addEventListener("click", (e) => { const b = e.target.closest("[data-sa]"); if (!b || !hasJob()) return; const a = b.dataset.sa, r = EST.rows.find(x => x.key === SE.sel);
+    if (a === "open") { SE.sel = b.dataset.k; renderSecretary(); $("sec-rfqhead").scrollIntoView({ block: "nearest" }); return; }
+    if (a === "addendum") { const R = rfqW(); R.addenda = (R.addenda || []).concat([{ n: lastAdd(R) + 1, date: today() }]); secLog(`addendum ${lastAdd(R)} recorded`); say("sec-msg", `Addendum ${lastAdd(R)} recorded. Tick each vendor as they acknowledge it.`); }
+    else if (a === "remind") { const R = rfq(), names = new Map(); keyItems().forEach(x => { const s = secStats(x); s.vs.forEach((v, i) => { if (s.st[i] === "sent" || s.st[i] === "intend") names.set(vendorKey(v.name), v); }); });
+      if (!names.size) { say("sec-msg", "No open vendors to remind: nobody is waiting on a request."); return; }
+      const em = [...names.values()].map(v => v.email || vendorEmail(v.name)).filter(Boolean), due = dueText(R);
+      openDraft(em, `Reminder: quotes for ${J.name}${due ? " due " + due : ""}`, `A reminder that we are looking for your quote on ${J.name}.${due ? ` Quotes are due ${due}.` : ""}\nReply with a unit price, your exclusions and how long the price is good.${lastAdd(R) ? `\nPlease confirm you have addenda 1 to ${lastAdd(R)}.`.replace("1 to 1.", "1.") : ""}\n${api.user && api.user.name ? "\n" + api.user.name + "\n" : ""}`);
+      secLog(`reminder drafted \u00b7 ${names.size} vendor${names.size === 1 ? "" : "s"}`); say("sec-msg", `Reminder drafted in your mail program for ${names.size} vendor${names.size === 1 ? "" : "s"}${em.length < names.size ? `; ${names.size - em.length} with no email on file` : ""}. The text is on the clipboard too.`); }
+    else if (!r) return;
+    else if (a === "addvendor") { const name = $("sec-vname").value.trim(), email = $("sec-vemail").value.trim() || vendorEmail(name); if (!name) { say("sec-msg", "Type the vendor's name first."); return; }
+      const it = secItemW(r.key); if (it.vendors.some(v => vendorKey(v.name) === vendorKey(name))) { say("sec-msg", `${name} is already on this item.`); return; }
+      it.vendors.push({ name, email, status: "new" }); if (email) setVendorEmail(name, email); say("sec-msg", `${name} added to ${r.desc}.`); }
+    else if (a === "rmvendor") { const it = secItemW(r.key), v = it.vendors[+b.dataset.i]; if (!v) return; it.vendors.splice(+b.dataset.i, 1); say("sec-msg", `${v.name} removed from ${r.desc}.`); }
+    else if (a === "resetbody") { delete secItemW(r.key).body; }
+    else if (a === "copyrfq") { copyText(rfqSubject(r) + "\n\n" + $("sec-body").value, "sec-msg", "Request text copied."); return; }
+    else if (a === "draft") { const it = secItemW(r.key), on = [...document.querySelectorAll("#sec-rfq [data-vi]")].filter(x => x.checked).map(x => it.vendors[+x.dataset.vi]).filter(Boolean);
+      if (!on.length) { say("sec-msg", "Check at least one vendor."); return; }
+      const em = on.map(v => v.email || vendorEmail(v.name)).filter(Boolean); openDraft(em, rfqSubject(r), $("sec-body").value);
+      on.forEach(v => { if (!v.status || v.status === "new") v.status = "sent"; v.sent = today(); }); secLog(`RFQ drafted \u00b7 ${r.desc} \u00b7 ${on.length} vendor${on.length === 1 ? "" : "s"}`);
+      say("sec-msg", `Request drafted in your mail program for ${on.length} vendor${on.length === 1 ? "" : "s"}${em.length < on.length ? `; ${on.length - em.length} with no email on file, add them there` : ""}. The text is on the clipboard too.`); }
+    else return;
+    saveBid("job"); renderSecretary(); });
+
+  window.__wpmMods = true;
+  { let m = location.hash.slice(1); if (!MODS.includes(m)) { try { m = sessionStorage.getItem("wpm-mod"); } catch (e) { m = null; } } showMod(m || "estimate", true); }
 
   // ================================================================ open a job
   function openJob(job) {
