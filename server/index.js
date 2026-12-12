@@ -2,7 +2,8 @@
 /**
  * Earthwork Takeoff Studio server.
  * Binds 0.0.0.0:$PORT (Render sets PORT). Postgres when DATABASE_URL is set, else PGlite.
- * Does not embed a database URL. Refuses to boot in production without APP_PASSWORD.
+ * Does not embed a database URL. Refuses to boot in production without APP_PASSWORD, the shared
+ * company password a person needs once, to choose their own password the first time they sign in.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -54,7 +55,8 @@ async function main() {
     }
   });
   const aiClient = createClient(process.env.ANTHROPIC_API_KEY);
-  const app = createApp({ repo, root, password, aiClient });
+  // On Render one proxy sits in front, so the caller's address is the last one that proxy added.
+  const app = createApp({ repo, root, password, aiClient, secureCookies: production, trustProxy: production ? 1 : false });
   const port = Number(process.env.PORT || 3000);
   const server = await listen(app, port);
   console.log(`Earthwork Takeoff Studio on 0.0.0.0:${port} (${handle.label}); AI chat ${aiClient ? 'on' : 'off (no ANTHROPIC_API_KEY)'}`);

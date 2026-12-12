@@ -34,14 +34,7 @@ header .sub { color: var(--muted); font-size: 13px; min-width: 0 }
 #persist.db { color: var(--ok); border-color: #b7e0c8; background: #eef8f2; }
 #persist.local { color: #8a5a10; border-color: #f0d7a2; background: #fff8e8; }
 #persist.readonly { color: var(--cut); border-color: #f0c2b8; background: #fdf2ef; }
-#signout[hidden], #gate[hidden], #outcomelabel[hidden], #gatepwlabel[hidden], #gatenew[hidden], #pwbtn[hidden], #pwbox[hidden] { display: none; }
-#pwbox { position: fixed; inset: 0; z-index: 80; background: rgba(27, 35, 48, .45); display: flex; align-items: center; justify-content: center; padding: 20px; }
-#pwbox form { width: min(420px, 100%); background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 10px; }
-#pwbox h2 { font: 700 24px/1 var(--display); margin: 0; color: var(--fg); }
-#pwbox label, #gatenew label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-#pwbox input { width: 100%; font: 14px var(--body); text-align: left; padding: 8px; }
-#pwbox .err { color: var(--err); margin: 0; min-height: 1.2em; }
-#gatenew { display: grid; gap: 10px; }
+#signout[hidden], #gate[hidden], #outcomelabel[hidden], #gatepwlabel[hidden], #gatenew[hidden], #pwbtn[hidden], #gatenew { display: grid; gap: 10px; }
 #gate { position: fixed; inset: 0; z-index: 80; background: rgba(27, 35, 48, .45); display: flex; align-items: center; justify-content: center; padding: 20px; }
 #gate form { width: min(420px, 100%); background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 10px; }
 #gate h2 { font: 700 28px/1 var(--display); margin: 0; color: var(--fg); letter-spacing: 0; text-transform: none; }
@@ -379,8 +372,7 @@ details.adv summary { font-size: 13px }
 #clashtable tbody tr:hover { background: var(--bg) } .cl-clash { color: var(--err) } .cl-tight { color: var(--warn) }
 details.docs > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px } details.docs > summary h2 { margin: 0 } details.docs[open] > summary { margin-bottom: 12px }
 /* floating pieces and dialogs */
-#gate, #people, #qform, #pwbox { background: var(--scrim) }
-#gate form, #people .peoplebox, #qform .qbox { border: 1px solid var(--line); border-radius: 0; box-shadow: none }
+#gate, #people, #qform, #gate form, #people .peoplebox, #qform .qbox { border: 1px solid var(--line); border-radius: 0; box-shadow: none }
 #gate h2, #people h2, #qform h2 { font: 700 26px/1 var(--display); letter-spacing: .01em; text-transform: none; color: var(--fg) }
 #people th { background: none }
 #aibtn { border-radius: 2px; background: var(--fg); color: var(--bg); box-shadow: none; font: 600 13px/1.2 var(--body) } #aibtn:hover { background: var(--muted) }
@@ -460,6 +452,33 @@ td.exp { color: var(--err) }
 #splash .sp-log { margin: 0; align-self: center; font: 400 12px/1.45 var(--mono); color: var(--muted) }
 @media (prefers-reduced-motion: no-preference) { #splash { transition: opacity .3s ease } #splash.go { opacity: 0 } }
 #biditems td select { max-width: 170px }
+/* ---- accounts and requests */
+#mod-signin [hidden], #mod-requests [hidden], #peopleonce[hidden] { display: none !important }
+.fld { display: grid; gap: 4px; font-size: 13px; color: var(--muted); margin-bottom: 10px }
+.fld input, .fld textarea { width: 100%; font: 400 14px/1.3 var(--body); text-align: left; padding: 8px; color: var(--fg) }
+.fld textarea { resize: vertical; min-height: 120px }
+.acctgrid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 900px) { .acctgrid { grid-template-columns: 1fr } }
+#mod-signin .err, #mod-requests .err { margin: 0 0 8px; font-size: 13px } #mod-signin .err:empty, #mod-requests .err:empty { display: none }
+.once { border: 1px solid var(--fg); padding: 10px 12px; margin-top: 10px; display: grid; gap: 6px; font-size: 13px }
+.once code { font: 600 15px/1.3 var(--mono); word-break: break-all; user-select: all }
+.rqdrop { border: 1px dashed var(--muted); background: var(--panel-2); padding: 16px 12px; text-align: center; font-size: 13px; color: var(--muted); cursor: pointer; margin-bottom: 8px }
+.rqdrop.over, .rqdrop:hover { border-color: var(--fg); color: var(--fg) }
+.filelist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; font: 400 12px/1.45 var(--mono) }
+.filelist li { display: flex; gap: 8px; align-items: baseline; min-width: 0 }
+.filelist .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg) }
+.filelist .sz { color: var(--muted); white-space: nowrap } .filelist button { padding: 0 6px; min-height: 0 }
+.rqbar { height: 5px; background: var(--panel-2); border: 1px solid var(--line); margin-top: 8px } .rqbar i { display: block; height: 100%; width: 0; background: var(--accent) }
+#rq-table tbody tr { cursor: pointer } #rq-table tbody tr:hover td, #rq-table tbody tr[aria-selected=true] td { background: var(--panel-2) }
+#rq-table td:first-child, #rq-table th:first-child { min-width: 0; white-space: nowrap }
+.st { display: inline-block; padding: 1px 8px; font: 600 12px/1.5 var(--body); border: 1px solid var(--line); border-radius: 2px; white-space: nowrap; color: var(--fg) }
+.st.queued, .st.cancelled, .st.draft { color: var(--muted) } .st.cancelled, .st.draft { border-style: dashed }
+.st.running { border-color: var(--accent) } .st.done { border-color: var(--ok); color: var(--ok) } .st.failed { border-color: var(--err); color: var(--err) }
+.answer { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 14px/1.5 var(--body); border-left: 3px solid var(--line); padding: 2px 0 2px 12px; margin: 4px 0 12px; max-height: 70vh; overflow: auto }
+.rqmeta { font: 400 12px/1.6 var(--mono); color: var(--muted); margin: 0 0 10px }
+.rqh { font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 12px 0 4px }
+.modnav a[aria-disabled=true] { color: var(--muted) }
+#people .peoplebox { width: min(780px, 100%) }
 </style>
 
 <div id="splash" role="dialog" aria-modal="true" aria-labelledby="sp-title">
@@ -492,6 +511,7 @@ td.exp { color: var(--err) }
 <header class="appbar">
   <div class="brand">Takeoff Studio</div>
   <nav class="modnav" id="modnav" aria-label="Modules">
+    <a href="#signin" data-mod="signin" id="nav-signin">Sign in</a>
     <a href="#estimate" data-mod="estimate" aria-current="page">Estimate</a>
     <a href="#model" data-mod="model">3D model &amp; earthwork</a>
     <a href="#engineering" data-mod="engineering">Engineering &amp; Design</a>
@@ -499,17 +519,88 @@ td.exp { color: var(--err) }
     <a href="#quotes" data-mod="quotes">Quotes</a>
     <a href="#secretary" data-mod="secretary">Bid secretary</a>
     <a href="#earth" data-mod="earth">3D Earth exports</a>
+    <a href="#requests" data-mod="requests">Requests</a>
   </nav>
   <div class="jobbar">
     <label for="jobpick">Job</label><select id="jobpick"></select>
     <span id="persist" hidden></span>
     <button id="peoplebtn" type="button" class="quiet" hidden>People</button>
-    <button id="pwbtn" type="button" class="quiet" hidden>Password</button>
     <button id="signout" type="button" class="quiet" hidden>Sign out</button>
   </div>
 </header>
 
 <div class="wrap">
+
+<section class="mod" id="mod-signin" data-mod="signin" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1 id="acct-h">Sign in</h1><p class="sub" id="acct-sub">Looking for the company server&hellip;</p><span class="msg" id="acct-msg" role="status"></span></div>
+    <div class="acts" id="acct-acts" hidden><button type="button" id="acct-out">Sign out</button></div>
+  </div>
+  <div id="acct-local" hidden>
+    <div class="panel" style="max-width:640px">
+      <h2>No accounts in this copy</h2>
+      <p style="margin:0 0 8px">This page is running without the company database, so there is nothing to sign in to. What you change here stays in this browser.</p>
+      <p class="hint" style="margin:0">Sign-in, jobs shared with the team and Requests are on the company site.</p>
+    </div>
+  </div>
+  <div id="acct-in" hidden>
+    <div class="acctgrid">
+      <form class="panel" id="signinform">
+        <h2>Your account</h2>
+        <label class="fld" for="si-name">Name or email<input id="si-name" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" required></label>
+        <label class="fld" for="si-pw">Password<input id="si-pw" type="password" autocomplete="current-password" maxlength="200" required></label>
+        <div id="si-new" hidden>
+          <p class="hint" style="margin:0 0 10px">That is a starting password. Choose your own now, at least 10 characters. From here on only yours works.</p>
+          <label class="fld" for="si-pw1">New password<input id="si-pw1" type="password" autocomplete="new-password" maxlength="200"></label>
+          <label class="fld" for="si-pw2">New password again<input id="si-pw2" type="password" autocomplete="new-password" maxlength="200"></label>
+        </div>
+        <p class="err" id="si-err" role="alert"></p>
+        <button class="primary" type="submit" id="si-go">Sign in</button>
+      </form>
+      <div class="panel">
+        <h2>First time here</h2>
+        <p style="margin:0 0 8px">Each person has their own password. Your first name is enough for the name if nobody else here shares it.</p>
+        <p class="hint" id="si-first" style="margin:0 0 8px"></p>
+        <p class="hint" style="margin:0">Forgot it? The admin can give you a temporary one.</p>
+      </div>
+    </div>
+  </div>
+  <div id="acct-me" hidden>
+    <div class="tiles" id="acct-tiles"></div>
+    <div class="two">
+      <form class="panel" id="pwform">
+        <h2>Change password</h2>
+        <label class="fld" for="pw-cur">Current password<input id="pw-cur" type="password" autocomplete="current-password" maxlength="200" required></label>
+        <label class="fld" for="pw-new">New password, at least 10 characters<input id="pw-new" type="password" autocomplete="new-password" maxlength="200" required></label>
+        <label class="fld" for="pw-new2">New password again<input id="pw-new2" type="password" autocomplete="new-password" maxlength="200" required></label>
+        <p class="err" id="pw-err" role="alert"></p>
+        <button type="submit" class="primary">Change password</button>
+        <p class="hint" id="pw-ok" role="status"></p>
+      </form>
+      <div id="acct-admin" class="stack" hidden>
+        <div class="panel">
+          <h2>People</h2>
+          <p class="hint" style="margin:0 0 10px">Add people, set who can change things, and give someone a temporary password when they forget theirs.</p>
+          <button type="button" id="acct-people">Manage people</button>
+          <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px"><input type="checkbox" id="acct-shared" style="margin-top:2px"><span>New people can set up with the company password<span class="hint" style="display:block;margin:2px 0 0">Leave this on until everyone has chosen their own password, then turn it off. After that a new person needs a temporary password from you.</span></span></label>
+          <p class="err" id="acct-shared-err" role="alert"></p>
+        </div>
+        <div class="panel">
+          <h2>Processing computer</h2>
+          <p class="hint" id="wk-state" style="margin:0 0 10px"></p>
+          <div class="tablebox"><table><thead><tr><th class="l">Computer</th><th class="l">Key made</th><th class="l">Last on</th><th></th></tr></thead><tbody id="wk-rows"></tbody></table></div>
+          <form id="wk-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="wk-name" type="text" maxlength="60" placeholder="Name of the computer" aria-label="Name of the computer" required style="flex:1 1 180px;text-align:left"><button type="submit">Create key</button></form>
+          <p class="err" id="wk-err" role="alert"></p>
+          <div class="once" id="wk-once" hidden>
+            <span>Key for the processing computer. It is shown only now. Paste it into the setup on that computer, then choose Done.</span>
+            <code id="wk-key"></code>
+            <span style="display:flex;gap:8px;align-items:center"><button type="button" id="wk-copy">Copy</button><button type="button" id="wk-hide" class="quiet">Done</button><span class="hint" id="wk-copied" style="margin:0" role="status"></span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section class="mod" id="bidbox" data-mod="estimate">
   <div class="modhead">
@@ -984,22 +1075,52 @@ td.exp { color: var(--err) }
   </div>
 </section>
 
-</div>
-
-<div id="gate" hidden>
-  <form id="gateform">
-    <h2>Earthwork Takeoff Studio</h2>
-    <p class="hint" id="gatehint" style="margin:0">Sign in so the activity log can record who changed the takeoff.</p>
-    <label>Who is working <select id="gatewho"></select></label>
-    <label id="gatepwlabel">Password <input type="password" id="gatepw" autocomplete="current-password"></label>
-    <div id="gatenew" hidden>
-      <p class="hint" style="margin:0">First sign-in: choose your own password. After this, only your own password signs you in.</p>
-      <label>New password <input type="password" id="gatenew1" autocomplete="new-password" minlength="10"></label>
-      <label>New password again <input type="password" id="gatenew2" autocomplete="new-password" minlength="10"></label>
+<section class="mod" id="mod-requests" data-mod="requests" hidden>
+  <div class="modhead">
+    <div class="ttl"><h1>Requests</h1><p class="sub" id="rq-sub"></p><span class="msg" id="rq-msg" role="status"></span></div>
+  </div>
+  <div id="rq-off" hidden>
+    <div class="panel" style="max-width:640px">
+      <h2>Not connected</h2>
+      <p style="margin:0 0 8px">Requests are sent through the company server, and this copy of the page is not connected to it.</p>
+      <p class="hint" style="margin:0">Open the company site and sign in to send one.</p>
     </div>
-    <button class="primary" type="submit">Continue</button>
-    <p class="err" id="gateerr"></p>
-  </form>
+  </div>
+  <div id="rq-body" hidden>
+  <div class="tiles" id="rq-tiles"></div>
+  <div class="layout">
+  <aside class="rail">
+    <form class="panel" id="rq-form">
+      <h2>New request</h2>
+      <label class="fld" for="rq-title">Short title<input id="rq-title" type="text" maxlength="200" placeholder="Storm pipe quantities, sheets C-5 to C-9"></label>
+      <label class="fld" for="rq-text">What should be done<textarea id="rq-text" rows="7" maxlength="8000" placeholder="Say what you need and what you want back. For example: list every storm pipe run on these sheets with size, length and material, as a table."></textarea></label>
+      <div id="rq-drop" class="rqdrop" tabindex="0" role="button">Drop files here, or click to choose</div>
+      <input type="file" id="rq-pick" multiple hidden>
+      <ul class="filelist" id="rq-files"></ul>
+      <p class="hint" style="margin:0 0 10px">Up to 12 files, 40 MB each, 150 MB together.</p>
+      <p class="err" id="rq-err" role="alert"></p>
+      <button class="primary" type="submit" id="rq-send">Send request</button>
+      <div class="rqbar" id="rq-bar" hidden><i></i></div>
+    </form>
+    <div class="panel">
+      <h2>What it can do</h2>
+      <p class="hint" style="margin:0 0 8px">Your files and words go to the company's processing computer. Claude reads them there and sends back an answer and any files it made.</p>
+      <p class="hint" style="margin:0 0 8px">It reads PDFs, pictures and text, and writes text, tables and CSV. It cannot run programs, so it does not open DWG or Excel files or build a 3D takeoff.</p>
+      <p class="hint" style="margin:0">Check its numbers against the plans before you use them.</p>
+    </div>
+  </aside>
+  <div class="stack">
+    <div class="panel">
+      <h2>Sent</h2>
+      <div class="tablebox" id="rq-tablebox"><table id="rq-table"><thead><tr><th class="l">Sent</th><th class="l" id="rq-th-from">From</th><th class="l">Request</th><th>Files</th><th class="l">Status</th></tr></thead><tbody></tbody></table></div>
+      <p class="hint" id="rq-none" style="margin:0">Nothing sent yet. Fill in the form to send the first one.</p>
+    </div>
+    <div class="panel" id="rq-detail" hidden></div>
+  </div>
+  </div>
+  </div>
+</section>
+
 </div>
 
 <div id="qform" hidden role="dialog" aria-modal="true" aria-labelledby="qhead">
@@ -1021,23 +1142,12 @@ td.exp { color: var(--err) }
   </form>
 </div>
 
-<div id="pwbox" hidden role="dialog" aria-modal="true" aria-labelledby="pwhead">
-  <form id="pwform">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="pwhead">Change password</h2><button id="pwclose" type="button" class="quiet" aria-label="Close">x</button></div>
-    <label>Current password <input type="password" id="pwcur" autocomplete="current-password" required></label>
-    <label>New password <input type="password" id="pwnew1" autocomplete="new-password" minlength="10" required></label>
-    <label>New password again <input type="password" id="pwnew2" autocomplete="new-password" minlength="10" required></label>
-    <p class="hint" style="margin:0">Your other devices are signed out when you save.</p>
-    <button class="primary" type="submit">Save password</button>
-    <p class="err" id="pwerr" role="status"></p>
-  </form>
-</div>
-
 <div id="people" hidden role="dialog" aria-modal="true" aria-labelledby="peoplehead">
   <div class="peoplebox">
     <div class="peopletop"><h2 id="peoplehead">People</h2><button id="peopleclose" type="button" class="quiet" aria-label="Close">x</button></div>
-    <p class="hint" style="margin:0">Everyone signs in with their own password. The first time, they use the team password and choose their own. Reset password signs someone out and has them choose a new one at their next sign-in. Edit can change takeoffs and bids; View can only look. Removing someone signs them out.</p>
-    <table class="peopletable"><thead><tr><th>Name</th><th>Access</th><th>Last sign-in</th><th></th></tr></thead><tbody id="peoplerows"></tbody></table>
+    <p class="hint" style="margin:0">Each person signs in with their own password. Someone new uses the company password the first time and then chooses their own. Edit can change takeoffs and bids; View can only look. Removing someone signs them out.</p>
+    <table class="peopletable"><thead><tr><th>Name</th><th>Access</th><th>Password</th><th>Last sign-in</th><th></th></tr></thead><tbody id="peoplerows"></tbody></table>
+    <div class="once" id="peopleonce" hidden><span>Temporary password for <b id="peopleoncewho"></b>. It is shown only now. Give it to them yourself; they choose their own when they sign in.</span><code id="peoplekey"></code><span style="display:flex;gap:8px;align-items:center"><button type="button" id="peoplecopy">Copy</button><span class="hint" id="peoplecopied" style="margin:0" role="status"></span></span></div>
     <form id="peopleadd">
       <input id="padd_first" placeholder="First name" maxlength="100" required aria-label="First name">
       <input id="padd_last" placeholder="Last name (optional)" maxlength="100" aria-label="Last name">
@@ -1079,7 +1189,7 @@ td.exp { color: var(--err) }
   window.__wpm = { jobs };    // debugging handle
   let J = null;               // current job
   let state, layer = "cf", res = null;
-  const api = { on: false, mode: "local", ratesRev: 0, user: null, authRequired: false, readOnly: false };
+  const api = { on: false, mode: "local", ratesRev: 0, user: null, authRequired: false, readOnly: false, checked: false, locked: false, relogin: false, acct: null, was: null };
   let persistArmed = false, persistTimer = null, ratesDirty = false;
 
   // ================================================================ job model
@@ -2077,8 +2187,8 @@ ${text}`;
     dz.addEventListener("dragleave", () => dz.classList.remove("over"));
     dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("over"); addFiles(e.dataTransfer.files); });
     dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
-    document.addEventListener("dragover", (e) => { if (!e.target.closest(".dropzone,.drop")) e.preventDefault(); });
-    document.addEventListener("drop", (e) => { if (!e.target.closest(".dropzone,.drop")) { e.preventDefault(); if (!e.dataTransfer.files.length) return; showMod("model"); $("docscard").open = true; window.scrollTo(0, 0); addFiles(e.dataTransfer.files); } });
+    document.addEventListener("dragover", (e) => { if (!e.target.closest(".dropzone,.drop,.rqdrop")) e.preventDefault(); });
+    document.addEventListener("drop", (e) => { if (!e.target.closest(".dropzone,.drop,.rqdrop")) { e.preventDefault(); if (!e.dataTransfer.files.length) return; if (MOD === "requests" || MOD === "signin") { if (MOD === "requests" && api.on && api.user) rqAdd(e.dataTransfer.files); return; } showMod("model"); $("docscard").open = true; window.scrollTo(0, 0); addFiles(e.dataTransfer.files); } });
   }
   $("buildall").addEventListener("click", buildAll);
   $("clearall").addEventListener("click", () => { intake.files = []; renderFiles(); plan.pages = []; plan.files = []; $("findcard").hidden = true; $("buildmsg").textContent = ""; });
@@ -2369,9 +2479,9 @@ ${text}`;
   function showPersist(extra) {
     const el = $("persist"); if (!el) return; el.hidden = false; el.className = api.mode;
     const who = api.user && api.user.name ? " · " + api.user.name : "";
+    if (!extra && api.on && !api.user) extra = "Not signed in";
     el.textContent = extra || (api.mode === "db" ? "Saved to the database" + who : api.mode === "readonly" ? "Read only" + who : "Local mode — this browser only");
     const out = $("signout"); if (out) out.hidden = !(api.on && api.user);
-    const pw = $("pwbtn"); if (pw) pw.hidden = !(api.on && api.user);
     const pb = $("peoplebtn"); if (pb) pb.hidden = !(api.on && api.user && /^(role-)?admin$/.test(String(api.user.role)));
   }
   // ---- People (admin only): who can pick a name at sign-in, and whether that name can edit
@@ -2382,12 +2492,13 @@ ${text}`;
       const rows = await apiFetch("/api/admin/people");
       const me = api.user && api.user.employeeId;
       $("peoplerows").innerHTML = rows.map((p) => {
-        const self = p.id === me, when = (p.lastLogin ? new Date(p.lastLogin).toLocaleDateString() : "never") + (p.active && !p.hasPassword ? " \u00b7 no password yet" : "");
+        const self = p.id === me, when = (p.lastLogin ? new Date(p.lastLogin).toLocaleDateString() : "never");
         const acc = p.active
           ? `<select data-id="${esc(p.id)}" data-act="access" aria-label="Access for ${esc(p.name)}"${self ? " disabled" : ""}>${[["admin", "Admin"], ["edit", "Edit"], ["view", "View only"]].map(([v, t]) => `<option value="${v}"${p.access === v ? " selected" : ""}>${t}</option>`).join("")}</select>`
           : "removed";
-        const btn = self ? "(you)" : (p.active && p.hasPassword ? `<button type="button" class="quiet" data-id="${esc(p.id)}" data-act="reset">Reset password</button> ` : "") + `<button type="button" class="quiet" data-id="${esc(p.id)}" data-act="${p.active ? "remove" : "restore"}">${p.active ? "Remove" : "Restore"}</button>`;
-        return `<tr class="${p.active ? "" : "gone"}"><td>${esc(p.name)}</td><td>${acc}</td><td>${esc(when)}</td><td>${btn}</td></tr>`;
+        const btn = self ? "(you)" : `<button type="button" class="quiet" data-id="${esc(p.id)}" data-act="${p.active ? "remove" : "restore"}">${p.active ? "Remove" : "Restore"}</button>`;
+        const pw = !p.active ? "" : (({ own: "their own", temporary: "temporary, not used yet", none: "not chosen yet" })[p.password] || "") + (self ? "" : ` <button type="button" class="quiet" data-id="${esc(p.id)}" data-act="reset">Reset</button>`);
+        return `<tr class="${p.active ? "" : "gone"}" data-name="${esc(p.name)}"><td>${esc(p.name)}${p.active && p.signIn ? `<div class="hint" style="margin:0">signs in as ${esc(p.signIn)}</div>` : ""}</td><td>${acc}</td><td>${pw}</td><td>${esc(when)}</td><td>${btn}</td></tr>`;
       }).join("");
     } catch (e) { $("peopleerr").textContent = e.message; }
   }
@@ -2397,17 +2508,18 @@ ${text}`;
     catch (e) { $("peopleerr").textContent = (what ? what + ": " : "") + e.message; }
     loadPeople();
   }
-  $("peoplebtn").addEventListener("click", () => { $("people").hidden = false; loadPeople(); });
+  $("peoplebtn").addEventListener("click", () => { $("peoplekey").textContent = ""; $("peopleonce").hidden = true; $("people").hidden = false; loadPeople(); });
   $("peopleclose").addEventListener("click", () => { $("people").hidden = true; });
   $("people").addEventListener("click", (e) => { if (e.target.id === "people") $("people").hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("people").hidden) $("people").hidden = true; });
   $("peoplerows").addEventListener("change", (e) => { const t = e.target; if (t.dataset.act === "access") changePerson(t.dataset.id, { access: t.value }); });
   $("peoplerows").addEventListener("click", (e) => {
     const t = e.target.closest("button[data-act]"); if (!t) return;
-    const name = t.closest("tr").firstChild.textContent;
+    const name = t.closest("tr").dataset.name;
     if (t.dataset.act === "reset") {
-      if (!confirm(`Reset the password for ${name}? They are signed out, and at their next sign-in they use the team password and choose a new one.`)) return;
-      changePerson(t.dataset.id, { resetPassword: true }, name); return;
+      if (!confirm(`Give ${name} a temporary password? They are signed out and their current password stops working.`)) return;
+      apiFetch("/api/admin/people/" + encodeURIComponent(t.dataset.id) + "/password-reset", { method: "POST", body: "{}" }).then(r => { say("peopleoncewho", name); $("peoplekey").textContent = r.tempPassword; say("peoplecopied", ""); $("peopleonce").hidden = false; loadPeople(); }).catch(x => { $("peopleerr").textContent = x.message; });
+      return;
     }
     if (t.dataset.act === "remove" && !confirm(`Remove ${name}? They are signed out and drop off the sign-in list. You can restore them later.`)) return;
     changePerson(t.dataset.id, { active: t.dataset.act === "restore" }, name);
@@ -2533,6 +2645,7 @@ ${text}`;
   async function apiFetch(url, opts) {
     const res = await fetch(url, Object.assign({ credentials: "same-origin", headers: { "content-type": "application/json" } }, opts || {}));
     const text = await res.text(); let body = null; try { body = text ? JSON.parse(text) : null; } catch (e) { body = { message: text }; }
+    if (res.status === 401 && body && body.code === "AUTH" && !/\/api\/(login|account\/password)$/.test(url)) signedOut();
     if (!res.ok) { const err = new Error((body && body.message) || res.statusText); err.status = res.status; err.code = body && body.code; throw err; }
     return body;
   }
@@ -4787,11 +4900,11 @@ ${text}`;
   });
 
   // ================================================================ modules: Estimate, 3D model and earthwork, Schedule, Quotes, Bid secretary
-  // One page, five screens. Each screen is a <section class="mod">; the module bar shows one at a time. Estimate is
+  // One page, a screen per tab (Sign in and Requests are further down, at "accounts"). Each screen is a <section class="mod">; the module bar shows one at a time. Estimate is
   // the bid sheet (renderBid fills EST with every priced line), and Schedule, Quotes and Bid secretary all read EST.
   // What they save rides in the job's bid next to __mob and __fees (JB.items.__sched, JB.items.__rfq), so the
   // database stores it with the job and local mode keeps it in this browser.
-  const MODS = ["estimate", "model", "engineering", "schedule", "quotes", "secretary", "earth"];
+  const MODS = ["signin", "estimate", "model", "engineering", "schedule", "quotes", "secretary", "earth", "requests"];
   let MOD = "estimate";
   let lastJob = null;
   const say = (id, t) => { const el = $(id); if (el) el.textContent = t || ""; };
@@ -4808,17 +4921,20 @@ ${text}`;
   const segPick = (box, btn) => box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === btn));
   const hasJob = () => !!(J && res && JB && EST.direct != null);
   function showMod(m, quiet) {
-    if (!MODS.includes(m)) m = "estimate"; MOD = m;
+    if (!MODS.includes(m)) m = "estimate";
+    if (api.locked && m !== "signin") { m = "signin"; quiet = false; }   // nothing opens until someone is signed in
+    MOD = m;
     document.querySelectorAll(".mod").forEach(s => { s.hidden = s.dataset.mod !== m; });
     document.querySelectorAll("#modnav a").forEach(a => { if (a.dataset.mod === m) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     try { sessionStorage.setItem("wpm-mod", m); } catch (e) {}
     if (!quiet) { try { history.replaceState(null, "", "#" + m); } catch (e) {} }
     if (m === "model") window.dispatchEvent(new Event("resize"));
     if (m === "earth") { const f = $("earthframe"); if (f && !f.getAttribute("src")) f.src = "earth3d.html"; }
-    renderModules();
+    renderModules(); if (m === "signin" && isAdmin()) { loadWorker(); loadSetup(); }
   }
   function renderModules() {
     const has = hasJob();
+    renderAccount(); if (MOD === "requests") renderRequests();
     document.querySelectorAll(".mod .needjob").forEach(el => { el.hidden = !has; }); document.querySelectorAll(".mod .nojob").forEach(el => { el.hidden = has; });
     if (!has) return;
     if (lastJob !== J.name) { lastJob = J.name; const dc = $("docscard"); if (dc) dc.open = false; }
@@ -4827,6 +4943,206 @@ ${text}`;
   }
   $("modnav").addEventListener("click", (e) => { const a = e.target.closest("a[data-mod]"); if (!a) return; e.preventDefault(); showMod(a.dataset.mod); window.scrollTo(0, 0); });
   window.addEventListener("hashchange", () => { const m = location.hash.slice(1); if (MODS.includes(m) && m !== MOD) showMod(m, true); });
+
+  // ================================================================ accounts: the Sign in tab
+  // With the company server every person signs in with their own name and password (the server keeps a salted hash
+  // in the database). Until someone is signed in the other tabs stay shut. Without the server there are no accounts.
+  const ROLEN = { admin: "Admin", estimator: "Edit", viewer: "View only" };
+  const roleOf = (u) => String((u && u.role) || "").replace(/^role-/, "");
+  const isAdmin = () => !!(api.on && api.user && roleOf(api.user) === "admin");
+  const whenT = (t) => t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const setHtml = (el, html) => { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } };
+  let signInDone = null, acctLoaded = null;
+  function renderAccount() {
+    const inn = !!(api.on && api.user), nav = $("nav-signin"); nav.textContent = inn ? "Account" : "Sign in";
+    document.querySelectorAll("#modnav a").forEach(a => { if (api.locked && a.dataset.mod !== "signin") a.setAttribute("aria-disabled", "true"); else a.removeAttribute("aria-disabled"); });
+    if (MOD !== "signin") return;
+    say("acct-h", inn ? "Account" : "Sign in");
+    $("acct-local").hidden = api.on || !api.checked; $("acct-in").hidden = !(api.on && !api.user); $("acct-me").hidden = !inn; $("acct-acts").hidden = !inn;
+    say("acct-sub", !api.checked ? "Looking for the company server\u2026" : !api.on ? "This copy of the page is not connected to the company database" : inn ? `${api.user.name} \u00b7 ${ROLEN[roleOf(api.user)] || "Signed in"}` : "Company database \u00b7 sign in to open the jobs");
+    say("si-first", api.sharedSetup === false ? "The first time, use the temporary password the admin gave you. You then choose your own." : "The first time, use the password you were given: the company password everyone shared before, or a temporary one from the admin. You then choose your own.");
+    if (!inn) { acctLoaded = null; return; }
+    const lastT = api.acct && api.acct.lastLogin, last = lastT ? new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(lastT) ? lastT : String(lastT).replace(" ", "T") + "Z") : null;   // the database's times are UTC with no zone written
+    setHtml($("acct-tiles"), tileHtml("Signed in as", esc(api.user.name), esc((api.acct && api.acct.email) || ""), "bal") + tileHtml("Access", ROLEN[roleOf(api.user)] || "", roleOf(api.user) === "viewer" ? "can look, cannot change" : "can change takeoffs and bids", "") +
+      tileHtml("Last sign-in", last ? esc(last.toLocaleDateString([], { month: "short", day: "numeric" })) : "\u2014", last ? esc(last.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) : "", ""));
+    $("acct-admin").hidden = !isAdmin();
+    if (acctLoaded !== api.user.employeeId) { acctLoaded = api.user.employeeId; apiFetch("/api/account").then(a => { api.acct = a; if (MOD === "signin") renderAccount(); }).catch(() => {}); }
+  }
+  function signInGate() {   // nothing else opens until someone is signed in
+    return new Promise((resolve) => {
+      const want = location.hash.slice(1); api.locked = true;
+      signInDone = () => { resolve(); showMod(MODS.includes(want) && want !== "signin" ? want : "estimate"); };
+      showMod("signin"); $("si-name").focus();
+    });
+  }
+  function signedOut() {   // the server no longer knows this browser: the session ran out, or the password was changed elsewhere
+    if (!api.on || !api.user || api.locked) return;
+    api.was = { who: api.user.employeeId, mod: MOD }; api.user = null; api.locked = true; api.relogin = true; showPersist(); showMod("signin"); say("acct-msg", "You were signed out. Sign in again to carry on.");
+  }
+  $("signinform").addEventListener("submit", async (e) => {
+    e.preventDefault(); const err = $("si-err"), go = $("si-go"), setting = !$("si-new").hidden; err.textContent = ""; say("acct-msg", "");
+    const body = { name: $("si-name").value.trim(), password: $("si-pw").value };
+    if (setting) {
+      const a = $("si-pw1").value;
+      if (a.length < 10) { err.textContent = "Use at least 10 characters for the new password."; return; }
+      if (a !== $("si-pw2").value) { err.textContent = "The two new passwords are not the same."; return; }
+      body.newPassword = a;
+    }
+    go.disabled = true;
+    try {
+      const r = await apiFetch("/api/login", { method: "POST", body: JSON.stringify(body) });
+      ["si-pw", "si-pw1", "si-pw2"].forEach(id => { $(id).value = ""; }); $("si-new").hidden = true; go.textContent = "Sign in";
+      api.user = { name: r.user.name, employeeId: r.user.employeeId, role: r.user.role }; api.readOnly = roleOf(api.user) === "viewer";
+      if (api.relogin) {
+        if (!api.was || api.was.who !== api.user.employeeId) { location.reload(); return; }
+        api.relogin = false; api.locked = false; api.mode = api.readOnly ? "readonly" : "db"; showPersist(); showMod(api.was.mod === "signin" ? "estimate" : api.was.mod);
+        if (J && !api.readOnly) scheduleSync();   // the save that was refused goes out again
+        return;
+      }
+      api.locked = false; if (signInDone) { const f = signInDone; signInDone = null; f(); }
+    } catch (x) {
+      if (x.code === "SET_PASSWORD") { $("si-new").hidden = false; go.textContent = "Save password and sign in"; $("si-pw1").focus(); }
+      else err.textContent = x.message || "Could not sign in.";
+    } finally { go.disabled = false; }
+  });
+  $("pwform").addEventListener("submit", async (e) => {
+    e.preventDefault(); const err = $("pw-err"), a = $("pw-new").value; err.textContent = ""; say("pw-ok", "");
+    if (a.length < 10) { err.textContent = "Use at least 10 characters."; return; }
+    if (a !== $("pw-new2").value) { err.textContent = "The two new passwords are not the same."; return; }
+    const go = e.target.querySelector("button[type=submit]"); if (go.disabled) return; go.disabled = true;
+    try { await apiFetch("/api/account/password", { method: "POST", body: JSON.stringify({ current: $("pw-cur").value, next: a }) }); e.target.reset(); say("pw-ok", "Password changed. Other devices signed in as you were signed out."); }
+    catch (x) { err.textContent = x.message || "The password was not changed."; }
+    finally { go.disabled = false; }
+  });
+  async function loadSetup() { try { const s = await apiFetch("/api/admin/signin"); $("acct-shared").checked = !!s.sharedSetup; } catch (x) { say("acct-shared-err", x.message); } }
+  $("acct-shared").addEventListener("change", async (e) => {
+    say("acct-shared-err", ""); const on = e.target.checked; e.target.disabled = true;
+    try { await apiFetch("/api/admin/signin", { method: "PUT", body: JSON.stringify({ sharedSetup: on }) }); } catch (x) { e.target.checked = !on; say("acct-shared-err", x.message); }
+    e.target.disabled = false;
+  });
+  async function loadWorker() {   // admin: the keys that let a computer pick up requests
+    if (!isAdmin()) return;
+    try {
+      const w = await apiFetch("/api/admin/worker");
+      say("wk-state", w.online ? "A processing computer is on and checking for requests." : w.keys.length ? "No processing computer is on right now. Requests wait until one is." : "No computer is set up yet. Create a key, then run the setup on the computer that will do the work.");
+      setHtml($("wk-rows"), w.keys.map(k => `<tr><td class="l">${esc(k.name)}</td><td class="l">${esc(whenT(k.createdAt))}</td><td class="l">${esc(whenT(k.lastSeenAt) || "never")}</td><td><button type="button" class="quiet" data-wk="${esc(k.id)}">Remove</button></td></tr>`).join("") || `<tr><td class="l" colspan="4">No keys yet</td></tr>`);
+    } catch (x) { say("wk-state", x.message); }
+  }
+  $("wk-form").addEventListener("submit", async (e) => {
+    e.preventDefault(); say("wk-err", ""); const go = e.target.querySelector("button[type=submit]"); if (go.disabled) return; go.disabled = true;
+    try { const r = await apiFetch("/api/admin/worker/keys", { method: "POST", body: JSON.stringify({ name: $("wk-name").value.trim() }) }); $("wk-name").value = ""; $("wk-key").textContent = r.key; $("wk-once").hidden = false; say("wk-copied", ""); loadWorker(); }
+    catch (x) { say("wk-err", x.message); }
+    finally { go.disabled = false; }
+  });
+  const copyOnce = (code, note) => navigator.clipboard.writeText($(code).textContent).then(() => say(note, "Copied."), () => say(note, "Select it and copy it by hand."));
+  $("wk-copy").addEventListener("click", () => copyOnce("wk-key", "wk-copied"));
+  $("wk-hide").addEventListener("click", () => { $("wk-key").textContent = ""; $("wk-once").hidden = true; });
+  $("wk-rows").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-wk]"); if (!b) return;
+    if (!confirm("Remove this key? The computer that uses it stops getting requests until it is set up again.")) return;
+    try { await apiFetch("/api/admin/worker/keys/" + encodeURIComponent(b.dataset.wk), { method: "DELETE" }); } catch (x) { say("wk-err", x.message); }
+    loadWorker();
+  });
+  $("acct-people").addEventListener("click", () => $("peoplebtn").click());
+  $("acct-out").addEventListener("click", () => $("signout").click());
+  $("peoplecopy").addEventListener("click", () => copyOnce("peoplekey", "peoplecopied"));
+
+  // ================================================================ requests: send documents, say what is needed, the answer comes back
+  // A request and its files are kept by the server. A small program on the admin's own computer picks requests up
+  // one at a time, has Claude read the files there, and posts the answer and any files it made back to the server.
+  const RQ = { list: [], status: null, sel: null, files: [], timer: 0, busy: false, loading: false, lim: { file: 40 * 1048576, count: 12, total: 150 * 1048576 } };
+  const RQST = { draft: "Not sent", queued: "Waiting", running: "Working", done: "Finished", failed: "Did not finish", cancelled: "Cancelled" };
+  const bytesT = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(n >= 10485760 ? 0 : 1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`;
+  const rqName = (r) => r.title || (r.instructions || "").replace(/\s+/g, " ").slice(0, 70) || "Request";
+  const rqUrl = (id, rest) => "/api/requests/" + encodeURIComponent(id) + (rest || "");
+  function renderRequests() {
+    const on = !!(api.on && api.user); $("rq-off").hidden = on || !api.checked; $("rq-body").hidden = !on;
+    say("rq-sub", on ? "Send documents and say what you need. The work is done on the company's processing computer and the answer comes back here." : api.checked ? "Not connected to the company server" : "");
+    if (!on) { clearInterval(RQ.timer); RQ.timer = 0; return; }
+    drawRequests(); loadRequests();
+    if (!RQ.timer) RQ.timer = setInterval(() => { if (MOD === "requests" && !document.hidden && api.on && api.user) loadRequests(); }, 7000);
+  }
+  async function loadRequests() {
+    if (RQ.loading) return; RQ.loading = true;
+    try {
+      const [s, l] = await Promise.all([apiFetch("/api/requests/status"), apiFetch("/api/requests")]);
+      RQ.status = s; RQ.list = l.filter(r => r.status !== "draft");
+      // a draft left behind by a closed tab still holds its files: clear the user's own once it is two hours old
+      if (!RQ.busy) l.forEach(r => { if (r.status === "draft" && api.user && r.employeeId === api.user.employeeId && Date.now() - Date.parse(r.createdAt) > 72e5) apiFetch(rqUrl(r.id), { method: "DELETE" }).catch(() => {}); });
+      if (MOD === "requests") drawRequests();
+    } catch (x) { if (x.status !== 401) say("rq-msg", "The requests did not load. " + x.message); }
+    finally { RQ.loading = false; }
+  }
+  function drawRequests() {
+    const s = RQ.status || {}, L = RQ.list, n = (k) => L.filter(r => r.status === k).length, adm = isAdmin();
+    setHtml($("rq-tiles"), tileHtml("Processing computer", s.online ? "On" : "Off", s.online ? "checking for requests" : s.lastSeenAt ? "last on " + esc(whenT(s.lastSeenAt)) : "not set up yet", s.online ? "bal" : "") +
+      tileHtml("Waiting", fmt(n("queued")), s.online ? "each starts when the one before is done" : "start when the computer is on", "") + tileHtml("Working", fmt(n("running")), "one at a time", "") + tileHtml("Finished", fmt(n("done")), adm ? "everyone's" : "yours", ""));
+    $("rq-th-from").hidden = !adm;
+    setHtml($("rq-table").tBodies[0], L.map(r => `<tr data-id="${esc(r.id)}" tabindex="0" aria-selected="${r.id === RQ.sel}"><td class="l">${esc(whenT(r.submittedAt || r.createdAt))}</td>${adm ? `<td class="l">${esc(r.userName || "")}</td>` : ""}<td class="l">${esc(rqName(r))}</td><td>${(r.files || []).length || ""}</td><td class="l"><span class="st ${esc(r.status)}">${RQST[r.status] || esc(r.status)}</span></td></tr>`).join(""));
+    $("rq-none").hidden = L.length > 0; $("rq-tablebox").hidden = !L.length;
+    const r = L.find(x => x.id === RQ.sel), box = $("rq-detail"); box.hidden = !r; if (!r) return;
+    const link = (f) => `<li><a class="nm" href="${esc(rqUrl(r.id, "/files/" + encodeURIComponent(f.id)))}" download="${esc(f.name)}">${esc(f.name)}</a><span class="sz">${bytesT(f.size)}</span></li>`;
+    const live = r.status === "queued" || r.status === "running";
+    const line = r.status === "running" ? `since ${whenT(r.startedAt)}${r.note ? " \u00b7 " + r.note : ""}${r.cancelRequested ? " \u00b7 stopping" : ""}` : r.status === "queued" ? (s.online ? "for its turn" : "for the processing computer to come on") : r.finishedAt ? whenT(r.finishedAt) : "";
+    setHtml(box, `<h2>${esc(rqName(r))}</h2><p class="rqmeta"><span class="st ${esc(r.status)}">${RQST[r.status] || ""}</span> ${esc(line)}${adm ? " \u00b7 from " + esc(r.userName || "") : ""}</p>` +
+      (r.status === "failed" && r.error ? `<p class="err">${esc(r.error)}</p>` : "") +
+      (r.answer ? `<div class="rqh">Answer</div><div class="answer">${esc(r.answer)}</div>` : "") +
+      (r.results && r.results.length ? `<div class="rqh">Files made</div><ul class="filelist">${r.results.map(link).join("")}</ul>` : "") +
+      `<div class="rqh">What was asked</div><div class="answer">${esc(r.instructions)}</div>` +
+      ((r.files || []).length ? `<div class="rqh">Files sent</div><ul class="filelist">${r.files.map(link).join("")}</ul>` : "") +
+      `<p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap">${live ? `<button type="button" data-rq="cancel"${r.cancelRequested ? " disabled" : ""}>Cancel request</button>` : ""}<button type="button" data-rq="again">Ask again with changes</button>${r.status !== "running" ? `<button type="button" class="quiet" data-rq="delete">Delete</button>` : ""}</p>`);
+  }
+  $("rq-table").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); if (!tr) return; RQ.sel = tr.dataset.id; drawRequests(); $("rq-detail").scrollIntoView({ block: "nearest" }); });
+  $("rq-table").addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const tr = e.target.closest("tr[data-id]"); if (tr) { e.preventDefault(); tr.click(); } });
+  $("rq-detail").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-rq]"), r = RQ.list.find(x => x.id === RQ.sel); if (!b || !r) return;
+    try {
+      if (b.dataset.rq === "again") { $("rq-title").value = r.title || ""; $("rq-text").value = r.instructions || ""; $("rq-text").focus(); say("rq-msg", "The words are back in the form. Add the files again; they are not copied."); return; }
+      if (b.dataset.rq === "cancel") await apiFetch(rqUrl(r.id, "/cancel"), { method: "POST", body: "{}" });
+      if (b.dataset.rq === "delete") { if (!confirm("Delete this request, its answer and its files? This cannot be undone.")) return; await apiFetch(rqUrl(r.id), { method: "DELETE" }); RQ.sel = null; }
+      say("rq-msg", "");
+    } catch (x) { say("rq-msg", x.message); }
+    loadRequests();
+  });
+  function rqAdd(fl) {
+    const err = $("rq-err"); err.textContent = ""; if (RQ.busy) return;
+    for (const f of fl) {
+      if (RQ.files.length >= RQ.lim.count) { err.textContent = `A request takes up to ${RQ.lim.count} files.`; break; }
+      if (!f.size) { err.textContent = `${f.name} is empty.`; continue; }
+      if (f.size > RQ.lim.file) { err.textContent = `${f.name} is over ${bytesT(RQ.lim.file)}.`; continue; }
+      if (RQ.files.reduce((a, x) => a + x.size, 0) + f.size > RQ.lim.total) { err.textContent = `Together the files are over ${bytesT(RQ.lim.total)}.`; break; }
+      if (!RQ.files.some(x => x.name === f.name && x.size === f.size)) RQ.files.push(f);
+    }
+    rqFiles();
+  }
+  function rqFiles() { $("rq-files").innerHTML = RQ.files.map((f, i) => `<li><span class="nm">${esc(f.name)}</span><span class="sz">${bytesT(f.size)}</span><button type="button" class="quiet" data-x="${i}" aria-label="Remove ${esc(f.name)}">x</button></li>`).join(""); }
+  { const dz = $("rq-drop");
+    dz.addEventListener("click", () => $("rq-pick").click());
+    dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("rq-pick").click(); } });
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("over"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+    dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("over"); rqAdd(e.dataTransfer.files); }); }
+  $("rq-pick").addEventListener("change", (e) => { rqAdd(e.target.files); e.target.value = ""; });
+  $("rq-files").addEventListener("click", (e) => { const b = e.target.closest("button[data-x]"); if (!b || RQ.busy) return; RQ.files.splice(+b.dataset.x, 1); rqFiles(); });
+  // one file per call, as plain bytes; the name rides in a header so it stays out of the address and the server logs
+  const rqUpload = (id, f, onp) => new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest(); x.open("POST", rqUrl(id, "/files")); x.setRequestHeader("Content-Type", "application/octet-stream"); x.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
+    x.upload.onprogress = (e) => onp(e.loaded);
+    x.onload = () => { let b = null; try { b = JSON.parse(x.responseText); } catch (e) {} if (x.status >= 200 && x.status < 300) resolve(b); else reject(new Error((b && b.message) || (x.status === 413 ? `${f.name} is too big.` : `${f.name} did not upload.`))); };
+    x.onerror = () => reject(new Error(`${f.name} did not upload. Check the connection and send again.`)); x.send(f);
+  });
+  $("rq-form").addEventListener("submit", async (e) => {
+    e.preventDefault(); if (RQ.busy) return; const err = $("rq-err"), text = $("rq-text").value.trim(); err.textContent = "";
+    if (!text) { err.textContent = "Say what you need done."; $("rq-text").focus(); return; }
+    RQ.busy = true; $("rq-send").disabled = true; const bar = $("rq-bar"), fill = bar.firstElementChild, total = RQ.files.reduce((a, f) => a + f.size, 0) || 1; let sent = 0, id = null; bar.hidden = !RQ.files.length; fill.style.width = "0";
+    try {
+      const made = await apiFetch("/api/requests", { method: "POST", body: JSON.stringify({ title: $("rq-title").value.trim(), instructions: text }) }); id = made.id || (made.request && made.request.id);
+      for (const f of RQ.files) { say("rq-msg", `Sending ${f.name}\u2026`); await rqUpload(id, f, (n) => { fill.style.width = Math.min(100, (sent + n) / total * 100) + "%"; }); sent += f.size; }
+      await apiFetch(rqUrl(id, "/submit"), { method: "POST", body: "{}" });
+      RQ.files = []; rqFiles(); $("rq-title").value = ""; $("rq-text").value = ""; RQ.sel = id; say("rq-msg", "Sent.");
+    } catch (x) { err.textContent = x.message || "The request was not sent."; say("rq-msg", ""); if (id) apiFetch(rqUrl(id), { method: "DELETE" }).catch(() => {}); }
+    finally { RQ.busy = false; $("rq-send").disabled = false; bar.hidden = true; loadRequests(); }
+  });
 
   // ---------------------------------------------------------------- Estimate: tiles, sources, cost by type, basis
   function renderEstimate() {
@@ -5173,15 +5489,6 @@ ${text}`;
 
   $("bid-outcome").addEventListener("change", () => { if (!api.on || !J || !J.studioKey || !$("bid-outcome").value) return; const status = $("bid-outcome").value;
     apiFetch("/api/studio/jobs/" + encodeURIComponent(J.studioKey) + "/outcome", { method: "POST", body: JSON.stringify({ status }) }).then(() => { jobs.forEach(j => { if (j.projectId === J.projectId) j.outcome = status; }); showPersist(); }).catch(e => { $("status").textContent = e.message; say("est-msg", "Project outcome was not saved. " + e.message); }); });
-  $("pwbtn").addEventListener("click", () => { $("pwerr").textContent = ""; $("pwbox").hidden = false; $("pwcur").focus(); });
-  $("pwclose").addEventListener("click", () => { $("pwbox").hidden = true; });
-  $("pwbox").addEventListener("click", (e) => { if (e.target.id === "pwbox") $("pwbox").hidden = true; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("pwbox").hidden) $("pwbox").hidden = true; });
-  $("pwform").addEventListener("submit", (e) => { e.preventDefault(); $("pwerr").textContent = "";
-    if ($("pwnew1").value !== $("pwnew2").value) { $("pwerr").textContent = "The two new passwords do not match."; return; }
-    apiFetch("/api/password", { method: "POST", body: JSON.stringify({ current: $("pwcur").value, next: $("pwnew1").value }) })
-      .then(() => { ["pwcur", "pwnew1", "pwnew2"].forEach(id => { $(id).value = ""; }); $("pwbox").hidden = true; showPersist("Password changed"); setTimeout(() => showPersist(), 4000); })
-      .catch(err => { $("pwerr").textContent = err.message || "Could not change the password."; }); });
   $("signout").addEventListener("click", () => { apiFetch("/api/logout", { method: "POST", body: "{}" }).finally(() => location.reload()); });
 
   function rememberJob(meta, D) {
@@ -5203,36 +5510,14 @@ ${text}`;
     }
     if (!jobs.length) say("est-msg", $("status").textContent);
   }
-  function showGate() {
-    return new Promise((resolve) => {
-      const gate = $("gate"); gate.hidden = false;
-      $("gatepwlabel").hidden = false;
-      $("gatehint").textContent = "Pick your name and enter your password. The first time you sign in, use the team password, then choose your own.";
-      apiFetch("/api/auth/employees").then(emps => { $("gatewho").innerHTML = emps.map(e => `<option value="${e.id}">${e.name}${e.title ? " (" + e.title + ")" : ""}</option>`).join(""); }).catch(e => { $("gateerr").textContent = e.message; });
-      $("gatewho").addEventListener("change", () => { $("gatenew").hidden = true; $("gateerr").textContent = ""; });
-      $("gateform").addEventListener("submit", (ev) => { ev.preventDefault(); $("gateerr").textContent = "";
-        const setting = !$("gatenew").hidden, n1 = $("gatenew1").value, min = api.minPassword || 10;
-        if (setting && n1.length < min) { $("gateerr").textContent = `Use at least ${min} characters.`; return; }
-        if (setting && n1 !== $("gatenew2").value) { $("gateerr").textContent = "The two new passwords do not match."; return; }
-        apiFetch("/api/login", { method: "POST", body: JSON.stringify({ employeeId: $("gatewho").value, password: $("gatepw").value, newPassword: setting ? n1 : undefined }) }).then(body => {
-          api.user = { name: body.user.name, employeeId: body.user.employeeId, role: body.user.role };
-          api.readOnly = String(body.user.role).indexOf("viewer") >= 0; gate.hidden = true; ["gatepw", "gatenew1", "gatenew2"].forEach(id => { $(id).value = ""; }); resolve();
-        }).catch(e => {
-          if (e.code === "SET_PASSWORD") { $("gatenew").hidden = false; $("gatenew1").focus(); $("gateerr").textContent = ""; return; }
-          $("gateerr").textContent = e.message || "Could not sign in.";
-        });
-      });
-    });
-  }
-
   // ================================================================ boot: database when the API answers, otherwise the files next to the page
   (async () => {
     let health = null;
     try { health = await apiFetch("/api/health"); } catch (e) { health = null; }
     if (health && health.ok) {
-      api.on = true; api.minPassword = health.minPassword || 10; api.authRequired = !!health.authRequired; api.user = health.user; api.readOnly = !!(health.user && health.user.role === "viewer"); api.mode = api.readOnly ? "readonly" : "db";
+      api.on = true; api.sharedSetup = health.sharedSetup !== false; api.authRequired = !!health.authRequired; api.user = health.user; api.readOnly = !!(health.user && health.user.role === "viewer"); api.mode = api.readOnly ? "readonly" : "db";
       showPersist();
-      if (!health.user) await showGate();
+      api.checked = true; if (!health.user) await signInGate(); else renderModules();
       api.mode = api.readOnly ? "readonly" : "db"; showPersist();
       try {
         const rates = await apiFetch("/api/studio/rates"); api.ratesRev = rates.rev || 0; if (rates.document && rates.document.equip && rates.document.crews) B = rates.document;
@@ -5241,7 +5526,7 @@ ${text}`;
         apiFetch("/api/vendors").then(vs => { SVEND = new Map((vs || []).filter(v => v.email).map(v => [vendorKey(v.name), v.email])); }).catch(() => {});
         if (!jobs.length) { const t = "No jobs in the database yet. Build one in 3D model & earthwork, or run the import."; $("status").textContent = t; say("est-msg", t); }
       } catch (e) { const t = "The database did not load the jobs. " + e.message; $("status").textContent = t; api.mode = "local"; api.on = false; showPersist(); await loadLocalFiles(); say("est-msg", t); }
-    } else { api.mode = "local"; showPersist(); await loadLocalFiles(); }
+    } else { api.mode = "local"; api.checked = true; showPersist(); renderModules(); await loadLocalFiles(); }
     persistArmed = true; window.__wpm.ready = true; loadQuotes();
   })();
 })();
@@ -5390,7 +5675,8 @@ ${text}`;
     return sampleP;
   };
   var pageContext = function () {
-    var runs = g("profrun"); box.hidden = true; if (runs) runs.hidden = true; var t = ""; try { t = document.body.innerText || ""; } catch (e) {} box.hidden = false; if (runs) runs.hidden = false;
+    var runs = g("profrun"), once = [].filter.call(document.querySelectorAll(".once"), function (el) { return !el.hidden; }); box.hidden = true; if (runs) runs.hidden = true; once.forEach(function (el) { el.hidden = true; });
+    var t = ""; try { t = document.body.innerText || ""; } catch (e) {} box.hidden = false; if (runs) runs.hidden = false; once.forEach(function (el) { el.hidden = false; });
     var pick = g("jobpick"), job = pick && pick.selectedOptions[0] ? pick.selectedOptions[0].textContent : "";
     return "Job on screen: " + job + "\n\nText of the page as the user sees it now (quantities, phase and utilities tables, notes):\n" + t.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").slice(0, 14000);
   };

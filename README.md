@@ -16,7 +16,7 @@ cp .env.example .env   # optional; leave DATABASE_URL unset for PGlite
 npm start              # migrate, seed, import studio jobs, listen on 0.0.0.0:$PORT (3000)
 ```
 
-Open http://localhost:3000. Pick your name and sign in. The first time, enter the team password (`APP_PASSWORD`; with none set locally, leave it blank) and choose your own password. `.env` is gitignored. Do not commit it.
+Open http://localhost:3000 and sign in with your name. The first time, you type the shared company password (`APP_PASSWORD`) and choose a password of your own; after that only your own password signs you in. If `APP_PASSWORD` is unset, anything is accepted as the first-time code, so set it in `.env` before you treat the machine as shared. `.env` is gitignored. Do not commit it.
 
 Other commands:
 
@@ -62,7 +62,7 @@ The Blueprint is [render.yaml](render.yaml). It defines one Node web service in 
 
 Before the first deploy, in the Render dashboard for that service (or when you sync the Blueprint):
 
-1. Set `APP_PASSWORD` (secret, `sync: false`). The process refuses to boot in production without it. It is the team password: each person uses it once, at their first sign-in (or after an admin resets their password), and chooses their own password then. The activity log stores the employee id of whoever is signed in.
+1. Set `APP_PASSWORD` (secret, `sync: false`). The process refuses to boot in production without it. It is the first-time setup code only: a person who has no password yet types it once, together with a password of their own. It does not sign in anyone who already has a password. The first deploy of this version signs everyone out once; each person then signs in with the shared password and chooses their own. Clay should do this first, because until he does, anyone who knows the shared password could claim his admin login. Changing `APP_PASSWORD` later does not change anyone's own password.
 2. Set `ANTHROPIC_API_KEY` in the dashboard to turn on Ask AI. Off claude.ai, the page sends chat questions to `POST /api/ai/chat` (signed-in users only), which streams the answer from Claude (`claude-opus-5-5`, low effort, server-side refusal fallback). The key stays on the server; usage is billed to that key. Without it the chat says it is off. Inside claude.ai the page still uses claude.ai's own Claude access.
 3. Confirm the service region is Ohio, same as the database, so the internal connection string resolves.
 4. Sync the Blueprint, or create the web service from it. `preDeployCommand` runs `npm run db:migrate && npm run db:seed && npm run db:import-studio`.
@@ -72,11 +72,37 @@ Do not put `DATABASE_URL` in git. Copy the external URL from the Render database
 
 ## Auth
 
-Everyone signs in with their own password. `POST /api/login` with `{ employeeId, password }`. Someone with no password yet (first sign-in, or reset by an admin) sends the team password (`APP_PASSWORD`) and gets `403 SET_PASSWORD`; the page then asks for a new password and sends `{ employeeId, password, newPassword }`. Passwords are at least 10 characters, cannot be the team password, and are stored as salted scrypt hashes in `users.password_hash`. Once someone has their own password, the team password no longer signs them in. A session belonging to someone with no password of their own does not count, so the switch from the shared password signed everyone out. Eight wrong passwords in 15 minutes for one name from one address lock that pair out for 15 minutes.
+Each person has their own password. There is no public list of names.
 
-`POST /api/password` with `{ current, next }` changes your own password and signs out your other devices (the Password button in the header). An admin's People list has Reset password (`PATCH /api/admin/people/:id` with `{ resetPassword: true }`), which clears the password and ends that person's sessions.
+`POST /api/login` with `{ name, password, newPassword? }`. `name` is anything that points at one person: first name, full name, email or employee id; case does not matter. If two people share a first name, the full name or email is needed.
 
-The cookie is `HttpOnly`. Clay's login is an admin role; the other four are estimator roles. That role is the app login, not a job title. Viewer role, if you assign it later, can read and cannot write. Sign out is in the header.
+- Someone with no password yet: `password` is the shared company password. Without `newPassword` the answer is `409 SET_PASSWORD`; with it, the new password is stored and they are signed in.
+- Someone with their own password: only that password works. The shared one is refused.
+- After an admin reset: `password` is the temporary password and `newPassword` is required, as on the first sign-in.
+
+A new password is 10 to 200 characters, not the shared company password and not the person's own name or email. Passwords are stored as salted scrypt hashes in `users.password_hash`; the activity log records that a password changed, never the hash. A wrong password and an unknown name get the same `401`. Sign-in tries are counted per 15 minutes, as they arrive: 8 for a typed name from one address, 8 for a person (under any of their names) from one address, 40 for a person from all addresses together, and 100 for an address whatever names it tries. Over any of them the answer is `429 SLOW_DOWN`. A right password clears the count for that name and person at that address. Tries at the current password in `POST /api/account/password` count the same way. The address is `req.ip`; in production the server trusts one proxy in front of it (Render) for that.
+
+An admin can switch off first-time setup with the shared company password: `GET /api/admin/signin` returns `{ sharedSetup }` and `PUT /api/admin/signin` with `{ sharedSetup: true | false }` sets it (kept in `app_settings` under `signin.sharedSetup`). While it is off, someone with no password yet gets the same `401` as a wrong password, and gets in only with a temporary password from a reset. `GET /api/health` reports `sharedSetup` too. Setting a first or new password, and removing a person, end all of that person's older sessions.
+
+A JSON body is read after the session is looked up: up to 100 kb for someone who is not signed in, 80 mb for someone who is. `GET /api/files/:id` always sends `X-Content-Type-Options: nosniff`; a PDF, PNG or JPEG may open in the page, anything else comes back as an `application/octet-stream` download.
+
+`GET /api/account` returns your name, email, role and last sign-in. `POST /api/account/password` with `{ current, next }` changes your password and signs out your other sessions.
+
+The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` in production. A session lasts 14 days. Clay's login is an admin role; everyone else starts as an estimator. That role is the app login, not a job title. A viewer can read and cannot write. Sign out is in the header.
+
+An admin manages people under `/api/admin/people`: add, set access (admin, edit, view), remove, restore. The list shows for each person the shortest name that signs them in and whether they have their own password, a temporary one, or none yet. `POST /api/admin/people/:id/password-reset` gives a temporary password such as `K7QF-M2XP-9RTA`. It is shown once, it signs the person out everywhere, and they must replace it the next time they sign in. An admin cannot reset their own password this way; if the only admin forgets theirs, clear `password_hash` on their `users` row in the database and they sign in again with the shared password.
+
+## Requests
+
+Anyone signed in can upload documents and say what should be done with them. The request waits on the server until a worker picks it up: a small program (`worker/worker.js`) that runs on the admin's own computer and does the work with the Claude Code program signed in there. The server never calls Claude for this and holds no Claude credentials; it only keeps the queue, the files and the answer.
+
+- A person sees only their own requests; an admin sees all of them. Routes are under `/api/requests` (see the header of `server/requests.js`).
+- Limits: 40 MB a file, 12 files and 150 MB a request, 5 requests waiting or running per person, 30 sent per person in any 24 hours, 10 unsent drafts per person. Results: 20 files, 40 MB each, 150 MB a request.
+- Files are stored in the database (`stored_files`), and the database is 1 GB. Deleting a request frees the space of its files, so delete requests that are no longer needed.
+- Uploaded and result files only ever come back as downloads (`application/octet-stream`, `attachment`, `nosniff`), from the request's own routes.
+- The worker signs in with a key, not a password. An admin makes one with `POST /api/admin/worker/keys` (at most 5). The key is shown once; the server keeps only its sha256. `DELETE /api/admin/worker/keys/:id` revokes it at once.
+- If the worker stops sending a heartbeat for 3 minutes, its request goes back in the queue. After the second time the request fails with a message saying so.
+- Requests and worker keys are JSON documents in `app_settings` (see [docs/DATABASE.md](docs/DATABASE.md)); there is no migration for them. Changes to them are not written to the activity log; the file uploads and deletions are.
 
 ## Assumptions
 

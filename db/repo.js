@@ -37,8 +37,8 @@ const rowsOf = (res) => (Array.isArray(res) ? res : res.rows);
 
 /** Tables reachable through the generic helpers, by SQL name. */
 const TABLES = Object.fromEntries(Object.values(S).filter((t) => is(t, PgTable)).map((t) => [getTableName(t), t]));
-/** Row as logged: file bytes are summarised, never copied into the log. */
-const forLog = (row) => (row && row.bytes ? { ...row, bytes: `<${row.bytes.length} bytes>` } : row);
+/** Row as logged: file bytes are summarised and a password hash is replaced by a short fingerprint; neither is copied into the log. */
+const forLog = (row) => (row && (row.bytes || row.password_hash) ? { ...row, ...(row.bytes ? { bytes: `<${row.bytes.length} bytes>` } : {}), ...(row.password_hash ? { password_hash: `<set:${crypto.createHash('sha256').update(String(row.password_hash)).digest('hex').slice(0, 8)}>` } : {}) } : row);
 const hasCol = (t, c) => Object.prototype.hasOwnProperty.call(getTableColumns(t), c);
 
 /** Whitelisted reporting views for repo.report(). */

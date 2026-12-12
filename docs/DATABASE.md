@@ -15,8 +15,8 @@ of a project document (sections, lines, cost items, open items...) are instead *
 | table | purpose |
 |---|---|
 | roles | app roles: admin, estimator, viewer |
-| users | logins; `role_id`, `employee_id` (link to person), `last_login_at` |
-| app_settings | key/value JSON (library defaults: tax %, hours/day, t/CY, company block) |
+| users | logins; `role_id`, `employee_id` (link to person), `last_login_at`, `password_hash` (the person's own password as `scrypt$N$r$p$salt$hash`; `temp$` in front marks a temporary one set by an admin reset; null until they first sign in). The activity log shows it only as `<set:xxxxxxxx>` |
+| app_settings | key/value JSON (library defaults: tax %, hours/day, t/CY, company block; also the request queue, see below) |
 | regions | markets: TX-HEB, FL-SWFL, FDOT-MA10 |
 | companies | WPM itself (`self`), clients, GCs, owners, competitors, agencies |
 | contacts | people at companies |
@@ -41,6 +41,25 @@ of a project document (sections, lines, cost items, open items...) are instead *
 | note_templates | standard proposal notes (3) |
 | stored_files | file bytes (`storage_kind=db`, bytea) or object-storage key (`s3`), sha256, mime, size |
 | activity_log | append-only audit of every write (trigger rejects UPDATE/DELETE/TRUNCATE) |
+
+### app_settings keys used by Requests
+
+Requests (documents people upload for the admin's computer to work on) have no tables of their own, so there is no
+migration for them. They are JSON text in `app_settings`, written by `db/requests-store.js` with plain SQL
+(`repo.handle.query`). Every change is a compare-and-swap on the stored text (`update ... where setting_key = $1 and
+setting_value = $2`), so two writers cannot both win. These writes are not in `activity_log`.
+
+| setting_key | value |
+|---|---|
+| `req:<uuid>` | one request: who asked, title, instructions, status (`draft`, `queued`, `running`, `done`, `failed`, `cancelled`), the uploaded `files` and returned `results` as `[{ id, name, size }]`, the answer, attempts, worker name and key id, timestamps |
+| `worker.keys` | `[{ id, name, hash, createdAt, createdBy, lastSeenAt }]`: the keys the admin's computers sign in with. `hash` is the sha256 of the key; the key itself is never stored |
+| `req.submits` | `{ userId: [times in ms] }`: requests sent in the last 24 hours, for the daily limit |
+| `req.drafts` | `{ userId: [times in ms] }`: requests started in the last 24 hours, for the limit of 60 a day |
+| `signin.sharedSetup` | `"on"` (or no row) or `"off"`: whether someone with no password yet may set one with the shared company password. Written through `repo.setSetting`, so this one is in `activity_log` |
+
+The bytes of request files are rows in `stored_files` (mime `application/octet-stream`). `object_key` holds
+`req:<request id>` on those rows; it marks whose they are, and `GET /api/files/:id` refuses them. Deleting a request
+soft-deletes its file rows and sets their `bytes` to empty, which is what frees the space.
 
 ## PROJECT (every table has `project_id` FK + index)
 

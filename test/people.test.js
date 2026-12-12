@@ -1,9 +1,9 @@
 'use strict';
-// People admin: only an admin manages the sign-in list; added people can sign in with the access given.
+// People admin: only an admin manages who can sign in; added people sign in with the access given.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { freshRepo, signIn } = require('./helpers');
+const { freshRepo, signIn, signInAgain, ownPassword } = require('./helpers');
 const { createApp, listen } = require('../server/app');
 
 async function boot() {
@@ -47,11 +47,13 @@ test('admin adds, limits, removes and restores people', async () => {
     assert.equal(maria.json.access, 'view');
     assert.equal((await clay('POST', '/api/admin/people', { firstName: 'maria', lastName: 'lopez' })).status, 409);
 
-    // Maria shows on the sign-in list and signs in read-only
-    const names = (await agent()('GET', '/api/auth/employees')).json.map((e) => e.name);
-    assert.ok(names.includes('Maria Lopez'));
+    // There is no public list of names any more. Maria is on the admin's list, has no password yet,
+    // and signs in read-only the first time with the shared password plus one of her own.
+    assert.equal((await agent()('GET', '/api/auth/employees')).status, 404);
+    assert.equal(maria.json.password, 'none');
+    assert.equal(maria.json.signIn, 'Maria');
     const m = agent();
-    assert.equal((await signIn(m, maria.json.id)).status, 200);
+    assert.equal((await signIn(m, 'Maria Lopez')).status, 200);
     assert.equal((await m('GET', '/api/health')).json.user.role, 'viewer');
     assert.equal((await m('POST', '/api/studio/jobs', { document: { name: 'x' } })).status, 403);
 
@@ -62,10 +64,11 @@ test('admin adds, limits, removes and restores people', async () => {
     // Remove: signed out, off the list, cannot sign in; restore brings her back
     assert.equal((await clay('PATCH', `/api/admin/people/${maria.json.id}`, { active: false })).json.active, false);
     assert.equal((await m('GET', '/api/health')).json.user, null);
-    assert.ok(!(await agent()('GET', '/api/auth/employees')).json.some((e) => e.id === maria.json.id));
-    assert.equal((await signIn(agent(), maria.json.id)).status, 400);
+    const gone = await agent()('POST', '/api/login', { employeeId: maria.json.id, password: ownPassword('Maria Lopez') });
+    assert.equal(gone.status, 401);
+    assert.equal(gone.json.message, 'That name and password do not match.');
     assert.equal((await clay('PATCH', `/api/admin/people/${maria.json.id}`, { active: true })).json.active, true);
-    assert.equal((await signIn(agent(), maria.json.id)).status, 200);
+    assert.equal((await signInAgain(agent(), maria.json.id, ownPassword('Maria Lopez'))).status, 200);
 
     // A seeded person who never signed in can be set to view-only before their first sign-in
     assert.equal((await clay('PATCH', '/api/admin/people/emp-zach', { access: 'view' })).json.access, 'view');

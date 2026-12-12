@@ -1,5 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
+const path = require('node:path');
 const express = require('express');
 const { RepoError } = require('../db/repo');
 const { STUDIO_JOBS } = require('../db/studio-catalog');
@@ -8,47 +9,95 @@ const { mountPeople } = require('./people');
 const { mountQuotes } = require('./quotes');
 const { mountRfq } = require('./rfq');
 const {
-  authMiddleware, requireUser, requireWriter, login, changePassword, setSessionCookie, clearSessionCookie, MIN_PASSWORD,
+  authMiddleware, requireUser, requireWriter, mountSignIn, clearSessionCookie, sharedSetupOn,
 } = require('./auth');
+const { mountRequests, contentDisposition } = require('./requests');
+const { cleanName } = require('../db/requests-store');
 
-const STATIC_DENY = [/^\/db(?:\/|$)/, /^\/server(?:\/|$)/, /^\/test(?:\/|$)/, /^\/node_modules(?:\/|$)/, /^\/docs(?:\/|$)/, /^\/\.env/, /^\/\.git/];
+// The only stored files a browser may show in the page. Anything else (HTML, SVG, scripts) is sent as a
+// plain download, so a planted file cannot run with the site's sign-in.
+const INLINE_MIMES = new Set(['application/pdf', 'image/png', 'image/jpeg']);
+const ANON_JSON = '100kb';
+const USER_JSON = '80mb';
+
+const STATIC_DENY = [
+  /^\/db(?:\/|$)/i, /^\/server(?:\/|$)/i, /^\/test(?:\/|$)/i, /^\/node_modules(?:\/|$)/i, /^\/docs(?:\/|$)/i, /^\/\.env/i, /^\/\.git/i,
+  /^\/worker(?:\/|$)/i, /^\/(?:README\.md|HANDOFF\.md|package\.json|package-lock\.json|render\.yaml|drizzle\.config\.js)$/i,
+];
+
+/**
+ * The path a static request really asks for: percent-decoded, with doubled slashes and dot segments
+ * folded away, the way the file server reads it. The deny list and the sign-in rule for job files are
+ * checked against this, so /%64b/x or //db/x cannot slip past them. null when it cannot be decoded.
+ */
+function staticPath(req) {
+  let p;
+  try { p = decodeURIComponent(req.path); } catch { return null; }
+  if (p.includes('\0')) return null;
+  return path.posix.normalize(`/${p.replace(/\\/g, '/')}`);
+}
 
 function jobByKey(jobs, key) {
   return jobs.find((j) => j.key === key || j.versionId === key || j.scenario_key === key);
 }
 
-function createApp({ repo, root, password = '', aiClient = null }) {
+/**
+ * password: the shared company password (APP_PASSWORD). It is only the first-time setup code now.
+ * secureCookies: add Secure to the session cookie (on in production, where the site is https).
+ * trustProxy: how many proxies sit in front (1 on Render), so req.ip is the caller's address and not the
+ *   proxy's. Sign-in tries are counted by that address. Leave it off when nothing is in front.
+ * requestLimits, signInLimits: tests only, to try the limits without sending hundreds of megabytes or tries.
+ */
+function createApp({ repo, root, password = '', aiClient = null, secureCookies = false, trustProxy = false, requestLimits, signInLimits }) {
   const app = express();
   app.disable('x-powered-by');
-  // On Render the app sits behind one proxy; trust it so req.ip is the visitor (the sign-in throttle keys on it)
-  if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
-  app.use(express.json({ limit: '80mb' }));
-  if (repo.handle.kind === 'pglite') {
-    let chain = Promise.resolve();
-    app.use((_req, res, next) => {
-      const prev = chain;
-      let release;
-      chain = new Promise((done) => { release = done; });
-      prev.then(() => {
-        let settled = false;
-        const finish = () => { if (!settled) { settled = true; release(); } };
-        res.on('finish', finish);
-        res.on('close', finish);
-        next();
-      }).catch(next);
-    });
-  }
+  app.set('trust proxy', trustProxy);
+
+  // Order matters: who is asking is worked out first, and only then is a JSON body read, up to 100 kb for
+  // someone who is not signed in and 80 mb for someone who is. A stranger cannot make the server take in
+  // and parse a huge body.
+  //
+  // PGlite runs one statement at a time, so with it requests take turns at the database. A request holds
+  // the turn twice: while its session is looked up, and from after its body is read until its response is
+  // done. It does not hold it while the body arrives, so a slow upload does not stall everyone else.
+  const serial = repo.handle.kind === 'pglite';
+  let chain = Promise.resolve();
+  /** Wait for the turn at the database, then call `go`. The turn is handed on when `req.dbDone()` is called. */
+  const takeTurn = (req, res, go) => {
+    const prev = chain;
+    let release;
+    chain = new Promise((done) => { release = done; });
+    let settled = false;
+    req.dbDone = () => { if (!settled) { settled = true; release(); } };
+    res.on('finish', req.dbDone);
+    res.on('close', req.dbDone);
+    prev.then(go);
+  };
+  if (serial) app.use((req, res, next) => takeTurn(req, res, next));
   app.use(authMiddleware(repo));
+  if (serial) app.use((req, _res, next) => { req.dbDone(); next(); });
+
+  const anonJson = express.json({ limit: ANON_JSON });
+  const userJson = express.json({ limit: USER_JSON });
+  app.use((req, res, next) => {
+    // The worker signs in with a key, not a session: its bodies are read in server/requests.js after the key is checked.
+    if (req.path.startsWith('/api/worker/')) return next();
+    (req.auth ? userJson : anonJson)(req, res, next);
+  });
+  if (serial) app.use((req, res, next) => takeTurn(req, res, next));
 
   app.get('/favicon.ico', (_req, res) => res.status(204).end());
 
-  app.get('/api/health', (req, res) => {
+  app.get('/api/health', async (req, res) => {
+    // Whether a new person can still set themselves up with the company password (an admin can switch it off).
+    let sharedSetup = true;
+    try { sharedSetup = await sharedSetupOn(repo); } catch (err) { console.error(`sign-in setting not read: ${err.message}`); }
     res.json({
       ok: true,
       db: repo.handle.kind,
-      authRequired: true, // everyone signs in with their own password
-      teamPassword: !!password, // first sign-in uses the team password, then each person chooses their own
-      minPassword: MIN_PASSWORD,
+      authRequired: !!password,
+      accounts: true,
+      sharedSetup,
       user: req.auth ? {
         id: req.auth.userId,
         employeeId: req.auth.employeeId,
@@ -58,48 +107,17 @@ function createApp({ repo, root, password = '', aiClient = null }) {
     });
   });
 
-  app.get('/api/auth/employees', async (_req, res, next) => {
-    try {
-      const rows = await repo.list('employees');
-      res.json(rows.map((e) => ({
-        id: e.id,
-        name: e.display_name || e.first_name,
-        firstName: e.first_name,
-        title: e.title_role,
-      })));
-    } catch (err) { next(err); }
-  });
-
-  app.post('/api/login', async (req, res, next) => {
-    try {
-      const b = req.body || {};
-      const { token, user } = await login(repo, {
-        employeeId: b.employeeId, password: b.password, newPassword: b.newPassword, teamPassword: password, ip: req.ip,
-      });
-      setSessionCookie(res, token);
-      const emp = await repo.get('employees', user.employee_id);
-      res.json({
-        ok: true,
-        user: { id: user.id, employeeId: user.employee_id, name: emp.display_name || emp.first_name, role: user.role_id },
-      });
-    } catch (err) { next(err); }
-  });
-
-  app.post('/api/password', requireUser, async (req, res, next) => {
-    try {
-      const b = req.body || {};
-      await changePassword(repo, req.auth, { current: b.current, next: b.next, teamPassword: password });
-      res.json({ ok: true });
-    } catch (err) { next(err); }
-  });
+  mountSignIn(app, { repo, password, secureCookies, limits: signInLimits });
 
   app.post('/api/logout', requireUser, async (req, res, next) => {
     try {
       await repo.softDelete('user_sessions', req.auth.sessionId);
-      clearSessionCookie(res);
+      clearSessionCookie(res, { secure: secureCookies });
       res.json({ ok: true });
     } catch (err) { next(err); }
   });
+
+  mountRequests(app, { repo, limits: requestLimits });
 
   app.get('/api/studio/jobs', requireUser, async (_req, res, next) => {
     try { res.json(await repo.listStudioJobs()); } catch (err) { next(err); }
@@ -225,17 +243,22 @@ function createApp({ repo, root, password = '', aiClient = null }) {
   app.post('/api/files', requireWriter, async (req, res, next) => {
     try {
       const body = req.body || {};
-      if (!body.filename || !body.base64) return res.status(400).json({ code: 'INVALID', message: 'filename and base64 required' });
+      if (typeof body.filename !== 'string' || !body.filename.trim() || typeof body.base64 !== 'string' || !body.base64) {
+        return res.status(400).json({ code: 'INVALID', message: 'filename and base64 required' });
+      }
       const bytes = Buffer.from(body.base64, 'base64');
-      const meta = await repo.storeFile({ filename: body.filename, mime: body.mime || 'application/octet-stream', bytes });
+      // The name is cleaned like a request upload's: base name only, nothing a header or a Windows path chokes on.
+      const filename = cleanName(body.filename);
+      const mime = typeof body.mime === 'string' && /^[\w.+-]+\/[\w.+-]+$/.test(body.mime.trim()) ? body.mime.trim().toLowerCase() : 'application/octet-stream';
+      const meta = await repo.storeFile({ filename, mime, bytes });
       if (body.projectId) {
         const project = await repo.get('projects', body.projectId);
         if (!project) return res.status(404).json({ code: 'NOT_FOUND', message: 'No such project' });
         await repo.insert('plan_sets', {
           project_id: project.id,
           plan_key: body.planKey || meta.id,
-          name: body.filename,
-          file_path: body.filename,
+          name: filename,
+          file_path: filename,
           stored_file_id: meta.id,
           size_bytes: bytes.length,
           uploaded_at: new Date().toISOString(),
@@ -248,9 +271,15 @@ function createApp({ repo, root, password = '', aiClient = null }) {
   app.get('/api/files/:id', requireUser, async (req, res, next) => {
     try {
       const file = await repo.getFile(req.params.id);
-      if (!file || !file.bytes) return res.status(404).end();
-      res.setHeader('Content-Type', file.mime || 'application/octet-stream');
-      res.setHeader('Content-Disposition', `inline; filename="${String(file.filename || 'file').replace(/"/g, '')}"`);
+      // Files of a request (server/requests.js) belong to one person and are only served by its own routes.
+      if (!file || !file.bytes || String(file.object_key || '').startsWith('req:')) return res.status(404).end();
+      // The type was chosen by whoever uploaded the file. Only a PDF or a picture is shown in the page;
+      // everything else is a download with a type the browser will not run, and nothing is ever sniffed.
+      const mime = String(file.mime || '').split(';')[0].trim().toLowerCase();
+      const inline = INLINE_MIMES.has(mime);
+      res.setHeader('Content-Type', inline ? mime : 'application/octet-stream');
+      res.setHeader('Content-Disposition', contentDisposition(file.filename || 'file', inline ? 'inline' : 'attachment'));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.send(file.bytes);
     } catch (err) { next(err); }
   });
@@ -273,19 +302,26 @@ function createApp({ repo, root, password = '', aiClient = null }) {
   app.use((req, res, next) => {
     if (!password) return next();
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-    if (/\.(json|png)$/i.test(req.path) && !req.auth) {
+    const asked = staticPath(req) || '';
+    if (/\.(json|png)$/i.test(asked) && !req.auth && !STATIC_DENY.some((re) => re.test(asked))) {
       return res.status(401).json({ code: 'AUTH', message: 'Sign in first.' });
     }
     next();
   });
 
   app.use((req, res, next) => {
-    if (STATIC_DENY.some((re) => re.test(req.path))) return res.status(404).end();
+    const asked = staticPath(req);
+    if (asked === null || STATIC_DENY.some((re) => re.test(asked))) return res.status(404).end();
     next();
   });
   app.use(express.static(root, { index: 'index.html', dotfiles: 'deny', extensions: ['html'] }));
 
   app.use((err, _req, res, _next) => {
+    // What the body reader refuses, said in plain words.
+    if (err.type === 'entity.too.large') {
+      return res.status(413).json({ code: 'TOO_BIG', message: _req.auth ? 'That is too much to send at once.' : 'That is too much to send before signing in.' });
+    }
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ code: 'INVALID', message: 'That could not be read. Send it again.' });
     const status = err.status || (err instanceof RepoError ? err.status : 500);
     if (status >= 500) console.error(err);
     res.status(status).json({ code: err.code || 'ERROR', message: err.message || 'error' });
@@ -301,4 +337,4 @@ function listen(app, port) {
   });
 }
 
-module.exports = { createApp, listen, jobByKey };
+module.exports = { createApp, listen, jobByKey, staticPath, STATIC_DENY };
