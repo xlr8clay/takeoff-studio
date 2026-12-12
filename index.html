@@ -34,7 +34,14 @@ header .sub { color: var(--muted); font-size: 13px; min-width: 0 }
 #persist.db { color: var(--ok); border-color: #b7e0c8; background: #eef8f2; }
 #persist.local { color: #8a5a10; border-color: #f0d7a2; background: #fff8e8; }
 #persist.readonly { color: var(--cut); border-color: #f0c2b8; background: #fdf2ef; }
-#signout[hidden], #gate[hidden], #outcomelabel[hidden], #gatepwlabel[hidden] { display: none; }
+#signout[hidden], #gate[hidden], #outcomelabel[hidden], #gatepwlabel[hidden], #gatenew[hidden], #pwbtn[hidden], #pwbox[hidden] { display: none; }
+#pwbox { position: fixed; inset: 0; z-index: 80; background: rgba(27, 35, 48, .45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+#pwbox form { width: min(420px, 100%); background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 10px; }
+#pwbox h2 { font: 700 24px/1 var(--display); margin: 0; color: var(--fg); }
+#pwbox label, #gatenew label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+#pwbox input { width: 100%; font: 14px var(--body); text-align: left; padding: 8px; }
+#pwbox .err { color: var(--err); margin: 0; min-height: 1.2em; }
+#gatenew { display: grid; gap: 10px; }
 #gate { position: fixed; inset: 0; z-index: 80; background: rgba(27, 35, 48, .45); display: flex; align-items: center; justify-content: center; padding: 20px; }
 #gate form { width: min(420px, 100%); background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 10px; }
 #gate h2 { font: 700 28px/1 var(--display); margin: 0; color: var(--fg); letter-spacing: 0; text-transform: none; }
@@ -372,7 +379,7 @@ details.adv summary { font-size: 13px }
 #clashtable tbody tr:hover { background: var(--bg) } .cl-clash { color: var(--err) } .cl-tight { color: var(--warn) }
 details.docs > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px } details.docs > summary h2 { margin: 0 } details.docs[open] > summary { margin-bottom: 12px }
 /* floating pieces and dialogs */
-#gate, #people, #qform { background: var(--scrim) }
+#gate, #people, #qform, #pwbox { background: var(--scrim) }
 #gate form, #people .peoplebox, #qform .qbox { border: 1px solid var(--line); border-radius: 0; box-shadow: none }
 #gate h2, #people h2, #qform h2 { font: 700 26px/1 var(--display); letter-spacing: .01em; text-transform: none; color: var(--fg) }
 #people th { background: none }
@@ -496,6 +503,7 @@ td.exp { color: var(--err) }
     <label for="jobpick">Job</label><select id="jobpick"></select>
     <span id="persist" hidden></span>
     <button id="peoplebtn" type="button" class="quiet" hidden>People</button>
+    <button id="pwbtn" type="button" class="quiet" hidden>Password</button>
     <button id="signout" type="button" class="quiet" hidden>Sign out</button>
   </div>
 </header>
@@ -973,8 +981,13 @@ td.exp { color: var(--err) }
   <form id="gateform">
     <h2>Earthwork Takeoff Studio</h2>
     <p class="hint" id="gatehint" style="margin:0">Sign in so the activity log can record who changed the takeoff.</p>
-    <label id="gatepwlabel">Password <input type="password" id="gatepw" autocomplete="current-password"></label>
     <label>Who is working <select id="gatewho"></select></label>
+    <label id="gatepwlabel">Password <input type="password" id="gatepw" autocomplete="current-password"></label>
+    <div id="gatenew" hidden>
+      <p class="hint" style="margin:0">First sign-in: choose your own password. After this, only your own password signs you in.</p>
+      <label>New password <input type="password" id="gatenew1" autocomplete="new-password" minlength="10"></label>
+      <label>New password again <input type="password" id="gatenew2" autocomplete="new-password" minlength="10"></label>
+    </div>
     <button class="primary" type="submit">Continue</button>
     <p class="err" id="gateerr"></p>
   </form>
@@ -999,10 +1012,22 @@ td.exp { color: var(--err) }
   </form>
 </div>
 
+<div id="pwbox" hidden role="dialog" aria-modal="true" aria-labelledby="pwhead">
+  <form id="pwform">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="pwhead">Change password</h2><button id="pwclose" type="button" class="quiet" aria-label="Close">x</button></div>
+    <label>Current password <input type="password" id="pwcur" autocomplete="current-password" required></label>
+    <label>New password <input type="password" id="pwnew1" autocomplete="new-password" minlength="10" required></label>
+    <label>New password again <input type="password" id="pwnew2" autocomplete="new-password" minlength="10" required></label>
+    <p class="hint" style="margin:0">Your other devices are signed out when you save.</p>
+    <button class="primary" type="submit">Save password</button>
+    <p class="err" id="pwerr" role="status"></p>
+  </form>
+</div>
+
 <div id="people" hidden role="dialog" aria-modal="true" aria-labelledby="peoplehead">
   <div class="peoplebox">
     <div class="peopletop"><h2 id="peoplehead">People</h2><button id="peopleclose" type="button" class="quiet" aria-label="Close">x</button></div>
-    <p class="hint" style="margin:0">Everyone signs in with the one shared password and picks their name from this list. Edit can change takeoffs and bids; View can only look. Removing someone signs them out.</p>
+    <p class="hint" style="margin:0">Everyone signs in with their own password. The first time, they use the team password and choose their own. Reset password signs someone out and has them choose a new one at their next sign-in. Edit can change takeoffs and bids; View can only look. Removing someone signs them out.</p>
     <table class="peopletable"><thead><tr><th>Name</th><th>Access</th><th>Last sign-in</th><th></th></tr></thead><tbody id="peoplerows"></tbody></table>
     <form id="peopleadd">
       <input id="padd_first" placeholder="First name" maxlength="100" required aria-label="First name">
@@ -2337,6 +2362,7 @@ ${text}`;
     const who = api.user && api.user.name ? " · " + api.user.name : "";
     el.textContent = extra || (api.mode === "db" ? "Saved to the database" + who : api.mode === "readonly" ? "Read only" + who : "Local mode — this browser only");
     const out = $("signout"); if (out) out.hidden = !(api.on && api.user);
+    const pw = $("pwbtn"); if (pw) pw.hidden = !(api.on && api.user);
     const pb = $("peoplebtn"); if (pb) pb.hidden = !(api.on && api.user && /^(role-)?admin$/.test(String(api.user.role)));
   }
   // ---- People (admin only): who can pick a name at sign-in, and whether that name can edit
@@ -2347,11 +2373,11 @@ ${text}`;
       const rows = await apiFetch("/api/admin/people");
       const me = api.user && api.user.employeeId;
       $("peoplerows").innerHTML = rows.map((p) => {
-        const self = p.id === me, when = p.lastLogin ? new Date(p.lastLogin).toLocaleDateString() : "never";
+        const self = p.id === me, when = (p.lastLogin ? new Date(p.lastLogin).toLocaleDateString() : "never") + (p.active && !p.hasPassword ? " \u00b7 no password yet" : "");
         const acc = p.active
           ? `<select data-id="${esc(p.id)}" data-act="access" aria-label="Access for ${esc(p.name)}"${self ? " disabled" : ""}>${[["admin", "Admin"], ["edit", "Edit"], ["view", "View only"]].map(([v, t]) => `<option value="${v}"${p.access === v ? " selected" : ""}>${t}</option>`).join("")}</select>`
           : "removed";
-        const btn = self ? "(you)" : `<button type="button" class="quiet" data-id="${esc(p.id)}" data-act="${p.active ? "remove" : "restore"}">${p.active ? "Remove" : "Restore"}</button>`;
+        const btn = self ? "(you)" : (p.active && p.hasPassword ? `<button type="button" class="quiet" data-id="${esc(p.id)}" data-act="reset">Reset password</button> ` : "") + `<button type="button" class="quiet" data-id="${esc(p.id)}" data-act="${p.active ? "remove" : "restore"}">${p.active ? "Remove" : "Restore"}</button>`;
         return `<tr class="${p.active ? "" : "gone"}"><td>${esc(p.name)}</td><td>${acc}</td><td>${esc(when)}</td><td>${btn}</td></tr>`;
       }).join("");
     } catch (e) { $("peopleerr").textContent = e.message; }
@@ -2370,6 +2396,10 @@ ${text}`;
   $("peoplerows").addEventListener("click", (e) => {
     const t = e.target.closest("button[data-act]"); if (!t) return;
     const name = t.closest("tr").firstChild.textContent;
+    if (t.dataset.act === "reset") {
+      if (!confirm(`Reset the password for ${name}? They are signed out, and at their next sign-in they use the team password and choose a new one.`)) return;
+      changePerson(t.dataset.id, { resetPassword: true }, name); return;
+    }
     if (t.dataset.act === "remove" && !confirm(`Remove ${name}? They are signed out and drop off the sign-in list. You can restore them later.`)) return;
     changePerson(t.dataset.id, { active: t.dataset.act === "restore" }, name);
   });
@@ -2515,7 +2545,7 @@ ${text}`;
       balance: T ? { cut_cy: T.cut, fill_cy: T.fill, fill_bank_cy: T.fillBank, balance_cy: T.balance, import_cy: T.balance < 0 ? Math.abs(T.balance) : 0, export_cy: T.balance > 0 ? T.balance : 0, loose_cy: T.loose, strip_cy: T.strip, area_sy: T.area, moist_sy: T.moistSY, shrink_pct: state.shrink, swell_pct: state.swell } : null,
       phases: res && res.phases ? res.phases.map(h => ({ name: h.name, sy: h.sy, strip_cy: h.strip, cut_cy: h.cut, fill_cy: h.fill })) : null,
       grading: res && res.rows ? res.rows.map(r => ({ name: r.name, sy: r.sy, section_label: r.secLabel, strip_cy: r.strip, cut_cy: r.cut, fill_cy: r.fill, avg_cut_ft: r.avgcut, avg_fill_ft: r.avgfill, moist_sy: r.moist })) : null,
-      bid: JB || { items: {}, custom: [], trucks: null }, touched: !!B.touched,
+      bid: JB || { items: {}, custom: [], trucks: null }, touched: !!B.touched, rfq: rfqSnapshot(),
       directCost: B.touched ? window.__wpm.lastDirect : null, bidTotal: B.touched ? window.__wpm.lastBidTotal : null, markupPct: B.markup || 0,
       grid: (J.gridDirty || !J.studioKey) ? studioDocument(J) : undefined,
     };
@@ -4946,7 +4976,8 @@ ${text}`;
   const vendorKey = (n) => String(n || "").trim().toLowerCase();
   const VKEY = "wpm_vendors_v1";
   const vendorBook = () => { try { return JSON.parse(localStorage.getItem(VKEY) || "{}") || {}; } catch (e) { return {}; } };
-  const vendorEmail = (n) => (rfq().contacts || {})[vendorKey(n)] || vendorBook()[vendorKey(n)] || "";
+  let SVEND = new Map(); // vendor emails kept in the database (GET /api/vendors), by lowercase name
+  const vendorEmail = (n) => (rfq().contacts || {})[vendorKey(n)] || vendorBook()[vendorKey(n)] || SVEND.get(vendorKey(n)) || SVEND.get(vendorKey(String(n || "").replace(/\s*\([^)]*\)\s*$/, ""))) || "";
   const setVendorEmail = (n, em) => { const k = vendorKey(n); if (!k) return; rfqW().contacts = Object.assign({}, rfq().contacts, { [k]: em }); try { localStorage.setItem(VKEY, JSON.stringify(Object.assign(vendorBook(), { [k]: em }))); } catch (e) {} };
   function carryLine(r, x) { const o = JB.items[r.key] = JB.items[r.key] || {}; o.mat = x.l.unitPrice; o.matQuote = { id: x.q.id, line: x.l.id, vendor: x.q.vendor, quoteNo: x.q.quoteNo || "" }; }
   function renderQuoteDesk() {
@@ -5017,6 +5048,20 @@ ${text}`;
     const invited = st.filter(s => s !== "new").length, responded = st.filter(s => s === "intend" || s === "declined" || s === "quoted").length, intend = st.filter(s => s === "intend" || s === "quoted").length;
     const ack = vs.filter((v, i) => (st[i] === "intend" || st[i] === "quoted") && (v.ack || 0) >= n).length;
     return { vs, st, invited, responded, intend, quotes: quotedBy.size, ack, unsent: st.filter(s => s === "new").length, open: st.filter(s => s === "sent" || s === "intend").length };
+  }
+  // What the database mirrors on each save: the key items, who was asked on each and where they stand, the quote a
+  // vendor's status rests on, the carried quote, addenda and emails. Nothing is sent until the secretary is in use.
+  function rfqSnapshot() {
+    try {
+      if (!J || !JB || !EST || !EST.rows) return undefined;
+      const R = rfq(), used = Object.values(R.items || {}).some(it => (it.vendors || []).length) || (R.addenda || []).length || R.due;
+      if (!used) return undefined;
+      const emails = Object.entries(Object.assign({}, vendorBook(), R.contacts || {})).filter(([, em]) => em);
+      return { due: R.due || null, dueTime: R.dueTime || null, addenda: (R.addenda || []).map(a => ({ n: a.n, date: a.date || null })), emails,
+        items: keyItems().map((r, i) => { const s = secStats(r), got = new Map(linesFor(r).filter(x => x.mine).map(x => [vendorKey(x.q.vendor), x]));
+          return { key: r.key, desc: r.desc, qty: Math.round(r.qty * 100) / 100, unit: r.unit, sort: i, carried: r.o.matQuote ? { quoteId: r.o.matQuote.id, lineId: r.o.matQuote.line } : null,
+            vendors: s.vs.map((v, j) => { const x = got.get(vendorKey(v.name)); return { name: v.name, email: v.email || vendorEmail(v.name) || null, status: s.st[j], ack: v.ack || 0, quoteId: x ? x.q.id : null, lineId: x ? x.l.id : null }; }) }; }) };
+    } catch (e) { return undefined; } // the mirror never blocks a job save
   }
   function rfqBody(r) { const R = rfq(), docs = (R.docs || "").split(/\n+/).map(s => s.trim()).filter(Boolean), n = lastAdd(R), due = dueText(R);
     return `Please quote ${fmt(r.qty)} ${r.unit} of ${r.desc} for ${J.name}.\n\n` + (docs.length ? `Basis: ${docs.join("; ")}${n ? `; addenda 1 to ${n}`.replace("1 to 1", "1") : ""}.\n` : n ? `Basis: the bid documents and addenda 1 to ${n}.\n`.replace("1 to 1", "1") : "") +
@@ -5118,6 +5163,15 @@ ${text}`;
 
   $("bid-outcome").addEventListener("change", () => { if (!api.on || !J || !J.studioKey || !$("bid-outcome").value) return; const status = $("bid-outcome").value;
     apiFetch("/api/studio/jobs/" + encodeURIComponent(J.studioKey) + "/outcome", { method: "POST", body: JSON.stringify({ status }) }).then(() => { jobs.forEach(j => { if (j.projectId === J.projectId) j.outcome = status; }); showPersist(); }).catch(e => { $("status").textContent = e.message; say("est-msg", "Project outcome was not saved. " + e.message); }); });
+  $("pwbtn").addEventListener("click", () => { $("pwerr").textContent = ""; $("pwbox").hidden = false; $("pwcur").focus(); });
+  $("pwclose").addEventListener("click", () => { $("pwbox").hidden = true; });
+  $("pwbox").addEventListener("click", (e) => { if (e.target.id === "pwbox") $("pwbox").hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("pwbox").hidden) $("pwbox").hidden = true; });
+  $("pwform").addEventListener("submit", (e) => { e.preventDefault(); $("pwerr").textContent = "";
+    if ($("pwnew1").value !== $("pwnew2").value) { $("pwerr").textContent = "The two new passwords do not match."; return; }
+    apiFetch("/api/password", { method: "POST", body: JSON.stringify({ current: $("pwcur").value, next: $("pwnew1").value }) })
+      .then(() => { ["pwcur", "pwnew1", "pwnew2"].forEach(id => { $(id).value = ""; }); $("pwbox").hidden = true; showPersist("Password changed"); setTimeout(() => showPersist(), 4000); })
+      .catch(err => { $("pwerr").textContent = err.message || "Could not change the password."; }); });
   $("signout").addEventListener("click", () => { apiFetch("/api/logout", { method: "POST", body: "{}" }).finally(() => location.reload()); });
 
   function rememberJob(meta, D) {
@@ -5142,14 +5196,21 @@ ${text}`;
   function showGate() {
     return new Promise((resolve) => {
       const gate = $("gate"); gate.hidden = false;
-      $("gatepwlabel").hidden = !api.authRequired;
-      $("gatehint").textContent = api.authRequired ? "Enter the shared password and pick your name. The activity log records that name on every save." : "No shared password is set on this server. Pick your name so the log shows who saved.";
+      $("gatepwlabel").hidden = false;
+      $("gatehint").textContent = "Pick your name and enter your password. The first time you sign in, use the team password, then choose your own.";
       apiFetch("/api/auth/employees").then(emps => { $("gatewho").innerHTML = emps.map(e => `<option value="${e.id}">${e.name}${e.title ? " (" + e.title + ")" : ""}</option>`).join(""); }).catch(e => { $("gateerr").textContent = e.message; });
-      $("gateform").addEventListener("submit", (ev) => { ev.preventDefault();
-        apiFetch("/api/login", { method: "POST", body: JSON.stringify({ employeeId: $("gatewho").value, password: $("gatepw").value }) }).then(body => {
+      $("gatewho").addEventListener("change", () => { $("gatenew").hidden = true; $("gateerr").textContent = ""; });
+      $("gateform").addEventListener("submit", (ev) => { ev.preventDefault(); $("gateerr").textContent = "";
+        const setting = !$("gatenew").hidden, n1 = $("gatenew1").value, min = api.minPassword || 10;
+        if (setting && n1.length < min) { $("gateerr").textContent = `Use at least ${min} characters.`; return; }
+        if (setting && n1 !== $("gatenew2").value) { $("gateerr").textContent = "The two new passwords do not match."; return; }
+        apiFetch("/api/login", { method: "POST", body: JSON.stringify({ employeeId: $("gatewho").value, password: $("gatepw").value, newPassword: setting ? n1 : undefined }) }).then(body => {
           api.user = { name: body.user.name, employeeId: body.user.employeeId, role: body.user.role };
-          api.readOnly = String(body.user.role).indexOf("viewer") >= 0; gate.hidden = true; resolve();
-        }).catch(e => { $("gateerr").textContent = e.message || "Could not sign in."; });
+          api.readOnly = String(body.user.role).indexOf("viewer") >= 0; gate.hidden = true; ["gatepw", "gatenew1", "gatenew2"].forEach(id => { $(id).value = ""; }); resolve();
+        }).catch(e => {
+          if (e.code === "SET_PASSWORD") { $("gatenew").hidden = false; $("gatenew1").focus(); $("gateerr").textContent = ""; return; }
+          $("gateerr").textContent = e.message || "Could not sign in.";
+        });
       });
     });
   }
@@ -5159,7 +5220,7 @@ ${text}`;
     let health = null;
     try { health = await apiFetch("/api/health"); } catch (e) { health = null; }
     if (health && health.ok) {
-      api.on = true; api.authRequired = !!health.authRequired; api.user = health.user; api.readOnly = !!(health.user && health.user.role === "viewer"); api.mode = api.readOnly ? "readonly" : "db";
+      api.on = true; api.minPassword = health.minPassword || 10; api.authRequired = !!health.authRequired; api.user = health.user; api.readOnly = !!(health.user && health.user.role === "viewer"); api.mode = api.readOnly ? "readonly" : "db";
       showPersist();
       if (!health.user) await showGate();
       api.mode = api.readOnly ? "readonly" : "db"; showPersist();
@@ -5167,6 +5228,7 @@ ${text}`;
         const rates = await apiFetch("/api/studio/rates"); api.ratesRev = rates.rev || 0; if (rates.document && rates.document.equip && rates.document.crews) B = rates.document;
         const list = await apiFetch("/api/studio/jobs");
         for (const meta of list) rememberJob(meta, await apiFetch("/api/studio/jobs/" + encodeURIComponent(meta.key) + "/document"));
+        apiFetch("/api/vendors").then(vs => { SVEND = new Map((vs || []).filter(v => v.email).map(v => [vendorKey(v.name), v.email])); }).catch(() => {});
         if (!jobs.length) { const t = "No jobs in the database yet. Build one in 3D model & earthwork, or run the import."; $("status").textContent = t; say("est-msg", t); }
       } catch (e) { const t = "The database did not load the jobs. " + e.message; $("status").textContent = t; api.mode = "local"; api.on = false; showPersist(); await loadLocalFiles(); say("est-msg", t); }
     } else { api.mode = "local"; showPersist(); await loadLocalFiles(); }

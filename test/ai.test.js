@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { freshRepo } = require('./helpers');
+const { freshRepo, signIn } = require('./helpers');
 const { createApp, listen } = require('../server/app');
 const { cleanMessages, MODEL } = require('../server/ai');
 
@@ -50,7 +50,7 @@ test('AI chat needs a login, streams text, and sends the right request', async (
   const { server, call } = await boot(client);
   try {
     assert.equal((await call('POST', '/api/ai/chat', ask)).status, 401);
-    assert.equal((await call('POST', '/api/login', { employeeId: 'emp-darren', password: 'secret' })).status, 200);
+    assert.equal((await signIn(call, 'emp-darren')).status, 200);
     const r = await call('POST', '/api/ai/chat', ask);
     assert.equal(r.status, 200);
     assert.match(r.type, /text\/plain/);
@@ -72,7 +72,7 @@ test('AI chat needs a login, streams text, and sends the right request', async (
 test('AI chat is off without a key, and reports API errors plainly', async () => {
   let { server, call } = await boot(null);
   try {
-    await call('POST', '/api/login', { employeeId: 'emp-joe', password: 'secret' });
+    await signIn(call, 'emp-joe');
     const off = await call('POST', '/api/ai/chat', ask);
     assert.equal(off.status, 503);
     assert.match(off.text, /AI_OFF/);
@@ -80,7 +80,7 @@ test('AI chat is off without a key, and reports API errors plainly', async () =>
 
   ({ server, call } = await boot(fakeClient({ fail: new Error('socket hang up') })));
   try {
-    await call('POST', '/api/login', { employeeId: 'emp-joe', password: 'secret' });
+    await signIn(call, 'emp-joe');
     const bad = await call('POST', '/api/ai/chat', ask);
     assert.equal(bad.status, 502);
     assert.match(bad.text, /AI_ERROR/);
@@ -88,7 +88,7 @@ test('AI chat is off without a key, and reports API errors plainly', async () =>
 
   ({ server, call } = await boot(fakeClient({ chunks: [], stopReason: 'refusal' })));
   try {
-    await call('POST', '/api/login', { employeeId: 'emp-joe', password: 'secret' });
+    await signIn(call, 'emp-joe');
     const no = await call('POST', '/api/ai/chat', ask);
     assert.equal(no.status, 200);
     assert.match(no.text, /declined/);

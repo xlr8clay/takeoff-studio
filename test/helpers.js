@@ -30,6 +30,18 @@ function miniDoc(id, over = {}) {
   };
 }
 
+/** Personal password the tests choose at first sign-in. */
+const OWN_PASSWORD = 'own-password-1';
+/**
+ * Sign in as an employee: with the personal password if they have one, otherwise with the team password, choosing
+ * OWN_PASSWORD. call(method, url, body) -> { status, json }. Returns the last response.
+ */
+async function signIn(call, employeeId, teamPassword = 'secret') {
+  const own = await call('POST', '/api/login', { employeeId, password: OWN_PASSWORD });
+  if (own.status !== 401) return own;
+  return call('POST', '/api/login', { employeeId, password: teamPassword, newPassword: OWN_PASSWORD });
+}
+
 const n = (v) => (v === null || v === undefined ? v : Number(v));
 
-module.exports = { freshRepo, miniDoc, n };
+module.exports = { freshRepo, miniDoc, n, signIn, OWN_PASSWORD };

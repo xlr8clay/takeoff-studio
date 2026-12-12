@@ -17,6 +17,7 @@ const calc = require('./calc');
 const { getContext } = require('./context');
 const M = require('./mapping');
 const { addStudioApi } = require('./studio-repo');
+const { addRfqApi } = require('./rfq-repo');
 
 class RepoError extends Error {
   constructor(code, message, status) {
@@ -44,7 +45,7 @@ const hasCol = (t, c) => Object.prototype.hasOwnProperty.call(getTableColumns(t)
 const REPORT_VIEWS = [
   'v_unit_cost_history', 'v_unit_cost_history_by_estimator', 'v_vendor_quote_history', 'v_project_pipeline',
   'v_bid_hit_rate', 'v_estimate_vs_actual', 'v_employee_bids', 'v_employee_win_rate', 'v_employee_estimate_accuracy',
-  'v_expiring_certifications', 'v_project_bid_snapshot', 'v_ew_balance',
+  'v_expiring_certifications', 'v_project_bid_snapshot', 'v_ew_balance', 'v_rfq_status', 'v_rfq_leveling',
 ];
 const REPORT_OPS = ['=', '<>', '<', '<=', '>', '>='];
 
@@ -764,9 +765,14 @@ function createRepo(handle) {
     tx, insertRow, updateRowTx, getRowTx, storeFileTx, handle, uuid, now, notFound, RepoError,
   });
 
+  const rfq = addRfqApi({
+    tx, insertRow, updateRowTx, getRowTx, handle, uuid, now, notFound, RepoError, upsertLibraryItem,
+  });
+
   return {
     handle, db, close: () => handle.close(),
     ...studio,
+    ...rfq,
     // generic
     insert, update, softDelete, restore, get, list,
     // projects

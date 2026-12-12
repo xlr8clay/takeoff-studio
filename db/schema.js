@@ -1249,10 +1249,81 @@ const user_sessions = pgTable('user_sessions', {
   index('ix_sessions_expires').on(t.expires_at),
 ]);
 
+// ------------------------------------------------------------------ bid secretary (migration 0003)
+const RFQ_INTENTS = ['unknown', 'bidding', 'declined'];
+
+/** Key bid items sent out for quotes on a job. line_key is the app line id (lines are replaced on save, so no FK). */
+const rfq_items = pgTable('rfq_items', {
+  id: pk(),
+  project_id: ref('project_id').notNull(),
+  line_key: varchar('line_key', { length: 64 }),
+  cost_code: varchar('cost_code', { length: 30 }),
+  description: varchar('description', { length: 300 }).notNull(),
+  trade_tag: varchar('trade_tag', { length: 100 }),
+  scope_key: varchar('scope_key', { length: 100 }),
+  qty: money('qty'),
+  unit: varchar('unit', { length: 20 }),
+  book_unit_price: money('book_unit_price'),
+  basis: text('basis'),
+  scope: text('scope'),
+  due_at: ts('due_at'),
+  carried_line_id: ref('carried_line_id'), // vendor_quote_lines.id (no FK: quote lines are replaced on save)
+  carried_at: ts('carried_at'),
+  sort_order: integer('sort_order').notNull().default(0),
+  ...stamps(),
+  ...soft(),
+}, (t) => [
+  fk('fk_rfq_items_project', [t.project_id], [projects.id], 'cascade'),
+  index('ix_rfq_items_project').on(t.project_id),
+]);
+
+/** One vendor asked to quote one key item: sent, opened, intent, bounced, reminders, addendum acknowledged, the quote. */
+const rfq_invites = pgTable('rfq_invites', {
+  id: pk(),
+  project_id: ref('project_id').notNull(),
+  rfq_item_id: ref('rfq_item_id').notNull(),
+  vendor_id: ref('vendor_id').notNull(),
+  sent_at: ts('sent_at'),
+  opened_at: ts('opened_at'),
+  intent: varchar('intent', { length: 10 }).notNull().default('unknown'),
+  bounced: boolean('bounced').notNull().default(false),
+  reminders: integer('reminders').notNull().default(0),
+  last_reminder_at: ts('last_reminder_at'),
+  addendum_ack: integer('addendum_ack').notNull().default(0),
+  vendor_quote_id: ref('vendor_quote_id'),
+  quote_line_id: ref('quote_line_id'), // vendor_quote_lines.id (no FK, see rfq_items.carried_line_id)
+  note: text('note'),
+  ...stamps(),
+  ...soft(),
+}, (t) => [
+  fk('fk_rfq_inv_project', [t.project_id], [projects.id], 'cascade'),
+  fk('fk_rfq_inv_item', [t.rfq_item_id], [rfq_items.id], 'cascade'),
+  fk('fk_rfq_inv_vendor', [t.vendor_id], [vendors.id]),
+  fk('fk_rfq_inv_quote', [t.vendor_quote_id], [vendor_quotes.id], 'set null'),
+  uniqueIndex('ux_rfq_inv_item_vendor').on(t.rfq_item_id, t.vendor_id),
+  index('ix_rfq_inv_project').on(t.project_id),
+  index('ix_rfq_inv_vendor').on(t.vendor_id),
+  check('ck_rfq_inv_intent', oneOf('intent', RFQ_INTENTS)),
+]);
+
+/** Addenda issued on a job; rfq_invites.addendum_ack holds the highest number a vendor acknowledged. */
+const project_addenda = pgTable('project_addenda', {
+  id: pk(),
+  project_id: ref('project_id').notNull(),
+  number: integer('number').notNull(),
+  issued_on: day('issued_on'),
+  summary: text('summary'),
+  ...stamps(),
+  ...soft(),
+}, (t) => [
+  fk('fk_addenda_project', [t.project_id], [projects.id], 'cascade'),
+  uniqueIndex('ux_addenda_project_number').on(t.project_id, t.number),
+]);
+
 module.exports = {
   // value lists
   COMPANY_TYPES, VENDOR_TYPES, PROJECT_STATUSES, EMPLOYEE_ROLES, EMPLOYEE_STATUSES, ASSIGNMENT_ROLES, BID_OUTCOMES,
-  ACTIVITY_ACTIONS, COST_TYPES, STORAGE_KINDS, AI_RUN_STATUSES, EW_ROLES, EW_SCOPES, EW_SOURCES, EW_AREA_SOURCES,
+  ACTIVITY_ACTIONS, COST_TYPES, STORAGE_KINDS, AI_RUN_STATUSES, EW_ROLES, EW_SCOPES, EW_SOURCES, EW_AREA_SOURCES, RFQ_INTENTS,
   // master
   roles, app_settings, regions, companies, contacts, vendors, labor_classes, equipment_catalog, materials_catalog,
   employees, employee_certifications, users, activity_log, cost_codes, stored_files, rate_libraries, rate_library_versions,
@@ -1264,4 +1335,6 @@ module.exports = {
   project_quotes, project_sub_quotes, ai_proposals, open_items, assumptions, proposal_settings, project_exclusions,
   project_notes, exports: exports_, ai_runs, ai_run_results, job_cost_actuals,
   ew_versions, ew_areas, ew_balance, ew_grading, studio_rates, studio_bids, user_sessions,
+  // bid secretary
+  rfq_items, rfq_invites, project_addenda,
 };

@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { freshRepo } = require('./helpers');
+const { freshRepo, signIn } = require('./helpers');
 const { createApp, listen } = require('../server/app');
 
 test('quotes are stored, linked to a job, replaced and deleted', async () => {
@@ -20,7 +20,7 @@ test('quotes are stored, linked to a job, replaced and deleted', async () => {
   };
   try {
     assert.equal((await call('GET', '/api/quotes')).status, 401);
-    await call('POST', '/api/login', { employeeId: 'emp-clay', password: 'secret' });
+    await signIn(call, 'emp-clay');
     const seeded = (await call('GET', '/api/quotes')).json;
     assert.ok(Array.isArray(seeded) && seeded.length >= 1, 'seeded library quotes are listed');
     const [project] = await repo.list('projects');

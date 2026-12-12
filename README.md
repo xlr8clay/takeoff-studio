@@ -16,7 +16,7 @@ cp .env.example .env   # optional; leave DATABASE_URL unset for PGlite
 npm start              # migrate, seed, import studio jobs, listen on 0.0.0.0:$PORT (3000)
 ```
 
-Open http://localhost:3000. Pick your name. If `APP_PASSWORD` is unset, the password box is hidden. Set `APP_PASSWORD` in `.env` before you treat the machine as shared. `.env` is gitignored. Do not commit it.
+Open http://localhost:3000. Pick your name and sign in. The first time, enter the team password (`APP_PASSWORD`; with none set locally, leave it blank) and choose your own password. `.env` is gitignored. Do not commit it.
 
 Other commands:
 
@@ -62,7 +62,7 @@ The Blueprint is [render.yaml](render.yaml). It defines one Node web service in 
 
 Before the first deploy, in the Render dashboard for that service (or when you sync the Blueprint):
 
-1. Set `APP_PASSWORD` (secret, `sync: false`). The process refuses to boot in production without it. Everyone on the team uses this shared password, then picks their own name. The name is one of the five employees, and the activity log stores that employee id.
+1. Set `APP_PASSWORD` (secret, `sync: false`). The process refuses to boot in production without it. It is the team password: each person uses it once, at their first sign-in (or after an admin resets their password), and chooses their own password then. The activity log stores the employee id of whoever is signed in.
 2. Set `ANTHROPIC_API_KEY` in the dashboard to turn on Ask AI. Off claude.ai, the page sends chat questions to `POST /api/ai/chat` (signed-in users only), which streams the answer from Claude (`claude-opus-5-5`, low effort, server-side refusal fallback). The key stays on the server; usage is billed to that key. Without it the chat says it is off. Inside claude.ai the page still uses claude.ai's own Claude access.
 3. Confirm the service region is Ohio, same as the database, so the internal connection string resolves.
 4. Sync the Blueprint, or create the web service from it. `preDeployCommand` runs `npm run db:migrate && npm run db:seed && npm run db:import-studio`.
@@ -72,7 +72,11 @@ Do not put `DATABASE_URL` in git. Copy the external URL from the Render database
 
 ## Auth
 
-`POST /api/login` with `{ employeeId, password }`. The cookie is `HttpOnly`. Clay's login is an admin role; the other four are estimator roles. That role is the app login, not a job title. Viewer role, if you assign it later, can read and cannot write. Sign out is in the header.
+Everyone signs in with their own password. `POST /api/login` with `{ employeeId, password }`. Someone with no password yet (first sign-in, or reset by an admin) sends the team password (`APP_PASSWORD`) and gets `403 SET_PASSWORD`; the page then asks for a new password and sends `{ employeeId, password, newPassword }`. Passwords are at least 10 characters, cannot be the team password, and are stored as salted scrypt hashes in `users.password_hash`. Once someone has their own password, the team password no longer signs them in. A session belonging to someone with no password of their own does not count, so the switch from the shared password signed everyone out. Eight wrong passwords in 15 minutes for one name from one address lock that pair out for 15 minutes.
+
+`POST /api/password` with `{ current, next }` changes your own password and signs out your other devices (the Password button in the header). An admin's People list has Reset password (`PATCH /api/admin/people/:id` with `{ resetPassword: true }`), which clears the password and ends that person's sessions.
+
+The cookie is `HttpOnly`. Clay's login is an admin role; the other four are estimator roles. That role is the app login, not a job title. Viewer role, if you assign it later, can read and cannot write. Sign out is in the header.
 
 ## Assumptions
 

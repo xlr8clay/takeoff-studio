@@ -61,6 +61,8 @@ function mountQuotes(app, { repo, requireUser, requireWriter }) {
       if (!q.vendor) return res.status(400).json({ code: 'INVALID', message: 'Vendor is required.' });
       if (!q.items.length) return res.status(400).json({ code: 'INVALID', message: 'Add at least one line with a description or a price.' });
       await repo.upsertLibraryItem('quotes', q);
+      const vendorId = await repo.vendorIdFor(q.vendor);
+      if (vendorId) await repo.update('vendor_quotes', q.id, { vendor_id: vendorId });
       const projectId = clean(body.projectId, 64);
       if (projectId && (await repo.get('projects', projectId))) {
         const [have] = await repo.list('project_quotes', { project_id: projectId, vendor_quote_id: q.id });

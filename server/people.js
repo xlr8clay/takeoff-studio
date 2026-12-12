@@ -1,12 +1,12 @@
 'use strict';
 /**
  * People: the admin adds, removes and sets access for the names on the sign-in list.
- * Everyone shares one password (APP_PASSWORD); this list decides who can pick a name and
- * whether that name can edit. Every change goes through the audited repo, so the activity log
+ * Each person signs in with their own password; the first time (or after an admin resets it) they use the team
+ * password (APP_PASSWORD) and choose their own. This list decides who can sign in and whether they can edit. Every change goes through the audited repo, so the activity log
  * records which admin made it. Removing someone is a soft delete and also ends their sessions.
  */
 const crypto = require('node:crypto');
-const { ensureUser } = require('./auth');
+const { ensureUser, resetPassword } = require('./auth');
 
 const ACCESS_ROLE = { admin: 'role-admin', edit: 'role-estimator', view: 'role-viewer' };
 const ROLE_ACCESS = { 'role-admin': 'admin', 'role-estimator': 'edit', 'role-viewer': 'view' };
@@ -32,6 +32,7 @@ async function personRows(repo) {
       name: e.display_name || [e.first_name, e.last_name].filter(Boolean).join(' '),
       // Someone who has never signed in gets edit access on first sign-in (Clay gets admin).
       access: u ? (ROLE_ACCESS[u.role_id] || 'view') : (e.id === 'emp-clay' ? 'admin' : 'edit'),
+      hasPassword: !!(u && u.password_hash),
       active: !e.deleted_at,
       lastLogin: u ? u.last_login_at : null,
     };
@@ -70,7 +71,7 @@ function mountPeople(app, { repo }) {
       const id = req.params.id;
       const emp = await repo.get('employees', id, { includeDeleted: true });
       if (!emp) return res.status(404).json({ code: 'NOT_FOUND', message: 'No such person.' });
-      const { access, active } = req.body || {};
+      const { access, active, resetPassword: reset } = req.body || {};
       if (id === req.auth.employeeId && (active === false || (access && access !== 'admin'))) {
         return res.status(400).json({ code: 'SELF', message: 'You cannot remove yourself or drop your own admin access.' });
       }
@@ -85,6 +86,10 @@ function mountPeople(app, { repo }) {
         if (active === true && user.is_active === false) patch.is_active = true;
         if (active === false && user.is_active !== false) patch.is_active = false; // ends their open sessions
         if (Object.keys(patch).length) await repo.update('users', user.id, patch);
+      }
+      if (reset === true) {
+        if (id === req.auth.employeeId) return res.status(400).json({ code: 'SELF', message: 'Change your own password from your name in the header.' });
+        if (user) await resetPassword(repo, user.id);
       }
       if (active === false && !emp.deleted_at) await repo.softDelete('employees', id);
       res.json((await personRows(repo)).find((p) => p.id === id));

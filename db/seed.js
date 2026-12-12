@@ -116,6 +116,8 @@ async function seed(repo, { projectFile = BUCEES_FILE } = {}) {
     }
     await repo.setSetting('library.seeded', LIBRARY.seeded);
   }
+  // vendor records for quotes that only name their vendor (idempotent; see db/backfill-vendors.js)
+  await require('./backfill-vendors').backfillVendors(repo);
 
   // ---- Buc-ee's #49 sample project
   const doc = require(projectFile);

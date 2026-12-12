@@ -13,7 +13,7 @@ test.after(() => repo.close());
 const count = async (sqlText) => Number((await q(sqlText))[0].n);
 
 test('fresh migrate: all tables and views exist', async () => {
-  assert.equal(await count("select count(*) n from information_schema.tables where table_schema='public' and table_type='BASE TABLE'"), 61);
+  assert.equal(await count("select count(*) n from information_schema.tables where table_schema='public' and table_type='BASE TABLE'"), 64); // 61 + rfq_items, rfq_invites, project_addenda (0003)
   const views = (await q("select table_name from information_schema.views where table_schema='public'")).map((r) => r.table_name);
   for (const v of repo.REPORT_VIEWS) assert.ok(views.includes(v), v);
 });

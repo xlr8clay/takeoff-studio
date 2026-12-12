@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { freshRepo } = require('./helpers');
+const { freshRepo, signIn } = require('./helpers');
 const { createApp, listen } = require('../server/app');
 
 async function boot() {
@@ -30,11 +30,11 @@ test('admin adds, limits, removes and restores people', async () => {
     const clay = agent();
     const joe = agent();
     assert.equal((await clay('GET', '/api/admin/people')).status, 401);
-    await joe('POST', '/api/login', { employeeId: 'emp-joe', password: 'secret' });
+    await signIn(joe, 'emp-joe');
     assert.equal((await joe('GET', '/api/admin/people')).status, 403);
     assert.equal((await joe('POST', '/api/admin/people', { firstName: 'X' })).status, 403);
 
-    await clay('POST', '/api/login', { employeeId: 'emp-clay', password: 'secret' });
+    await signIn(clay, 'emp-clay');
     const list = await clay('GET', '/api/admin/people');
     assert.equal(list.status, 200);
     assert.equal(list.json.length, 5);
@@ -51,7 +51,7 @@ test('admin adds, limits, removes and restores people', async () => {
     const names = (await agent()('GET', '/api/auth/employees')).json.map((e) => e.name);
     assert.ok(names.includes('Maria Lopez'));
     const m = agent();
-    assert.equal((await m('POST', '/api/login', { employeeId: maria.json.id, password: 'secret' })).status, 200);
+    assert.equal((await signIn(m, maria.json.id)).status, 200);
     assert.equal((await m('GET', '/api/health')).json.user.role, 'viewer');
     assert.equal((await m('POST', '/api/studio/jobs', { document: { name: 'x' } })).status, 403);
 
@@ -63,14 +63,14 @@ test('admin adds, limits, removes and restores people', async () => {
     assert.equal((await clay('PATCH', `/api/admin/people/${maria.json.id}`, { active: false })).json.active, false);
     assert.equal((await m('GET', '/api/health')).json.user, null);
     assert.ok(!(await agent()('GET', '/api/auth/employees')).json.some((e) => e.id === maria.json.id));
-    assert.equal((await agent()('POST', '/api/login', { employeeId: maria.json.id, password: 'secret' })).status, 400);
+    assert.equal((await signIn(agent(), maria.json.id)).status, 400);
     assert.equal((await clay('PATCH', `/api/admin/people/${maria.json.id}`, { active: true })).json.active, true);
-    assert.equal((await agent()('POST', '/api/login', { employeeId: maria.json.id, password: 'secret' })).status, 200);
+    assert.equal((await signIn(agent(), maria.json.id)).status, 200);
 
     // A seeded person who never signed in can be set to view-only before their first sign-in
     assert.equal((await clay('PATCH', '/api/admin/people/emp-zach', { access: 'view' })).json.access, 'view');
     const z = agent();
-    await z('POST', '/api/login', { employeeId: 'emp-zach', password: 'secret' });
+    await signIn(z, 'emp-zach');
     assert.equal((await z('GET', '/api/health')).json.user.role, 'viewer');
 
     // The admin cannot lock themself out

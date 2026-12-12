@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { freshRepo } = require('./helpers');
+const { freshRepo, signIn } = require('./helpers');
 const { openDb } = require('../db/client');
 const { createRepo } = require('../db/repo');
 const { migrate } = require('../db/migrate');
@@ -60,7 +60,7 @@ test('API auth, persistence, conflict, quotes, files and outcomes', async () => 
 
     const bad = await api('POST', '/api/login', { employeeId: 'emp-clay', password: 'nope' });
     assert.equal(bad.status, 401);
-    const ok = await api('POST', '/api/login', { employeeId: 'emp-clay', password: 'secret' });
+    const ok = await signIn(api, 'emp-clay');
     assert.equal(ok.status, 200);
     assert.equal(ok.json.user.employeeId, 'emp-clay');
 
@@ -140,7 +140,7 @@ test('API data survives a server restart on the same PGlite directory', async ()
   };
   try {
     let api = call(server.address().port);
-    assert.equal((await api('POST', '/api/login', { employeeId: 'emp-darren', password })).status, 200);
+    assert.equal((await signIn(api, 'emp-darren', password)).status, 200);
     assert.equal((await api('PUT', '/api/studio/jobs/tiny', {
       rev: 1, factors: { strip: 9, shrink: 0, swell: 0, sec: [6] }, touched: false,
     })).status, 200);
@@ -152,7 +152,7 @@ test('API data survives a server restart on the same PGlite directory', async ()
     server = await listen(createApp({ repo, root, password }), 0);
     cookie = '';
     api = call(server.address().port);
-    assert.equal((await api('POST', '/api/login', { employeeId: 'emp-darren', password })).status, 200);
+    assert.equal((await signIn(api, 'emp-darren', password)).status, 200);
     const job = await api('GET', '/api/studio/jobs/tiny');
     assert.equal(job.status, 200);
     assert.equal(job.json.rev, 2);

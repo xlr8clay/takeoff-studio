@@ -167,3 +167,24 @@ The static Earthwork Takeoff Studio keeps its grids, aerials and grading plans i
 | user_sessions | sha256 of the login cookie |
 
 View `v_ew_balance` is reportable through `repo.report`. Soft delete on the version hides it; `repo.restore` brings it back. Child rows replaced on import follow the same pattern as line items: the activity log holds the change.
+
+## Bid secretary (migration 0003)
+
+Key bid items go out for quotes; each vendor asked is an invite. Quotes received are ordinary library quotes (`vendor_quotes` + one `vendor_quote_lines` row), linked to the job through `project_quotes`, so every price also lands in the company price book (`v_vendor_quote_history`). Code: `db/rfq-repo.js` (merged into `repo`), routes in `server/rfq.js`.
+
+| table | purpose |
+|---|---|
+| rfq_items | a key bid item out for quotes: description, cost code, trade tag, qty, unit, cost book unit price, basis, RFQ scope line, due time, the carried quote line |
+| rfq_invites | one vendor x one item: sent, opened, intent (unknown, bidding, declined), bounced, reminders, highest addendum acknowledged, the vendor's quote and quote line |
+| project_addenda | addenda issued on a job (number, date, summary) |
+
+Quote line ids in `rfq_items.carried_line_id` and `rfq_invites.quote_line_id` are not foreign keys, because a quote save replaces its lines (with the same ids). Vendors are matched to an item by `vendors.trade_tags` against `rfq_items.trade_tag`.
+
+| view | what |
+|---|---|
+| v_rfq_status | per key item: invited, opened, intend, declined, bounced, quotes, intending bidders who acknowledged the latest addendum |
+| v_rfq_leveling | each priced quote on a key item: extended, difference from the cost book, low rank, number of quotes, carried flag |
+
+**How the page fills them.** The studio page keeps its Bid secretary in the job's bid document (`items.__rfq`), so it also works in Local mode. When the API is on, each job save carries a snapshot (`rfq` in the PUT body: key items, each vendor's status, the quote a status rests on, the carried quote, addenda, emails), and the server mirrors it with `repo.syncRfq(projectId, versionId, snapshot)`. Only changed rows are written. Items are tagged with the scenario (studio version), so Alamo base and alternate keep their own lists. Addenda are added or corrected, never removed. A mirror failure does not undo the job save; the response carries `rfqError`.
+
+**Vendor records.** `npm run db:backfill-vendors` (also run by `db:seed`) creates one `vendors` row per vendor named on the library quotes and sets `vendor_quotes.vendor_id`. "Foley Products (Ft Myers)" becomes vendor Foley Products with Ft Myers in its notes; a quote whose vendor is not named is skipped. Trade tags are a first guess from the quote scopes. A quote saved through `POST /api/quotes` is tied to its vendor the same way, and the page reads vendor emails from `GET /api/vendors` when the browser has none.

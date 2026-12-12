@@ -6,8 +6,9 @@ const { STUDIO_JOBS } = require('../db/studio-catalog');
 const { mountAi } = require('./ai');
 const { mountPeople } = require('./people');
 const { mountQuotes } = require('./quotes');
+const { mountRfq } = require('./rfq');
 const {
-  authMiddleware, requireUser, requireWriter, login, setSessionCookie, clearSessionCookie,
+  authMiddleware, requireUser, requireWriter, login, changePassword, setSessionCookie, clearSessionCookie, MIN_PASSWORD,
 } = require('./auth');
 
 const STATIC_DENY = [/^\/db(?:\/|$)/, /^\/server(?:\/|$)/, /^\/test(?:\/|$)/, /^\/node_modules(?:\/|$)/, /^\/docs(?:\/|$)/, /^\/\.env/, /^\/\.git/];
@@ -19,6 +20,8 @@ function jobByKey(jobs, key) {
 function createApp({ repo, root, password = '', aiClient = null }) {
   const app = express();
   app.disable('x-powered-by');
+  // On Render the app sits behind one proxy; trust it so req.ip is the visitor (the sign-in throttle keys on it)
+  if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
   app.use(express.json({ limit: '80mb' }));
   if (repo.handle.kind === 'pglite') {
     let chain = Promise.resolve();
@@ -43,7 +46,9 @@ function createApp({ repo, root, password = '', aiClient = null }) {
     res.json({
       ok: true,
       db: repo.handle.kind,
-      authRequired: !!password,
+      authRequired: true, // everyone signs in with their own password
+      teamPassword: !!password, // first sign-in uses the team password, then each person chooses their own
+      minPassword: MIN_PASSWORD,
       user: req.auth ? {
         id: req.auth.userId,
         employeeId: req.auth.employeeId,
@@ -67,10 +72,9 @@ function createApp({ repo, root, password = '', aiClient = null }) {
 
   app.post('/api/login', async (req, res, next) => {
     try {
+      const b = req.body || {};
       const { token, user } = await login(repo, {
-        employeeId: req.body && req.body.employeeId,
-        password: req.body && req.body.password,
-        expectedPassword: password,
+        employeeId: b.employeeId, password: b.password, newPassword: b.newPassword, teamPassword: password, ip: req.ip,
       });
       setSessionCookie(res, token);
       const emp = await repo.get('employees', user.employee_id);
@@ -78,6 +82,14 @@ function createApp({ repo, root, password = '', aiClient = null }) {
         ok: true,
         user: { id: user.id, employeeId: user.employee_id, name: emp.display_name || emp.first_name, role: user.role_id },
       });
+    } catch (err) { next(err); }
+  });
+
+  app.post('/api/password', requireUser, async (req, res, next) => {
+    try {
+      const b = req.body || {};
+      await changePassword(repo, req.auth, { current: b.current, next: b.next, teamPassword: password });
+      res.json({ ok: true });
     } catch (err) { next(err); }
   });
 
@@ -142,6 +154,12 @@ function createApp({ repo, root, password = '', aiClient = null }) {
       const job = jobByKey(jobs, req.params.key);
       if (!job) return res.status(404).json({ code: 'NOT_FOUND', message: 'No such job' });
       const saved = await repo.saveStudioState(job.versionId, req.body || {}, { expectedRev: req.body && req.body.rev });
+      // the page's bid secretary rides along with the save and is mirrored into the rfq tables; a failure there
+      // does not undo the job save, it is reported back as rfqError
+      if (req.body && req.body.rfq && job.projectId) {
+        try { saved.rfq = await repo.syncRfq(job.projectId, job.versionId, req.body.rfq); }
+        catch (e) { console.error('rfq mirror:', e.message); saved.rfqError = e.message; }
+      }
       res.json(saved);
     } catch (err) { next(err); }
   });
@@ -249,6 +267,7 @@ function createApp({ repo, root, password = '', aiClient = null }) {
   mountAi(app, { requireUser, client: aiClient });
   mountPeople(app, { repo });
   mountQuotes(app, { repo, requireUser, requireWriter });
+  mountRfq(app, { repo, requireUser, requireWriter });
 
   // Job grids and imagery are the company record. With a password set, they are not served anonymously.
   app.use((req, res, next) => {
