@@ -404,7 +404,51 @@ button.primary:disabled, button.primary:disabled:hover { opacity: 1; background:
 @media (max-width: 600px) { .jobgrid .ctl { grid-template-columns: minmax(0, 1fr) } .jobgrid .ctl select, .jobgrid .ctl input[type=text] { width: 100% !important; min-width: 0 } }
 @media (pointer: coarse) { button, select, input[type=number], input[type=text], input[type=password], input[type=date] { min-height: 36px } button.quiet, .seg button, .segv button, .views3d button, .tools button { min-width: 36px } .legend .aerialbtn { min-height: 36px; display: inline-flex; align-items: center } #eggdot, #egg button, #bidbox .bx { min-height: 0 } }
 .cardhead .jobsel { flex: 1 1 260px; min-width: 0 } .jobsel select, #jobpick { flex: 1 1 160px; min-width: 0; width: 0; max-width: 100% } .seg button, .segv button { flex: 0 0 auto }
+/* ---- splash: the page as a ground section you step into. Sky half lifts, ground half drops. */
+#splash { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: 58fr 42fr; color: var(--fg); font-family: var(--body) }
+#splash[hidden] { display: none }
+#splash .sp-sky { background: linear-gradient(var(--panel), var(--bg)); display: flex; flex-direction: column; justify-content: flex-end; padding: 24px max(24px, 7vw) 28px; border-bottom: var(--rule-heavy); min-height: 0 }
+#splash .sp-kicker { font: 500 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px }
+#splash h2 { font: 800 clamp(40px, 9vw, 112px)/.92 var(--display); letter-spacing: -.01em; margin: 0; text-wrap: balance; background: none; color: var(--fg); padding: 0; clip-path: none; text-transform: none }
+#splash .sp-sub { font-size: clamp(14px, 1.6vw, 18px); color: var(--ink-2); max-width: 46ch; margin: 16px 0 0 }
+#splash .sp-ground { position: relative; background: linear-gradient(var(--s-top) 0 9%, var(--s-loam) 9% 30%, var(--s-clay) 30% 58%, var(--s-cal) 58% 82%, var(--s-lime) 82%); min-height: 0; display: flex; align-items: flex-start; gap: 18px 28px; flex-wrap: wrap; padding: 0 max(24px, 7vw) }
+#splash .sp-ground::before { content: ""; position: absolute; inset: 0 0 auto; height: 12px; background: var(--earth-hatch) }
+#splash .sp-ground::after { content: ""; position: absolute; inset: 0; background: var(--bedding); pointer-events: none }
+#splash #sp-enter { position: relative; z-index: 1; margin-top: 34px; font: 700 18px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; padding: 18px 30px; background: var(--accent); color: var(--accent-fg); border: 2px solid var(--fg); border-radius: var(--r-ctl); cursor: pointer; min-height: 56px }
+#splash #sp-enter:hover { filter: brightness(.96) } #splash #sp-enter:focus-visible { outline: 3px solid var(--panel); outline-offset: 3px }
+#splash .sp-log { position: relative; z-index: 1; margin: 40px 0 0; font: 500 11px/1.7 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--panel); background: var(--fg); padding: 8px 12px }
+@media (prefers-reduced-motion: no-preference) {
+  #splash .sp-sky, #splash .sp-ground { transition: transform .55s cubic-bezier(.7, 0, .3, 1) }
+  #splash.go .sp-sky { transform: translateY(-101%) } #splash.go .sp-ground { transform: translateY(101%) }
+}
 </style>
+
+<div id="splash" role="dialog" aria-modal="true" aria-labelledby="sp-title">
+  <div class="sp-sky">
+    <p class="sp-kicker">WPM &middot; earthwork and utilities</p>
+    <h2 id="sp-title">Earthwork Takeoff Studio</h2>
+    <p class="sp-sub">Cut, fill, subgrade and pipe, read straight off the plan set and built in 3D.</p>
+  </div>
+  <div class="sp-ground">
+    <button id="sp-enter" type="button">Log on</button>
+    <p class="sp-log">Existing grade 0+00 &middot; click to break ground</p>
+  </div>
+</div>
+<script>
+(function () {   // click-to-enter front door: a welcome screen, not security. Shown once per browser tab.
+  var sp = document.getElementById("splash"), seen = false;
+  try { seen = sessionStorage.getItem("wpm-splash") === "1"; } catch (e) {}
+  if (seen || /[?&]nosplash\b/.test(location.search)) { sp.hidden = true; return; }
+  document.addEventListener("DOMContentLoaded", function () {
+    var btn = document.getElementById("sp-enter"), hold = function (v) { [].forEach.call(document.body.children, function (el) { if (el !== sp && el.tagName !== "SCRIPT") el.inert = v; }); }; hold(true); btn.focus();
+    btn.addEventListener("click", function () {
+      try { sessionStorage.setItem("wpm-splash", "1"); } catch (e) {}
+      hold(false); sp.classList.add("go");
+      var done = function () { sp.hidden = true; }; setTimeout(done, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600);
+    });
+  });
+})();
+</script>
 
 <div class="wrap">
 <header>
