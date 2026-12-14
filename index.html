@@ -1370,19 +1370,27 @@ td.exp { color: var(--err) }
 
   // Pressure pipe drawn from plan linework comes as loose pieces: the line type is dashed, and fittings leave a gap.
   // A pipe end that stops short is run on to the pipe it points at: the facing end of another piece within 80 ft, or
-  // the side of another pipe within 12 ft (a tee). Ends that point nowhere (hydrant leads, services) are left alone.
+  // the side of another pipe within 12 ft (a tee), or the loose end of the same line round a corner. Ends that point
+  // nowhere (hydrant leads, services) are left alone.
   function closePipeGaps(U, cell) {
     if (!U || !Array.isArray(U.pipes) || U.gapsClosed != null) return U; const SYS = { water: 1, reclaim: 1, process: 1 }, c = cell || 1; let n = 0;
     const out = (p, e) => { const P = p.p, a = P[e ? P.length - 1 : 0]; let b = a; for (let k = 1; k < P.length; k++) { b = P[e ? P.length - 1 - k : k]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) * c > 0.5) break; } const m = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [(a[0] - b[0]) / m, (a[1] - b[1]) / m]; };
     const near = (P, x, y) => { let bd = Infinity, q = null; for (let k = 0; k + 1 < P.length; k++) { const A = P[k], B = P[k + 1], vx = B[0] - A[0], vy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * vx + (y - A[1]) * vy) / Math.max(1e-12, vx * vx + vy * vy))), px = A[0] + t * vx, py = A[1] + t * vy, d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; q = [px, py, A[2] + t * (B[2] - A[2])]; } } return [bd * c, q]; };
     Object.keys(SYS).forEach(sys => {
       const G = U.pipes.filter(p => p.sys === sys && Array.isArray(p.p) && p.p.length > 1 && !p.existing);
+      // a corner with its fitting left out: this end points straight at the loose end of another piece of the same line
+      const loose = (o, b) => !G.some(t => t !== o && near(t.p, b[0], b[1])[0] < 1);
       G.forEach(p => [0, 1].forEach(e => {
         const a = p.p[e ? p.p.length - 1 : 0], u = out(p, e); let best = null, touch = false;
         for (const o of G) { if (o === p) continue; const [d, q] = near(o.p, a[0], a[1]); if (d < 0.3) { touch = true; break; } if (d > 80) continue;
-          [0, 1].forEach(f => { const b = o.p[f ? o.p.length - 1 : 0], gx = b[0] - a[0], gy = b[1] - a[1], g = Math.hypot(gx, gy), v = out(o, f); if (g * c <= 80 && g > 0 && (gx * u[0] + gy * u[1]) / g > 0.94 && -(gx * v[0] + gy * v[1]) / g > 0.94 && (!best || g * c < best[0])) best = [g * c, [b[0], b[1], b[2] - (o.d - p.d) / 24]]; });
-          if (d <= 12) { const gx = q[0] - a[0], gy = q[1] - a[1], g = Math.hypot(gx, gy) || 1; if ((gx * u[0] + gy * u[1]) / g > 0.7 && (!best || d < best[0])) best = [d, [q[0], q[1], q[2] - (o.d - p.d) / 24]]; } }
-        if (touch || !best) return; const pt = [Math.round(best[1][0] * 100) / 100, Math.round(best[1][1] * 100) / 100, Math.round(best[1][2] * 100) / 100]; if (e) p.p.push(pt); else p.p.unshift(pt); n++;
+          [0, 1].forEach(f => { const b = o.p[f ? o.p.length - 1 : 0], gx = b[0] - a[0], gy = b[1] - a[1], g = Math.hypot(gx, gy), v = out(o, f); if (g * c <= 80 && g > 0 && (!best || g * c < best[0])) {
+            const zb = b[2] - (o.d - p.d) / 24, face = -(gx * v[0] + gy * v[1]) / g;
+            if ((gx * u[0] + gy * u[1]) / g > 0.94 && face > 0.94) best = [g * c, [b[0], b[1], zb], null];
+            else if (o.run === p.run && loose(o, b)) {   // a corner: both pieces run on to where their lines cross
+              const det = u[0] * -v[1] + v[0] * u[1]; if (Math.abs(det) > 0.2) { const s1 = (gx * -v[1] + v[0] * gy) / det, r1 = (u[0] * gy - u[1] * gx) / det;
+                if (s1 > 0 && r1 * c > -15 && s1 * c <= 80 && r1 * c <= 80) best = [g * c, [b[0], b[1], zb], r1 * c > 1 ? [a[0] + s1 * u[0], a[1] + s1 * u[1], (a[2] + zb) / 2] : null]; } } } });
+          if (d <= 12) { const gx = q[0] - a[0], gy = q[1] - a[1], g = Math.hypot(gx, gy) || 1; if ((gx * u[0] + gy * u[1]) / g > 0.7 && (!best || d < best[0])) best = [d, [q[0], q[1], q[2] - (o.d - p.d) / 24], null]; } }
+        if (touch || !best) return; const r2 = (q) => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100, Math.round(q[2] * 100) / 100], add = (best[2] ? [r2(best[2])] : []).concat([r2(best[1])]); add.forEach(pt => { if (e) p.p.push(pt); else p.p.unshift(pt); }); n++;
       }));
     });
     U.gapsClosed = n; return U;
