@@ -550,7 +550,8 @@ td.exp { color: var(--err) }
     <div class="panel" style="max-width:640px">
       <h2>No accounts in this copy</h2>
       <p style="margin:0 0 8px">This page is running without the company database, so there is nothing to sign in to. What you change here stays in this browser.</p>
-      <p class="hint" style="margin:0">Sign-in, jobs shared with the team and Requests are on the company site.</p>
+      <p class="hint" style="margin:0 0 10px">Sign-in, jobs shared with the team and Requests are on the company site.</p>
+      <p style="margin:0"><a href="https://wpm-takeoff-studio.onrender.com/#signin" target="_blank" rel="noopener" style="font-weight:600">Open the company site</a></p>
     </div>
   </div>
   <div id="acct-in" hidden>
@@ -1105,7 +1106,8 @@ td.exp { color: var(--err) }
     <div class="panel" style="max-width:640px">
       <h2>Not connected</h2>
       <p style="margin:0 0 8px">Requests are sent through the company server, and this copy of the page is not connected to it.</p>
-      <p class="hint" style="margin:0">Open the company site and sign in to send one.</p>
+      <p class="hint" style="margin:0 0 10px">Open the company site and sign in to send one.</p>
+      <p style="margin:0" id="rq-link"><a href="https://wpm-takeoff-studio.onrender.com/#requests" target="_blank" rel="noopener" style="font-weight:600">Open the company site</a></p>
     </div>
   </div>
   <div id="rq-body" hidden>
@@ -5207,7 +5209,7 @@ ${text}`;
   const rqName = (r) => r.title || (r.instructions || "").replace(/\s+/g, " ").slice(0, 70) || "Request";
   const rqUrl = (id, rest) => "/api/requests/" + encodeURIComponent(id) + (rest || "");
   function renderRequests() {
-    const on = !!(api.on && api.user); $("rq-off").hidden = on || !api.checked; $("rq-body").hidden = !on;
+    const on = !!(api.on && api.user); $("rq-off").hidden = on || !api.checked; $("rq-link").hidden = !!api.on; $("rq-body").hidden = !on;
     say("rq-sub", on ? "Send documents and say what you need. The work is done on the company's processing computer and the answer comes back here." : api.checked ? "Not connected to the company server" : "");
     if (!on) { clearInterval(RQ.timer); RQ.timer = 0; return; }
     drawRequests(); loadRequests();
