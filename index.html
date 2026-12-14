@@ -3277,6 +3277,15 @@ ${text}`;
     } catch (e) { job.aerialErr = e.message; log(`Aerial imagery: ${e.message}`, true); }
     job.aerialBusy = false;
   }
+  // plan sheets for a job that does not carry its own list: plan_sheets.json beside the page, by job file or site key
+  let PLANSHEETS = null, planSheetsBusy = false;
+  function syncSheetUi() {
+    if (!J.sheets && PLANSHEETS) { const q = PLANSHEETS[J.file] || PLANSHEETS[J.studioKey]; if (q && q.length) { J.sheets = q; const k = Math.max(0, q.findIndex(t => t.url === J.gradingUrl)); J.sheetIx = k; } }
+    else if (!J.sheets && !planSheetsBusy) { planSheetsBusy = true; const job = J; fetch("plan_sheets.json").then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { PLANSHEETS = d || {}; if (J === job && !J.sheets && (PLANSHEETS[J.file] || PLANSHEETS[J.studioKey])) { syncSheetUi(); if (typeof PF !== "undefined") { PF.baseHtml = null; if (MOD === "engineering") renderEngineering(); } } }); }
+    if (J.sheets && J.sheets.length && !J.gradingUrl) { const q0 = J.sheets[J.sheetIx || 0]; J.gradingUrl = q0.url; J.gradingLabel = q0.label; J.gradingNote = q0.note || null; }
+    $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan";
+    const sp = $("sheetpick"), ok = !!(J.sheets && J.sheets.length > 1); sp.hidden = !ok; sp.innerHTML = ok ? J.sheets.map((q, i) => `<option value="${i}">${esc(q.label)}</option>`).join("") : ""; if (ok) sp.value = String(J.sheetIx || 0);
+  }
   function setSheet(i) { const s = J.sheets && J.sheets[i]; if (!s) return; J.sheetIx = i; J.gradingUrl = s.url; J.gradingLabel = s.label; J.gradingNote = s.note || (s.label + ", registered to the job grid"); J.grading = null; J.gradingErr = null; J.gradingBusy = false; $("gradinglayerbtn").textContent = s.label; $("sheetpick").value = String(i); if (typeof PF !== "undefined") PF.baseHtml = null; wantGrading(); }
   function wantGrading() { if (!J.gradingUrl || J.grading || J.gradingBusy || J.gradingErr) return; J.gradingBusy = true; const url = J.gradingUrl, im = new Image(); im.onload = () => { if (J.gradingUrl !== url) return; J.grading = im; J.gradingBusy = false; if (typeof PF !== "undefined" && MOD === "engineering") { if (PF.pane === "ov" && OV.base === "grading") drawOverall(); else if (PF.base === "grading" && PF.pane === "pp") drawEng(); } log("Grading plan overlay loaded."); if (res) drawMap(); }; im.onerror = () => { J.gradingBusy = false; J.gradingErr = "the grading plan overlay did not load"; if (res) drawMap(); }; im.src = J.gradingUrl; }
   function aerialFile() { return `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_aerial_${J.nx}x${J.ny}.png`; }
@@ -5973,7 +5982,7 @@ ${text}`;
     sync3DOptions();
     if (!J.egAll && layer === "egd") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     state = defaults(); applySaved(job); J.fg0 = null; J.reach = null; applyAreaDz();
-    renderUtilities(); if (J.sheets && J.sheets.length && !J.gradingUrl) { const q0 = J.sheets[J.sheetIx || 0]; J.gradingUrl = q0.url; J.gradingLabel = q0.label; J.gradingNote = q0.note || null; } $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan"; { const sp = $("sheetpick"), ok = !!(J.sheets && J.sheets.length); sp.hidden = !ok; sp.innerHTML = ok ? J.sheets.map((q, i) => `<option value="${i}">${esc(q.label)}</option>`).join("") : ""; if (ok) sp.value = String(J.sheetIx || 0); } $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
+    renderUtilities(); syncSheetUi(); $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     tool.trace = [];
     $("jobtitle").textContent = J.name; $("jobsub").textContent = J.sub; $("jobinfo").textContent = `${J.regions.length} areas`;
     $("basis").innerHTML = J.basis.map(b => `<li>${b}</li>`).join("");
@@ -5990,7 +5999,7 @@ ${text}`;
 
   function rememberJob(meta, D) {
     const job = jobFromExport(D);
-    job.studioKey = meta.key; job.versionId = meta.versionId; job.projectId = meta.projectId; job.rev = meta.rev;
+    job.studioKey = meta.key; job.file = meta.sourceFile || null; job.versionId = meta.versionId; job.projectId = meta.projectId; job.rev = meta.rev;
     job.savedEditor = meta.editor; job.outcome = meta.outcome; job.flags = meta.flags || [];
     job.savedBid = meta.bid ? { items: meta.bid.items || {}, custom: meta.bid.custom || [], trucks: meta.bid.trucks } : null;
     jobs.push(job); addJobOption(job);

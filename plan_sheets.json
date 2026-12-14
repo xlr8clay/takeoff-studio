@@ -1,0 +1,140 @@
+{
+ "lytle_project1.json": [
+  {
+   "label": "Overall utility plan C-500",
+   "url": "lytle_project1_sheet_21.png",
+   "note": "Overall utility plan C-500, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall grading plan C-300",
+   "url": "lytle_project1_sheet_6.png",
+   "note": "Overall grading plan C-300, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall storm sewer plan C-600",
+   "url": "lytle_project1_sheet_33.png",
+   "note": "Overall storm sewer plan C-600, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall sanitary plan C-700",
+   "url": "lytle_project1_sheet_34.png",
+   "note": "Overall sanitary plan C-700, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall domestic water plan C-800",
+   "url": "lytle_project1_sheet_35.png",
+   "note": "Overall domestic water plan C-800, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall fire protection plan C-900",
+   "url": "lytle_project1_sheet_36.png",
+   "note": "Overall fire protection plan C-900, registered to the job grid by each sheet's building fit"
+  }
+ ],
+ "lytle-project1": [
+  {
+   "label": "Overall utility plan C-500",
+   "url": "lytle_project1_sheet_21.png",
+   "note": "Overall utility plan C-500, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall grading plan C-300",
+   "url": "lytle_project1_sheet_6.png",
+   "note": "Overall grading plan C-300, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall storm sewer plan C-600",
+   "url": "lytle_project1_sheet_33.png",
+   "note": "Overall storm sewer plan C-600, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall sanitary plan C-700",
+   "url": "lytle_project1_sheet_34.png",
+   "note": "Overall sanitary plan C-700, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall domestic water plan C-800",
+   "url": "lytle_project1_sheet_35.png",
+   "note": "Overall domestic water plan C-800, registered to the job grid by each sheet's building fit"
+  },
+  {
+   "label": "Overall fire protection plan C-900",
+   "url": "lytle_project1_sheet_36.png",
+   "note": "Overall fire protection plan C-900, registered to the job grid by each sheet's building fit"
+  }
+ ],
+ "stony.json": [
+  {
+   "label": "Grading plan CG101 / CG102",
+   "url": "stony_sheet_20.png",
+   "note": "Grading plan CG101 / CG102, north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Utility plan CU101 (north sheet only)",
+   "url": "stony_sheet_34.png",
+   "note": "Utility plan CU101 (north sheet only), north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Drainage plan CN101 / CN102",
+   "url": "stony_sheet_24.png",
+   "note": "Drainage plan CN101 / CN102, north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Paving plan CP sheets",
+   "url": "stony_sheet_31.png",
+   "note": "Paving plan CP sheets, north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Layout plan CL101 / CL102",
+   "url": "stony_sheet_26.png",
+   "note": "Layout plan CL101 / CL102, north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Site plan CS101 (north sheet only)",
+   "url": "stony_sheet_18.png",
+   "note": "Site plan CS101 (north sheet only), north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Demolition plan CD101 / CD102",
+   "url": "stony_sheet_10.png",
+   "note": "Demolition plan CD101 / CD102, north and south sheets placed by the viewport border of the civil series"
+  }
+ ],
+ "stony": [
+  {
+   "label": "Grading plan CG101 / CG102",
+   "url": "stony_sheet_20.png",
+   "note": "Grading plan CG101 / CG102, north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Utility plan CU101 (north sheet only)",
+   "url": "stony_sheet_34.png",
+   "note": "Utility plan CU101 (north sheet only), north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Drainage plan CN101 / CN102",
+   "url": "stony_sheet_24.png",
+   "note": "Drainage plan CN101 / CN102, north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Paving plan CP sheets",
+   "url": "stony_sheet_31.png",
+   "note": "Paving plan CP sheets, north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Layout plan CL101 / CL102",
+   "url": "stony_sheet_26.png",
+   "note": "Layout plan CL101 / CL102, north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Site plan CS101 (north sheet only)",
+   "url": "stony_sheet_18.png",
+   "note": "Site plan CS101 (north sheet only), north and south sheets placed by the viewport border of the civil series"
+  },
+  {
+   "label": "Demolition plan CD101 / CD102",
+   "url": "stony_sheet_10.png",
+   "note": "Demolition plan CD101 / CD102, north and south sheets placed by the viewport border of the civil series"
+  }
+ ]
+}
