@@ -334,6 +334,24 @@ const STUDIO_JOBS = [
     extraFlags: [],
   },
   {
+    // Project Unicorn: Site C Turnercrest Phase 2, 11101 SH 142, Maxwell TX (Kimley-Horn 060027703, 445-sheet plan set
+    // dated 09/23/2026, no CAD and no geotech supplied). Linework by the CAD layer names the PDF keeps; the plan's
+    // existing contours are the Phase 1 mass-grading design surface, not a survey.
+    key: 'unicorn',
+    file: 'unicorn.json',
+    projectId: 'proj-unicorn-turnercrest-p2',
+    projectName: 'Project Unicorn - Site C Turnercrest Phase 2',
+    location: 'Maxwell TX (Caldwell County)',
+    versionId: 'ew-unicorn',
+    scenarioKey: 'plans-2026-09-23',
+    scenarioRole: 'site',
+    sort: 20,
+    modelRev: 1,
+    aerial: 'unicorn_aerial.png',
+    projectFlags: ['plans only: placed on Texas South Central grid (EPSG:2278) from one control pair on C1100 and the north arrow, 5 ft cells', 'existing ground is the Phase 1 mass-grading DESIGN surface (C001), not field verified', 'no geotechnical report supplied (Terracon 96255207 cited): building pad 12 in and gravel 6 in are placeholders', 'finish surface from the 1 ft contours: against 870 plan spot grades median -0.10 ft, 90th percentile 3.0 ft', '3D pipes follow finish grade at a typical depth, not the keyed inverts: the engineering checks and clash list test the model', 'telecom duct bank footage by stationing is well over the CAD centreline: confirm before pricing', 'missing sheets: C317, C444, C446, C447, C885, C1007-C1009'],
+    extraFlags: [],
+  },
+  {
     // Tesla DC: WPM job 26-34, Giga Texas Site 14 (Cortex 2 DC2 with the AWTF and reclaimed water storage tanks).
     // A utilities model from the Site 14 CAD: pipe depths from the as-built survey shots, storm at typical plan cover.
     // No existing ground in the CAD, so no earthwork. sort -1 puts it first in the job list.
