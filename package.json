@@ -12,7 +12,7 @@
     "db:migrate": "node db/migrate.js",
     "db:seed": "node db/seed.js",
     "db:import-project": "node db/import-project.js",
-    "db:import-studio": "node db/import-studio.js && node db/thomas-restore.js",
+    "db:import-studio": "node db/import-studio.js",
     "db:reset": "node db/reset.js",
     "start": "node server/index.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
