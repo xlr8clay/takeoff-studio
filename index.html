@@ -831,7 +831,7 @@ td.exp { color: var(--err) }
         <button data-layer="sg" aria-pressed="false">Subgrade</button>
         <button data-layer="egd" aria-pressed="false" id="egdlayerbtn" hidden>EG difference</button>
         <button data-layer="aerial" aria-pressed="false">Aerial</button>
-        <button data-layer="grading" aria-pressed="false" id="gradinglayerbtn" hidden>Grading plan</button>
+        <button data-layer="grading" aria-pressed="false" id="gradinglayerbtn" hidden>Grading plan</button><select id="sheetpick" hidden aria-label="Plan sheet shown as the overlay" title="Which plan sheet the overlay shows; the button beside it switches the sheet on, any other layer switches it off"></select>
         <button data-layer="plan" aria-pressed="false" id="planlayerbtn" hidden>Plan</button>
       </div>
       <div class="segv" role="group" aria-label="view" id="viewseg">
@@ -1361,7 +1361,7 @@ td.exp { color: var(--err) }
   function jobFromExport(D) {
     const j = { name: D.name, sub: `${D.frame} \u00b7 ${fmt(D.nx)} \u00d7 ${fmt(D.ny)} cells at ${D.cell} ft`, nx: D.nx, ny: D.ny, x0: D.x0, y0: D.y0, cell: D.cell, zbase: D.zbase,
       eg: b64(D.eg, Int16Array), fg: b64(D.fg, Int16Array), reg: b64(D.reg, Uint8Array), dist10: b64(D.dist10, Uint8Array), near: b64(D.near, Uint8Array),
-      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, utilities: D.utilities || null, util3d: D.util3d || null, profiles: D.profiles || null, sequence: D.sequence || null, context3d: !!D.context3d, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
+      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, sheets: D.sheets || null, utilities: D.utilities || null, util3d: D.util3d || null, profiles: D.profiles || null, sequence: D.sequence || null, context3d: !!D.context3d, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
       defaults: { strip: D.spec.strip_in, shrink: 0, swell: 0, moist: 6, overbuild: 1 },
       basis: D.basis || [
         "Surfaces: existing ground from the C-GRAD-PL survey contours and shots; finish grade from the plan's 3D feature lines, 183 spot grades and contours. Both are constrained TINs sampled on a 1 ft grid, Texas South Central state plane feet.",
@@ -3267,7 +3267,8 @@ ${text}`;
     } catch (e) { job.aerialErr = e.message; log(`Aerial imagery: ${e.message}`, true); }
     job.aerialBusy = false;
   }
-  function wantGrading() { if (!J.gradingUrl || J.grading || J.gradingBusy || J.gradingErr) return; J.gradingBusy = true; const im = new Image(); im.onload = () => { J.grading = im; J.gradingBusy = false; log("Grading plan overlay loaded."); if (res) drawMap(); }; im.onerror = () => { J.gradingBusy = false; J.gradingErr = "the grading plan overlay did not load"; if (res) drawMap(); }; im.src = J.gradingUrl; }
+  function setSheet(i) { const s = J.sheets && J.sheets[i]; if (!s) return; J.sheetIx = i; J.gradingUrl = s.url; J.gradingLabel = s.label; J.gradingNote = s.note || (s.label + ", registered to the job grid"); J.grading = null; J.gradingErr = null; J.gradingBusy = false; $("gradinglayerbtn").textContent = s.label; $("sheetpick").value = String(i); if (typeof PF !== "undefined") PF.baseHtml = null; wantGrading(); }
+  function wantGrading() { if (!J.gradingUrl || J.grading || J.gradingBusy || J.gradingErr) return; J.gradingBusy = true; const url = J.gradingUrl, im = new Image(); im.onload = () => { if (J.gradingUrl !== url) return; J.grading = im; J.gradingBusy = false; if (typeof PF !== "undefined" && PF.base === "grading" && typeof drawEng === "function") drawEng(); log("Grading plan overlay loaded."); if (res) drawMap(); }; im.onerror = () => { J.gradingBusy = false; J.gradingErr = "the grading plan overlay did not load"; if (res) drawMap(); }; im.src = J.gradingUrl; }
   function aerialFile() { return `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_aerial_${J.nx}x${J.ny}.png`; }
   $("legend").addEventListener("click", async (e) => { if (!e.target.closest("#aerialsave") || !J || !J.aerial) return;
     const cv = document.createElement("canvas"); cv.width = J.nx; cv.height = J.ny; cv.getContext("2d").drawImage(J.aerial, 0, 0, J.nx, J.ny);
@@ -3863,8 +3864,8 @@ ${text}`;
     if (PF.job !== J) {
       PF.job = J; PF.s = null; say("eng-msg", ""); PF.base = J.aerial || J.aerialUrl ? "aerial" : "areas"; $("planview").querySelector('[data-v="north"]').textContent = trueNorth() ? "North up" : "Page up";
     }
-    const b = $("planbase"), html = (J.aerial || J.aerialUrl || J.crs ? `<option value="aerial">Aerial</option>` : "") + `<option value="areas">Areas</option>` + (J.gradingUrl ? `<option value="grading">${esc(J.gradingLabel || "Grading plan")}</option>` : "");
-    if (PF.baseHtml !== html) { PF.baseHtml = html; b.innerHTML = html; } b.value = PF.base;
+    const b = $("planbase"), html = (J.aerial || J.aerialUrl || J.crs ? `<option value="aerial">Aerial</option>` : "") + `<option value="areas">Areas</option>` + (J.sheets && J.sheets.length ? J.sheets.map((q, i) => `<option value="sheet:${i}">${esc(q.label)}</option>`).join("") : J.gradingUrl ? `<option value="grading">${esc(J.gradingLabel || "Grading plan")}</option>` : "");
+    if (PF.baseHtml !== html) { PF.baseHtml = html; b.innerHTML = html; } b.value = PF.base === "grading" && J.sheets && J.sheets.length ? "sheet:" + (J.sheetIx || 0) : PF.base;
     $("profrun").value = String(E.sel); $("eng-pp").hidden = PF.pane !== "pp"; $("eng-all").hidden = PF.pane !== "all";
     if (PF.pane === "all") renderRunList(E); else drawEng();
   }
@@ -5045,7 +5046,8 @@ ${text}`;
   $("tieslope").addEventListener("input", () => { const v = parseFloat($("tieslope").value); if (!J || isNaN(v) || v < 0.5) return; state.tie = v; applyAreaDz(); render(); scheduleSync(); });
   $("dxfout").addEventListener("click", saveDXF);
   $("profrun").addEventListener("change", () => pickRun(+$("profrun").value)); $("eng-prev").addEventListener("click", () => pickRun(engRuns().sel - 1)); $("eng-next").addEventListener("click", () => pickRun(engRuns().sel + 1));
-  $("profzoom").addEventListener("change", drawEng); $("planbase").addEventListener("change", () => { PF.base = $("planbase").value; drawEng(); }); $("profcsv").addEventListener("click", profCsv); $("profsta").addEventListener("input", () => { if (!PF.run) return; moveCursor(+$("profsta").value / 1000 * PF.run.len); const g = PF.geom, b = $("profscroll"); if (g && PF.s != null) { const x = g.X(PF.s); if (x < b.scrollLeft + 40 || x > b.scrollLeft + b.clientWidth - 40) b.scrollLeft = x - b.clientWidth / 2; } });
+  $("profzoom").addEventListener("change", drawEng); $("planbase").addEventListener("change", () => { const v = $("planbase").value; if (/^sheet:/.test(v)) { setSheet(+v.slice(6)); PF.base = "grading"; } else PF.base = v; drawEng(); });
+  $("sheetpick").addEventListener("change", () => { setSheet(+$("sheetpick").value); if (res) drawMap(); if (typeof PF !== "undefined" && PF.base === "grading") drawEng(); }); $("profcsv").addEventListener("click", profCsv); $("profsta").addEventListener("input", () => { if (!PF.run) return; moveCursor(+$("profsta").value / 1000 * PF.run.len); const g = PF.geom, b = $("profscroll"); if (g && PF.s != null) { const x = g.X(PF.s); if (x < b.scrollLeft + 40 || x > b.scrollLeft + b.clientWidth - 40) b.scrollLeft = x - b.clientWidth / 2; } });
   $("planview").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; PF.view = b.dataset.v; segPick($("planview"), b); drawEng(); });
   $("proftabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !PF.run) return; PF.tab = b.dataset.v; profTable(PF.run); });
   $("eng-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; PF.pane = b.dataset.v; segPick($("eng-tabs"), b); renderEngineering(); });
@@ -5893,7 +5895,7 @@ ${text}`;
     sync3DOptions();
     if (!J.egAll && layer === "egd") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     state = defaults(); applySaved(job); J.fg0 = null; J.reach = null; applyAreaDz();
-    renderUtilities(); $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan"; $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
+    renderUtilities(); if (J.sheets && J.sheets.length && !J.gradingUrl) { const q0 = J.sheets[J.sheetIx || 0]; J.gradingUrl = q0.url; J.gradingLabel = q0.label; J.gradingNote = q0.note || null; } $("gradinglayerbtn").hidden = !J.gradingUrl; $("gradinglayerbtn").textContent = J.gradingLabel || "Grading plan"; { const sp = $("sheetpick"), ok = !!(J.sheets && J.sheets.length); sp.hidden = !ok; sp.innerHTML = ok ? J.sheets.map((q, i) => `<option value="${i}">${esc(q.label)}</option>`).join("") : ""; if (ok) sp.value = String(J.sheetIx || 0); } $("planlayerbtn").hidden = !J.plan; if (!J.plan && layer === "plan") { layer = "cf"; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === "cf")); }
     tool.trace = [];
     $("jobtitle").textContent = J.name; $("jobsub").textContent = J.sub; $("jobinfo").textContent = `${J.regions.length} areas`;
     $("basis").innerHTML = J.basis.map(b => `<li>${b}</li>`).join("");
