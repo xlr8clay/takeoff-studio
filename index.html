@@ -927,7 +927,7 @@ td.exp { color: var(--err) }
   </div>
   <p class="hint nojob">Pick a built job from the Job list. The plan and profile is drawn from that job's pipes, structures and surfaces.</p>
   <div class="needjob" hidden>
-  <div class="segm engtabs" role="group" aria-label="Engineering and design views" id="eng-tabs"><button type="button" data-v="pp" aria-pressed="true">Plan &amp; profile</button><button type="button" data-v="all" aria-pressed="false">All runs</button></div>
+  <div class="segm engtabs" role="group" aria-label="Engineering and design views" id="eng-tabs"><button type="button" data-v="pp" aria-pressed="true">Plan &amp; profile</button><button type="button" data-v="ov" aria-pressed="false">Overall underground</button><button type="button" data-v="all" aria-pressed="false">All runs</button></div>
   <p class="hint" id="eng-none" hidden>This job has no pipe lines and no ground to draw.</p>
   <div id="eng-body">
   <div class="stack" id="eng-pp">
@@ -953,6 +953,16 @@ td.exp { color: var(--err) }
       <div class="tablebox proftabwrap"><table id="proftable"><thead></thead><tbody></tbody></table></div>
     </div>
     <div class="panel"><h2>Basis</h2><ul class="notes" id="eng-notes" style="margin:0"></ul></div>
+  </div>
+  <div class="panel engpanel" id="eng-ov" hidden>
+    <div class="panelhead"><h2>Overall underground</h2>
+      <div class="engpick"><button type="button" id="ov-out" aria-label="Zoom out">&minus;</button><button type="button" id="ov-in" aria-label="Zoom in">+</button><button type="button" id="ov-fit">Fit</button></div>
+      <label>Background <select id="ov-base"></select></label>
+      <span class="readout" id="ov-msg">Click a line to open its plan and profile</span>
+    </div>
+    <div class="engrow" id="ov-sys" role="group" aria-label="Systems shown"></div>
+    <div class="engdraw" style="width:100%"><canvas id="ovcv" width="10" height="10" tabindex="0" role="img" aria-label="Plan of every underground line in this job. Click a line to open its plan and profile. Drag to move, wheel or plus and minus to zoom, arrow keys to move."></canvas></div>
+    <p class="hint" style="margin:8px 14px 12px">Every run in the job, coloured by system; dashed is at an assumed depth. Point at a line to read it, click it to open its plan and profile on the matching plan sheet. Drag to move, wheel to zoom.</p>
   </div>
   <div class="panel" id="eng-all" hidden>
     <div class="panelhead"><h2>All runs</h2><span class="readout">Pick a run to open its plan and profile</span></div>
@@ -3268,7 +3278,7 @@ ${text}`;
     job.aerialBusy = false;
   }
   function setSheet(i) { const s = J.sheets && J.sheets[i]; if (!s) return; J.sheetIx = i; J.gradingUrl = s.url; J.gradingLabel = s.label; J.gradingNote = s.note || (s.label + ", registered to the job grid"); J.grading = null; J.gradingErr = null; J.gradingBusy = false; $("gradinglayerbtn").textContent = s.label; $("sheetpick").value = String(i); if (typeof PF !== "undefined") PF.baseHtml = null; wantGrading(); }
-  function wantGrading() { if (!J.gradingUrl || J.grading || J.gradingBusy || J.gradingErr) return; J.gradingBusy = true; const url = J.gradingUrl, im = new Image(); im.onload = () => { if (J.gradingUrl !== url) return; J.grading = im; J.gradingBusy = false; if (typeof PF !== "undefined" && PF.base === "grading" && typeof drawEng === "function") drawEng(); log("Grading plan overlay loaded."); if (res) drawMap(); }; im.onerror = () => { J.gradingBusy = false; J.gradingErr = "the grading plan overlay did not load"; if (res) drawMap(); }; im.src = J.gradingUrl; }
+  function wantGrading() { if (!J.gradingUrl || J.grading || J.gradingBusy || J.gradingErr) return; J.gradingBusy = true; const url = J.gradingUrl, im = new Image(); im.onload = () => { if (J.gradingUrl !== url) return; J.grading = im; J.gradingBusy = false; if (typeof PF !== "undefined" && MOD === "engineering") { if (PF.pane === "ov" && OV.base === "grading") drawOverall(); else if (PF.base === "grading" && PF.pane === "pp") drawEng(); } log("Grading plan overlay loaded."); if (res) drawMap(); }; im.onerror = () => { J.gradingBusy = false; J.gradingErr = "the grading plan overlay did not load"; if (res) drawMap(); }; im.src = J.gradingUrl; }
   function aerialFile() { return `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_aerial_${J.nx}x${J.ny}.png`; }
   $("legend").addEventListener("click", async (e) => { if (!e.target.closest("#aerialsave") || !J || !J.aerial) return;
     const cv = document.createElement("canvas"); cv.width = J.nx; cv.height = J.ny; cv.getContext("2d").drawImage(J.aerial, 0, 0, J.nx, J.ny);
@@ -3866,8 +3876,8 @@ ${text}`;
     }
     const b = $("planbase"), html = (J.aerial || J.aerialUrl || J.crs ? `<option value="aerial">Aerial</option>` : "") + `<option value="areas">Areas</option>` + (J.sheets && J.sheets.length ? J.sheets.map((q, i) => `<option value="sheet:${i}">${esc(q.label)}</option>`).join("") : J.gradingUrl ? `<option value="grading">${esc(J.gradingLabel || "Grading plan")}</option>` : "");
     if (PF.baseHtml !== html) { PF.baseHtml = html; b.innerHTML = html; } b.value = PF.base === "grading" && J.sheets && J.sheets.length ? "sheet:" + (J.sheetIx || 0) : PF.base;
-    $("profrun").value = String(E.sel); $("eng-pp").hidden = PF.pane !== "pp"; $("eng-all").hidden = PF.pane !== "all";
-    if (PF.pane === "all") renderRunList(E); else drawEng();
+    $("profrun").value = String(E.sel); $("eng-pp").hidden = PF.pane !== "pp"; $("eng-all").hidden = PF.pane !== "all"; $("eng-ov").hidden = PF.pane !== "ov";
+    if (PF.pane === "all") renderRunList(E); else if (PF.pane === "ov") drawOverall(); else drawEng();
   }
   function pickRun(i) {
     const E = engRuns(); E.sel = Math.max(0, Math.min(E.runs.length - 1, i)); PF.s = null; $("profscroll").scrollLeft = 0;
@@ -3881,6 +3891,60 @@ ${text}`;
         `<td class="l">${r.parts.every(p => p.how === "WPM design") ? "WPM design" : soft <= 0 ? "the job's pipe data" : soft >= r.lf - 1 ? "assumed" : `${fmt(soft)} LF assumed`}</td></tr>`;
     }).join("") || `<tr><td class="l" colspan="11">No pipe lines with elevations in this job. The ground sections are on the plan and profile tab.</td></tr>`;
   }
+
+  // ---- Overall underground: every run on one plan; a click opens that run's plan and profile
+  const OV = { job: null, k: 1, cx: 0, cy: 0, hover: -1, off: new Set(), base: null, X: null, W: 0, H: 0, drag: null, raf: 0 };
+  function ovRuns() { return engRuns().runs.map((r, i) => ({ r, i })).filter(q => q.r.sys !== "ground" && q.r.path.length > 1); }
+  function ovFit() {
+    const R = ovRuns(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    R.forEach(({ r }) => { if (OV.off.has(r.sys)) return; r.path.forEach(q => { x0 = Math.min(x0, q[1]); x1 = Math.max(x1, q[1]); y0 = Math.min(y0, q[2]); y1 = Math.max(y1, q[2]); }); });
+    if (!isFinite(x0)) { x0 = 0; x1 = J.nx; y0 = 0; y1 = J.ny; }
+    OV.cx = (x0 + x1) / 2; OV.cy = (y0 + y1) / 2; OV.k = Math.min((OV.W - 60) / Math.max(1, (x1 - x0) * J.cell), (OV.H - 60) / Math.max(1, (y1 - y0) * J.cell));
+  }
+  function ovSheetFor(r) {   // the plan sheet that shows this run's system, when the job carries plan sheets
+    if (!J.sheets || !J.sheets.length) return -1; const t = (r.label || "") + " " + r.parts.map(p => p.run || "").join(" ");
+    const re = r.sys === "storm" ? /storm/i : r.sys === "water" || r.sys === "reclaim" ? /water/i : r.sys === "sewer" ? /sewer|sanitary/i : r.sys === "process" ? /gas|process/i : /telecom|fiber/i.test(t) ? /telecom|fiber/i : /voltage|electric|power|duct/i;
+    return J.sheets.findIndex(q => re.test(q.label));
+  }
+  function drawOverall() {
+    const cv = $("ovcv"), box = cv.parentElement, W = Math.max(480, box.clientWidth), H = Math.round(Math.max(420, Math.min(820, W * 0.62))); OV.W = W; OV.H = H;
+    if (OV.job !== J) { OV.job = J; OV.off = new Set(); OV.hover = -1; OV.base = J.aerial || J.aerialUrl ? "aerial" : "areas"; OV.fit = true; }
+    const R = ovRuns(), by = {}; R.forEach(({ r }) => { by[r.sys] = (by[r.sys] || 0) + r.lf; });
+    const sysHtml = Object.keys(SYSG).filter(k => by[k]).map(k => `<label style="display:inline-flex;align-items:center;gap:6px;min-height:32px"><input type="checkbox" data-sys="${k}"${OV.off.has(k) ? "" : " checked"}><i style="display:inline-block;width:18px;height:4px;background:${PROFC[k] || "#666"}"></i>${esc(SYSG[k])} <span class="readout" style="margin:0">${fmt(by[k])} LF</span></label>`).join("") || `<span>No pipe lines with elevations in this job.</span>`;
+    if (OV.sysHtml !== sysHtml) { OV.sysHtml = sysHtml; $("ov-sys").innerHTML = sysHtml; }
+    const b = $("ov-base"), bh = $("planbase").innerHTML; if (OV.baseHtml !== bh) { OV.baseHtml = bh; b.innerHTML = bh; } b.value = OV.base === "grading" && J.sheets && J.sheets.length ? "sheet:" + (J.sheetIx || 0) : OV.base;
+    if (OV.fit) { OV.fit = false; ovFit(); }
+    const { c, dpr: d } = engCanvas("ovcv", W, H), cell = J.cell, k = OV.k, X = (x, y) => [W / 2 + (x - OV.cx) * cell * k, H / 2 - (y - OV.cy) * cell * k]; OV.X = X;
+    const ink = cssVar("--fg"), mut = cssVar("--muted"), pan = cssVar("--panel"), pic = OV.base === "aerial" || OV.base === "grading" ? (J[OV.base] || (OV.base === "aerial" ? (wantAerial(), null) : (wantGrading(), null))) : null, im = pic || areaImage();
+    if (!pic && OV.base !== "areas" && !J[OV.base + "Err"] && !OV.wait) { OV.wait = true; const job = J; setTimeout(() => { OV.wait = false; if (J === job && MOD === "engineering" && PF.pane === "ov") drawOverall(); }, 500); }
+    { const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, p = X(-0.5, J.ny - 0.5), q = X(J.nx - 0.5, J.ny - 0.5), s2 = X(-0.5, -0.5);
+      c.save(); c.setTransform(d * (q[0] - p[0]) / iw, d * (q[1] - p[1]) / iw, d * (s2[0] - p[0]) / ih, d * (s2[1] - p[1]) / ih, d * p[0], d * p[1]); c.imageSmoothingEnabled = !!pic; c.imageSmoothingQuality = "high"; c.drawImage(im, 0, 0); c.restore();
+      if (pic && OV.base === "aerial") { c.fillStyle = pan; c.globalAlpha = 0.3; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
+    const ring = (g) => { g.forEach((q, i) => { const p = X(q[0], q[1]); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.closePath(); };
+    c.setLineDash([8, 5]); c.strokeStyle = ink; c.lineWidth = 1.1; (J.limitsRings || []).forEach(poly => { c.beginPath(); poly.forEach(ring); c.stroke(); }); c.setLineDash([]);
+    c.lineJoin = c.lineCap = "round"; const path = (T) => { c.beginPath(); T.forEach((q, j) => { const p = X(q[1], q[2]); j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); };
+    const lw = Math.max(1.4, Math.min(3.2, 1.2 + k * 2));
+    R.forEach(({ r, i }) => { if (OV.off.has(r.sys) || i === OV.hover) return; path(r.path); if (pic) { c.strokeStyle = pan; c.globalAlpha = 0.7; c.lineWidth = lw + 2; c.stroke(); c.globalAlpha = 1; } c.setLineDash(runSoft(r) >= r.lf - 1 ? [7, 5] : []); c.strokeStyle = PROFC[r.sys] || mut; c.lineWidth = lw; c.stroke(); c.setLineDash([]); });
+    if (k > 0.35) ((J.util3d && J.util3d.structs) || []).forEach(s3 => { if (OV.off.has(s3.sys)) return; const p = X(s3.x, s3.y), w = Math.max(3, (s3.w || 4) * k); if (p[0] < -20 || p[1] < -20 || p[0] > W + 20 || p[1] > H + 20) return; c.fillStyle = pan; c.strokeStyle = PROFC[s3.sys] || mut; c.lineWidth = 1; c.fillRect(p[0] - w / 2, p[1] - w / 2, w, w); c.strokeRect(p[0] - w / 2, p[1] - w / 2, w, w); });
+    const h = R.find(q => q.i === OV.hover);
+    if (h && !OV.off.has(h.r.sys)) { path(h.r.path); c.strokeStyle = pan; c.lineWidth = lw + 7; c.stroke(); c.strokeStyle = PROFC[h.r.sys] || ink; c.lineWidth = lw + 3; c.stroke(); }
+    const bar = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter(q => q * k <= 150).pop() || 10, fs = getComputedStyle(document.body).fontFamily;
+    c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(14, H - 18); c.lineTo(14, H - 12); c.lineTo(14 + bar * k, H - 12); c.lineTo(14 + bar * k, H - 18); c.stroke();
+    c.font = "11px " + fs; c.textBaseline = "middle"; c.textAlign = "left"; c.lineWidth = 3; c.strokeStyle = pan; c.strokeText(`${bar} ft`, 20 + bar * k, H - 14); c.fillStyle = ink; c.fillText(`${bar} ft`, 20 + bar * k, H - 14);
+    c.textAlign = "right"; c.strokeText(trueNorth() ? "North up" : "Page up", W - 12, 16); c.fillText(trueNorth() ? "North up" : "Page up", W - 12, 16);
+    $("ov-msg").textContent = h ? ovText(h.r) : R.length ? "Click a line to open its plan and profile" : "No pipe lines with elevations in this job";
+  }
+  function ovText(r) { const soft = runSoft(r); return [r.name, SYSG[r.sys] || r.sys, runSizes(r), `${fmt(r.lf)} LF`, r.label, soft <= 0 ? "" : soft >= r.lf - 1 ? "assumed depth" : `${fmt(soft)} LF assumed depth`].filter(Boolean).join(" \u00b7 "); }
+  function ovHit(mx, my) {   // the run nearest the pointer, within 7 px
+    if (!OV.X) return -1; let best = -1, bd = 7;
+    ovRuns().forEach(({ r, i }) => { if (OV.off.has(r.sys)) return; let a = OV.X(r.path[0][1], r.path[0][2]);
+      for (let j = 1; j < r.path.length; j++) { const b = OV.X(r.path[j][1], r.path[j][2]); if (!(Math.max(a[0], b[0]) < mx - bd || Math.min(a[0], b[0]) > mx + bd || Math.max(a[1], b[1]) < my - bd || Math.min(a[1], b[1]) > my + bd)) {
+        const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((mx - a[0]) * vx + (my - a[1]) * vy) / Math.max(1e-9, vx * vx + vy * vy))), dd = Math.hypot(a[0] + t * vx - mx, a[1] + t * vy - my); if (dd < bd) { bd = dd; best = i; } } a = b; } });
+    return best;
+  }
+  function ovZoom(f, mx, my) { const cell = J.cell, k0 = OV.k, k1 = Math.max(0.01, Math.min(40, k0 * f)); if (mx == null) { mx = OV.W / 2; my = OV.H / 2; }
+    const gx = OV.cx + (mx - OV.W / 2) / (cell * k0), gy = OV.cy - (my - OV.H / 2) / (cell * k0); OV.k = k1; OV.cx = gx - (mx - OV.W / 2) / (cell * k1); OV.cy = gy + (my - OV.H / 2) / (cell * k1); drawOverall(); }
+  function ovOpen(i) { const r = engRuns().runs[i]; if (!r) return; const sh = ovSheetFor(r); if (sh >= 0) { setSheet(sh); PF.base = "grading"; PF.view = "north"; segPick($("planview"), $("planview").querySelector('[data-v="north"]')); } pickRun(i); }
 
   function engCanvas(id, W, H) {
     const cv = $(id), dpr = Math.min(window.devicePixelRatio || 1, 16000 / W), c = cv.getContext("2d"); cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -3919,7 +3983,7 @@ ${text}`;
     if (kind !== "aerial" && kind !== "grading") return null; if (J[kind]) return J[kind];
     if (J[kind + "Err"]) { $("planmsg").textContent = kind === "aerial" ? "No aerial: " + J.aerialErr : J.gradingErr; return null; }
     if (kind === "aerial") wantAerial(); else wantGrading(); $("planmsg").textContent = "Loading image\u2026"; const job = J;
-    if (!job.engWait) { job.engWait = true; setTimeout(() => { job.engWait = false; if (J === job && MOD === "engineering" && PF.pane === "pp") drawEng(); }, 400); } return null;
+    if (!job.engWait) { job.engWait = true; setTimeout(() => { job.engWait = false; if (J === job && MOD === "engineering") { if (PF.pane === "pp") drawEng(); else if (PF.pane === "ov") drawOverall(); } }, 400); } return null;
   }
   function areaImage() {   // the area map as a picture, one pixel a cell, clear outside the limits
     const { nx, ny, reg } = J, cv = document.createElement("canvas"); cv.width = nx; cv.height = ny; const c = cv.getContext("2d"), im = c.createImageData(nx, ny), q = im.data, rgb = J.regions.map(g => hexToRgb(colors[g.type] || colors.other)), oth = hexToRgb(colors.other);
@@ -5050,10 +5114,24 @@ ${text}`;
   $("sheetpick").addEventListener("change", () => { setSheet(+$("sheetpick").value); if (res) drawMap(); if (typeof PF !== "undefined" && PF.base === "grading") drawEng(); }); $("profcsv").addEventListener("click", profCsv); $("profsta").addEventListener("input", () => { if (!PF.run) return; moveCursor(+$("profsta").value / 1000 * PF.run.len); const g = PF.geom, b = $("profscroll"); if (g && PF.s != null) { const x = g.X(PF.s); if (x < b.scrollLeft + 40 || x > b.scrollLeft + b.clientWidth - 40) b.scrollLeft = x - b.clientWidth / 2; } });
   $("planview").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; PF.view = b.dataset.v; segPick($("planview"), b); drawEng(); });
   $("proftabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !PF.run) return; PF.tab = b.dataset.v; profTable(PF.run); });
+  { const cv = $("ovcv"), pos = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [x, y] = pos(e); OV.drag = { x, y, cx: OV.cx, cy: OV.cy, moved: false }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [x, y] = pos(e);
+      if (OV.drag) { const dx = x - OV.drag.x, dy = y - OV.drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) OV.drag.moved = true; if (OV.drag.moved) { OV.cx = OV.drag.cx - dx / (J.cell * OV.k); OV.cy = OV.drag.cy + dy / (J.cell * OV.k); cv.style.cursor = "grabbing"; if (!OV.raf) OV.raf = requestAnimationFrame(() => { OV.raf = 0; drawOverall(); }); } return; }
+      const h = ovHit(x, y); cv.style.cursor = h >= 0 ? "pointer" : "grab"; if (h !== OV.hover) { OV.hover = h; drawOverall(); } });
+    cv.addEventListener("pointerup", (e) => { const d0 = OV.drag; OV.drag = null; cv.style.cursor = "grab"; if (d0 && !d0.moved) { const [x, y] = pos(e), h = ovHit(x, y); if (h >= 0) ovOpen(h); } });
+    cv.addEventListener("pointerleave", () => { if (!OV.drag && OV.hover !== -1) { OV.hover = -1; drawOverall(); } });
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = pos(e); ovZoom(e.deltaY < 0 ? 1.25 : 0.8, x, y); }, { passive: false });
+    cv.addEventListener("keydown", (e) => { const st = 60 / (J.cell * OV.k); let ok = true;
+      if (e.key === "ArrowLeft") OV.cx -= st; else if (e.key === "ArrowRight") OV.cx += st; else if (e.key === "ArrowUp") OV.cy += st; else if (e.key === "ArrowDown") OV.cy -= st; else if (e.key === "+" || e.key === "=") { ovZoom(1.25); return e.preventDefault(); } else if (e.key === "-") { ovZoom(0.8); return e.preventDefault(); } else if (e.key === "Enter" && OV.hover >= 0) { ovOpen(OV.hover); return; } else ok = false;
+      if (ok) { e.preventDefault(); drawOverall(); } });
+    $("ov-in").addEventListener("click", () => ovZoom(1.4)); $("ov-out").addEventListener("click", () => ovZoom(1 / 1.4)); $("ov-fit").addEventListener("click", () => { OV.fit = true; drawOverall(); });
+    $("ov-sys").addEventListener("change", (e) => { const t = e.target; if (!t.dataset.sys) return; if (t.checked) OV.off.delete(t.dataset.sys); else OV.off.add(t.dataset.sys); drawOverall(); });
+    $("ov-base").addEventListener("change", () => { const v = $("ov-base").value; if (/^sheet:/.test(v)) { setSheet(+v.slice(6)); OV.base = "grading"; } else OV.base = v; drawOverall(); }); }
   $("eng-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; PF.pane = b.dataset.v; segPick($("eng-tabs"), b); renderEngineering(); });
   $("engtable").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-i]"); if (tr) { pickRun(+tr.dataset.i); window.scrollTo(0, 0); } });
   ["pointermove", "pointerdown"].forEach(k => { $("profcv").addEventListener(k, profHover); $("plancv").addEventListener(k, planHover); }); $("plancv").addEventListener("click", planClick);
-  window.addEventListener("resize", () => { if (MOD === "engineering" && hasJob() && PF.pane === "pp" && $("profscroll").clientWidth !== PF.w) drawEng(); });
+  window.addEventListener("resize", () => { if (MOD === "engineering" && hasJob() && PF.pane === "pp" && $("profscroll").clientWidth !== PF.w) drawEng(); else if (MOD === "engineering" && hasJob() && PF.pane === "ov") drawOverall(); });
   $("areadz0").addEventListener("click", () => { if (!J || !state.rdz) return; state.rdz = state.rdz.map(() => 0); applyAreaDz(); syncInputs(); render(); scheduleSync(); $("status").textContent = "Areas back to plan grade."; });
   $("reset").addEventListener("click", () => { if (!J) return; state = defaults(); applyAreaDz(); buildSections(); syncInputs(); render(); $("status").textContent = "Job defaults restored."; });
   $("copy").addEventListener("click", () => {
