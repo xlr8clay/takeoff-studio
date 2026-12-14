@@ -346,7 +346,7 @@ const STUDIO_JOBS = [
     scenarioKey: 'plans-2026-09-23',
     scenarioRole: 'site',
     sort: 20,
-    modelRev: 6,
+    modelRev: 7,
     aerial: 'unicorn_aerial.png',
     projectFlags: ['plans only: placed on Texas South Central grid (EPSG:2278) from one control pair on C1100 and the north arrow, 5 ft cells', 'existing ground is the Phase 1 mass-grading DESIGN surface (C001), not field verified', 'no geotechnical report supplied (Terracon 96255207 cited): building pad 12 in and gravel 6 in are placeholders', 'finish surface from the 1 ft contours: against 870 plan spot grades median -0.10 ft, 90th percentile 3.0 ft', '3D pipes follow finish grade at a typical depth, not the keyed inverts: the engineering checks and clash list test the model', '5,860 LF of medium voltage duct bank has no profile in this set (C1007-C1009 missing): carried at the largest section, confirm', 'missing sheets: C317, C444, C446, C447, C885, C1007-C1009'],
     extraFlags: [],
