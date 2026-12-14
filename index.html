@@ -1049,9 +1049,17 @@ td.exp { color: var(--err) }
 <section class="mod" id="mod-earth" data-mod="earth" hidden>
   <div class="modhead">
     <div class="ttl"><h1>3D Earth exports</h1><p class="sub">Pick any site in the world, build its terrain in 3D, and export contours (DXF), points (CSV) or an image. USGS 3DEP lidar in the US, global terrain elsewhere. Not tied to the open job.</p></div>
-    <div class="acts"><a href="earth3d.html" target="_blank" rel="noopener">Open in its own window</a></div>
+    <div class="acts"><a id="earth-own" href="earth3d.html" target="_blank" rel="noopener">Open in its own window</a></div>
   </div>
   <iframe id="earthframe" title="3D Earth terrain generator" style="display:block;width:100%;height:calc(100vh - 190px);min-height:620px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)"></iframe>
+  <div id="earth-off" hidden>
+    <div class="panel" style="max-width:640px">
+      <h2>Opens on the company site</h2>
+      <p style="margin:0 0 10px">This shared page is not allowed to download map and elevation data, so the terrain tool cannot run inside it.</p>
+      <p style="margin:0 0 10px"><a href="https://wpm-takeoff-studio.onrender.com/earth3d.html" target="_blank" rel="noopener" style="font-weight:600">Open 3D Earth exports</a></p>
+      <p class="hint" style="margin:0">No sign-in is needed there. Contours, points and the image download from that page.</p>
+    </div>
+  </div>
 </section>
 
 <section class="mod" id="mod-secretary" data-mod="secretary" hidden>
@@ -5082,7 +5090,7 @@ ${text}`;
     try { sessionStorage.setItem("wpm-mod", m); } catch (e) {}
     if (!quiet) { try { history.replaceState(null, "", "#" + m); } catch (e) {} }
     if (m === "model") window.dispatchEvent(new Event("resize"));
-    if (m === "earth") { const f = $("earthframe"); if (f && !f.getAttribute("src")) f.src = "earth3d.html"; }
+    if (m === "earth") { const f = $("earthframe"), off = /claudeusercontent|claude\.ai/.test(location.host) || window.__earthOff; $("earth-off").hidden = !off; f.style.display = off ? "none" : "block"; if (off) $("earth-own").href = "https://wpm-takeoff-studio.onrender.com/earth3d.html"; else if (!f.getAttribute("src")) f.src = "earth3d.html"; }
     renderModules(); if (m === "signin" && isAdmin()) { loadWorker(); loadSetup(); }
   }
   function renderModules() {
