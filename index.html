@@ -1368,10 +1368,29 @@ td.exp { color: var(--err) }
   function b64(s, T) { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); }
   function bytesB64(arr) { const u = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
 
+  // Pressure pipe drawn from plan linework comes as loose pieces: the line type is dashed, and fittings leave a gap.
+  // A pipe end that stops short is run on to the pipe it points at: the facing end of another piece within 80 ft, or
+  // the side of another pipe within 12 ft (a tee). Ends that point nowhere (hydrant leads, services) are left alone.
+  function closePipeGaps(U, cell) {
+    if (!U || !Array.isArray(U.pipes) || U.gapsClosed != null) return U; const SYS = { water: 1, reclaim: 1, process: 1 }, c = cell || 1; let n = 0;
+    const out = (p, e) => { const P = p.p, a = P[e ? P.length - 1 : 0]; let b = a; for (let k = 1; k < P.length; k++) { b = P[e ? P.length - 1 - k : k]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) * c > 0.5) break; } const m = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [(a[0] - b[0]) / m, (a[1] - b[1]) / m]; };
+    const near = (P, x, y) => { let bd = Infinity, q = null; for (let k = 0; k + 1 < P.length; k++) { const A = P[k], B = P[k + 1], vx = B[0] - A[0], vy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * vx + (y - A[1]) * vy) / Math.max(1e-12, vx * vx + vy * vy))), px = A[0] + t * vx, py = A[1] + t * vy, d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; q = [px, py, A[2] + t * (B[2] - A[2])]; } } return [bd * c, q]; };
+    Object.keys(SYS).forEach(sys => {
+      const G = U.pipes.filter(p => p.sys === sys && Array.isArray(p.p) && p.p.length > 1 && !p.existing);
+      G.forEach(p => [0, 1].forEach(e => {
+        const a = p.p[e ? p.p.length - 1 : 0], u = out(p, e); let best = null, touch = false;
+        for (const o of G) { if (o === p) continue; const [d, q] = near(o.p, a[0], a[1]); if (d < 0.3) { touch = true; break; } if (d > 80) continue;
+          [0, 1].forEach(f => { const b = o.p[f ? o.p.length - 1 : 0], gx = b[0] - a[0], gy = b[1] - a[1], g = Math.hypot(gx, gy), v = out(o, f); if (g * c <= 80 && g > 0 && (gx * u[0] + gy * u[1]) / g > 0.94 && -(gx * v[0] + gy * v[1]) / g > 0.94 && (!best || g * c < best[0])) best = [g * c, [b[0], b[1], b[2] - (o.d - p.d) / 24]]; });
+          if (d <= 12) { const gx = q[0] - a[0], gy = q[1] - a[1], g = Math.hypot(gx, gy) || 1; if ((gx * u[0] + gy * u[1]) / g > 0.7 && (!best || d < best[0])) best = [d, [q[0], q[1], q[2] - (o.d - p.d) / 24]]; } }
+        if (touch || !best) return; const pt = [Math.round(best[1][0] * 100) / 100, Math.round(best[1][1] * 100) / 100, Math.round(best[1][2] * 100) / 100]; if (e) p.p.push(pt); else p.p.unshift(pt); n++;
+      }));
+    });
+    U.gapsClosed = n; return U;
+  }
   function jobFromExport(D) {
     const j = { name: D.name, sub: `${D.frame} \u00b7 ${fmt(D.nx)} \u00d7 ${fmt(D.ny)} cells at ${D.cell} ft`, nx: D.nx, ny: D.ny, x0: D.x0, y0: D.y0, cell: D.cell, zbase: D.zbase,
       eg: b64(D.eg, Int16Array), fg: b64(D.fg, Int16Array), reg: b64(D.reg, Uint8Array), dist10: b64(D.dist10, Uint8Array), near: b64(D.near, Uint8Array),
-      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, sheets: D.sheets || null, utilities: D.utilities || null, util3d: D.util3d || null, profiles: D.profiles || null, sequence: D.sequence || null, context3d: !!D.context3d, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
+      regions: D.regions.map(r => ({ name: r.name, type: r.type, section_in: r.section_in, rings: r.rings, moisture_in: r.moisture_in, finish_elev: r.finish_elev })), limitsRings: D.limits, crs: D.crs || null, crsName: D.crs_name || null, aerialUrl: D.aerial || null, gradingUrl: D.grading || null, gradingLabel: D.grading_label || null, gradingNote: D.grading_note || null, sheets: D.sheets || null, utilities: D.utilities || null, util3d: closePipeGaps(D.util3d || null, D.cell), profiles: D.profiles || null, sequence: D.sequence || null, context3d: !!D.context3d, extras: D.extras || null, bid: D.bid || null, xsec: D.xsec ? b64(D.xsec, Int16Array) : null, phase: D.phase ? b64(D.phase, Uint8Array) : null, phaseNames: D.phase_names || null, sourceDoc: D, DS: Math.max(1, Math.min(4, Math.round(2600 / Math.max(D.nx, D.ny)))),
       defaults: { strip: D.spec.strip_in, shrink: 0, swell: 0, moist: 6, overbuild: 1 },
       basis: D.basis || [
         "Surfaces: existing ground from the C-GRAD-PL survey contours and shots; finish grade from the plan's 3D feature lines, 183 spot grades and contours. Both are constrained TINs sampled on a 1 ft grid, Texas South Central state plane feet.",
