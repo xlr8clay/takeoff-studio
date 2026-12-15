@@ -368,9 +368,9 @@ const STUDIO_JOBS = [
     scenarioKey: 'site14-cad',
     scenarioRole: 'site',
     sort: -1,
-    modelRev: 1,
+    modelRev: 2,
     aerial: 'tesla_dc_aerial.png',
-    projectFlags: ['utilities model: the CAD has no existing ground, so existing = finish grade and earthwork is zero', 'shows all of Site 14 as drawn, not the WO2 contract scope', 'water, reclaimed, process and wastewater depths from as-built top-of-pipe shots where they sit on the line; the rest at assumed cover', 'storm sizes from the CAD pipe-wall lines; storm depths at typical plan cover, not the labelled inverts', 'the clash check reflects assumed depths: places to look, not findings'],
+    projectFlags: ['utilities model: the CAD has no existing ground, so existing = finish grade and earthwork is zero', 'shows all of Site 14 as drawn, not the WO2 contract scope', 'water, reclaimed, process and wastewater depths from as-built top-of-pipe shots where they sit on the line; the rest at assumed cover', 'storm sizes from the CAD pipe-wall lines; storm depths at typical plan cover, not the labelled inverts', 'the clash check reflects assumed depths: places to look, not findings', 'duct banks: WRF-ELEC-1, -3 and -4 at the cooling tower (395 LF) set on their printed profile C-660-01 (conduit flowlines by station; vaults tied to the CAD by rim elevation; cover matches the printed 1.8-2.0 ft); WRF-ELEC-2, 2A and 2B could not be tied to the CAD and the other 8,561 LF of banks have no profile in the set (marked reference only / by others), so they stay at an assumed 3 ft cover'],
     extraFlags: [],
   },
 ];
