@@ -65,20 +65,6 @@ const STUDIO_JOBS = [
     projectFlags: ['place is only what the job name says: San Marcos TX (Crystal River)', 'no aerial file shipped with this job'],
   },
   {
-    key: 'dunant',
-    file: 'dunant.json',
-    projectId: 'proj-dunant',
-    projectName: 'McKinney Dunant Union',
-    location: '7201 Dunant Way, Austin TX',
-    versionId: 'ew-dunant',
-    scenarioKey: 'dunant',
-    scenarioRole: 'site',
-    sort: 3,
-    aerial: 'dunant_aerial.png',
-    grading: 'dunant_grading.png',
-    projectFlags: ['phase names are in the grid; per-phase cut and fill are not in the file'],
-  },
-  {
     key: 'alamo-base',
     file: 'alamo_base.json',
     projectId: 'proj-alamo-church-p7',
@@ -389,4 +375,10 @@ const STUDIO_JOBS = [
   },
 ];
 
-module.exports = { STUDIO_JOBS, BUCEES_PROJECT_ID, INNOVATION_REF_FLAG };
+// Jobs taken off the studio. The import soft-deletes the version and its project (deleted_at, logged in activity_log),
+// so a database that already holds them stops listing them; restore() brings one back.
+const RETIRED_JOBS = [
+  { versionId: 'ew-dunant', projectId: 'proj-dunant', reason: 'McKinney Dunant Union removed from the studio on 2026-12-15 at the estimator\'s request' },
+];
+
+module.exports = { STUDIO_JOBS, RETIRED_JOBS, BUCEES_PROJECT_ID, INNOVATION_REF_FLAG };

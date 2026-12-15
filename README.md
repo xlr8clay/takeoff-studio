@@ -48,7 +48,6 @@ Example equipment rates ship in the page so the sheet has a shape. They are not 
 | `data.json` | Building 820 Parking Lot - Brooks City Base | That is the `name` inside the file. The filename is only historical. |
 | `bucees.json` | Existing Buc-ee's #49 sample (`ce08cc827c`) | Same job as the sample bid. The grid is an earthwork version, not a second project. |
 | `va.json` | VA CBOC San Marcos TX | One site model. |
-| `dunant.json` | McKinney Dunant Union, 7201 Dunant Way, Austin TX | One project. Phase names are stored. Per-phase cut and fill are not in the file, so those quantities stay null until the page computes them. |
 | `alamo_base.json`, `alamo_alt.json` | One project, Alamo Church Phase 7 | Base (C3.00) and east alternate (C3.10) are two scenarios on one project. The job picker still lists both. |
 | `innovation.json`, `innovation_p2.json`, `innovation_p3.json` | One project, Innovation Building #2, 1222 Kelly Pkwy, San Antonio TX | Three grids: the Phases 2 and 3 model, Phase 2, and Phase 3. There is no phase 1 file. The same `cut_cy` / `fill_cy` pair is written on each version because each file states it; it may describe the overall model. |
 
@@ -110,7 +109,8 @@ Anyone signed in can upload documents and say what should be done with them. The
 - Innovation phases 2 and 3 are one project with three earthwork versions. There is no phase 1 file.
 - `data.json` is Building 820 Parking Lot at Brooks City Base.
 - New studio projects have no estimator, no region, and no bid outcome. `TX-HEB` is the rate-library market, not a job region, so it is not copied onto Texas jobs.
-- The address strings stored on Dunant and Innovation are taken from the job file names.
+- The address strings stored on Innovation are taken from the job file names.
+- McKinney Dunant Union was taken off the studio on 2026-12-15: `RETIRED_JOBS` in `db/studio-catalog.js` soft-deletes its version and project on the next import (logged; `restore` brings it back).
 - City is not stored for Alamo, the VA clinic, or Brooks beyond the words already in the job name.
 - The studio's example crew rates are not written into the HEB library.
 - A project outcome is one row per project, so the Alamo base and alternate share it. The control is labeled "Project outcome".

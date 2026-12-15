@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { freshRepo, n } = require('./helpers');
-const { importStudio } = require('../db/import-studio');
+const { importStudio, retireStudio } = require('../db/import-studio');
 const { STUDIO_JOBS } = require('../db/studio-catalog');
 const { runWithContext } = require('../db/context');
 
@@ -11,9 +11,9 @@ const root = path.join(__dirname, '..');
 
 test('studio catalog covers every shipped job file once', () => {
   const files = STUDIO_JOBS.map((j) => j.file).sort();
-  assert.deepEqual(files, ['alamo_alt.json', 'alamo_base.json', 'aus02.json', 'bucees.json', 'carrizo_1c.json', 'carrizo_1d.json', 'data.json', 'dunant.json', 'hmt.json', 'innovation.json', 'innovation_p2.json', 'innovation_p3.json', 'lytle_project1.json', 'methodist_garage.json', 'rudeloff.json', 'stony.json', 'tesla_dc.json', 'thomas.json', 'thomas_cottonwood.json', 'thomas_sewer.json', 'thomas_tillman.json', 'unicorn.json', 'va.json']);
+  assert.deepEqual(files, ['alamo_alt.json', 'alamo_base.json', 'aus02.json', 'bucees.json', 'carrizo_1c.json', 'carrizo_1d.json', 'data.json', 'hmt.json', 'innovation.json', 'innovation_p2.json', 'innovation_p3.json', 'lytle_project1.json', 'methodist_garage.json', 'rudeloff.json', 'stony.json', 'tesla_dc.json', 'thomas.json', 'thomas_cottonwood.json', 'thomas_sewer.json', 'thomas_tillman.json', 'unicorn.json', 'va.json']);
   const projects = new Set(STUDIO_JOBS.map((j) => j.projectId));
-  assert.equal(projects.size, 16); // sample Buc-ee's plus fifteen new projects
+  assert.equal(projects.size, 15); // sample Buc-ee's plus fourteen new projects (Dunant retired)
   assert.equal(STUDIO_JOBS.filter((j) => j.projectId === 'proj-alamo-church-p7').length, 2);
   assert.equal(STUDIO_JOBS.filter((j) => j.projectId === 'proj-innovation-b2').length, 3);
   assert.equal(STUDIO_JOBS.filter((j) => j.projectId === 'proj-thomas-westpointe').length, 4);
@@ -23,7 +23,7 @@ test('import is idempotent and does not move the Buc-ee\'s sample tie-out', { ti
   const repo = await freshRepo({ withSeed: true });
   try {
     const first = await runWithContext({ request_id: 'import-1', employee_id: 'emp-clay' }, () => importStudio(repo, { root }));
-    assert.equal(first.length, 23);
+    assert.equal(first.length, 22);
     assert.equal(first.filter((r) => r.skipped).length, 0);
     const before = await repo.handle.query('select count(*)::int n from activity_log');
     const second = await runWithContext({ request_id: 'import-2' }, () => importStudio(repo, { root }));
@@ -32,16 +32,16 @@ test('import is idempotent and does not move the Buc-ee\'s sample tie-out', { ti
     assert.equal(after[0].n, before[0].n);
 
     const projects = await repo.handle.query('select id, name from projects where deleted_at is null order by id');
-    assert.equal(projects.length, 16);
+    assert.equal(projects.length, 15);
     const names = Object.fromEntries(projects.map((p) => [p.id, p.name]));
     assert.equal(names['proj-brooks-820'], 'Building 820 Parking Lot - Brooks City Base');
     assert.equal(names['proj-alamo-church-p7'], 'Alamo Church Phase 7');
     assert.equal(names['proj-innovation-b2'], 'Innovation Building #2 - Innovation Industrial Park');
-    assert.match(names['proj-dunant'], /Dunant/);
+    assert.equal(names['proj-dunant'], undefined);
     assert.match(names.ce08cc827c, /Buc-ee/);
 
     const versions = await repo.handle.query('select project_id, scenario_key, scenario_role from ew_versions where deleted_at is null order by sort_order');
-    assert.equal(versions.length, 23);
+    assert.equal(versions.length, 22);
     assert.deepEqual(versions.filter((v) => v.project_id === 'proj-alamo-church-p7').map((v) => v.scenario_role), ['base', 'alternate']);
     assert.equal(versions.filter((v) => v.project_id === 'proj-innovation-b2').length, 3);
 
@@ -94,6 +94,28 @@ test('a catalog modelRev bump replaces a studio-edited grid; without it the edit
     assert.equal(JSON.parse(row.extra).model_rev, 2);
     const again = await runWithContext({ request_id: 'mr-4' }, () => repo.importStudioVersion({ ...job, modelRev: 2 }, { gridBytes: changed }));
     assert.equal(again.skipped, true);
+  } finally {
+    await repo.close();
+  }
+});
+
+test('retired jobs are soft-deleted once, logged, and can be restored', { timeout: 120000 }, async () => {
+  const repo = await freshRepo({ withSeed: false });
+  try {
+    const job = STUDIO_JOBS.find((j) => j.file === 'tesla_dc.json');
+    await runWithContext({ request_id: 'r-import', employee_id: 'emp-clay' }, () => importStudio(repo, { root, jobs: [job] }));
+    const retired = [{ versionId: job.versionId, projectId: job.projectId, reason: 'test' }];
+    const first = await runWithContext({ request_id: 'r-1' }, () => retireStudio(repo, { retired }));
+    assert.deepEqual(first, [{ key: job.versionId, retired: true }]);
+    const live = await repo.handle.query('select count(*)::int n from ew_versions where id = $1 and deleted_at is null', [job.versionId]);
+    assert.equal(live[0].n, 0);
+    assert.equal(await repo.get('projects', job.projectId), null);
+    const logged = await repo.handle.query("select count(*)::int n from activity_log where action = 'delete' and entity_id in ($1, $2)", [job.versionId, job.projectId]);
+    assert.equal(logged[0].n, 2);
+    const again = await runWithContext({ request_id: 'r-2' }, () => retireStudio(repo, { retired }));
+    assert.deepEqual(again, [{ key: job.versionId, retired: false }]);
+    await runWithContext({ request_id: 'r-3' }, () => repo.restore('projects', job.projectId));
+    assert.ok(await repo.get('projects', job.projectId));
   } finally {
     await repo.close();
   }
