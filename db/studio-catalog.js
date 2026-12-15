@@ -338,6 +338,23 @@ const STUDIO_JOBS = [
     extraFlags: [],
   },
   {
+    // Sparks Basin: El Paso County Sparks Arroyo A1-A3 SSA1 Regional Basin, bid 27-001 (AECOM, sealed 9/18/2026; 37 sheets
+    // with no text layer). Existing from the survey contours on C2.0, finish from the proposed contours and 250 tabled spots.
+    key: 'sparks-basin',
+    file: 'sparks_basin.json',
+    projectId: 'proj-sparks-basin',
+    projectName: 'Sparks Basin - Sparks Arroyo A1-A3 SSA1 Regional Basin',
+    location: 'Socorro TX (El Paso County)',
+    versionId: 'ew-sparks-basin',
+    scenarioKey: 'bid-27-001',
+    scenarioRole: 'site',
+    sort: -3,
+    modelRev: 1,
+    aerial: 'sparks_basin_aerial.png',
+    projectFlags: ['bids 12/17/2026 at 2:00 PM Mountain', 'bid excavation conflicts: 627,492 CY on the IonWave lines, 630,209 CY on the solicitation form; the model gives 632,457 CY to finish grade', 'all spoil haul-off is subsidiary to the excavation item; specs conflict on whether surplus can stay on Owner property', 'fat clay must be segregated and wasted: about 84,000 CY is our interpolation of 11 borings, not a report quantity', 'geotech was written for a 3655 floor; the plans show 3651', 'no strip, shrink or swell carried: none is given', 'no prices: the bid documents carry none'],
+    extraFlags: [],
+  },
+  {
     // AUS02 DC: Rowan Digital Infrastructure, 1707 Bob White Rd, Temple TX (Langan civil, HITT GC; 90% Issued For Permit
     // set dated 07/23/2026, 92 civil sheets with no text layer and no civil CAD). Contours read from the boxed labels;
     // existing ground is USGS 3DEP lidar. First in the job list.
