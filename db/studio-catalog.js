@@ -352,6 +352,24 @@ const STUDIO_JOBS = [
     extraFlags: [],
   },
   {
+    // AUS02 DC: Rowan Digital Infrastructure, 1707 Bob White Rd, Temple TX (Langan civil, HITT GC; 90% Issued For Permit
+    // set dated 07/23/2026, 92 civil sheets with no text layer and no civil CAD). Contours read from the boxed labels;
+    // existing ground is USGS 3DEP lidar. First in the job list.
+    key: 'aus02',
+    file: 'aus02.json',
+    projectId: 'proj-aus02-dc',
+    projectName: 'AUS02 DC - Rowan data center',
+    location: 'Temple TX (Bell County)',
+    versionId: 'ew-aus02',
+    scenarioKey: 'ifp-2026-07-23',
+    scenarioRole: 'site',
+    sort: -2,
+    modelRev: 1,
+    aerial: 'aus02_aerial.png',
+    projectFlags: ['plans only: the PDF has no text layer and there is no civil CAD; CG100 placed on Texas Central grid (EPSG:2277) by its existing contours against lidar, 5 ft cells', 'existing ground is USGS 3DEP lidar from before AUS01 work: get a current topo (AUS01 stockpile of 1,490,400 CY)', 'finish surface from OCR of the contour labels: against 217 plan spot grades median +0.03 ft, about 78% within 0.5 ft', 'Storm Basin 2 modelled from plan values (CG200 would not tie): bottom 515.2, 3:1 sides to 520.5', 'north berm west mound under-built: model tops out at 594 vs the 613 crest on BG100', 'geotech pad prep (6-7 ft imported select fill) applied to the building and the WHOLE gravel yard: confirm scope', 'missing sheets: CG105, CG109'],
+    extraFlags: [],
+  },
+  {
     // Tesla DC: WPM job 26-34, Giga Texas Site 14 (Cortex 2 DC2 with the AWTF and reclaimed water storage tanks).
     // A utilities model from the Site 14 CAD: pipe depths from the as-built survey shots, storm at typical plan cover.
     // No existing ground in the CAD, so no earthwork. sort -1 puts it first in the job list.
