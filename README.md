@@ -110,7 +110,7 @@ Anyone signed in can upload documents and say what should be done with them. The
 - `data.json` is Building 820 Parking Lot at Brooks City Base.
 - New studio projects have no estimator, no region, and no bid outcome. `TX-HEB` is the rate-library market, not a job region, so it is not copied onto Texas jobs.
 - The address strings stored on Innovation are taken from the job file names.
-- McKinney Dunant Union was taken off the studio on 2026-12-15: `RETIRED_JOBS` in `db/studio-catalog.js` soft-deletes its version and project on the next import (logged; `restore` brings it back).
+- McKinney Dunant Union and Sparks Basin were taken off the studio on 2026-12-15: `RETIRED_JOBS` in `db/studio-catalog.js` soft-deletes each one's version and project on the next import (logged; `restore` brings one back).
 - City is not stored for Alamo, the VA clinic, or Brooks beyond the words already in the job name.
 - The studio's example crew rates are not written into the HEB library.
 - A project outcome is one row per project, so the Alamo base and alternate share it. The control is labeled "Project outcome".
