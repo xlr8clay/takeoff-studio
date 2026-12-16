@@ -33,6 +33,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'brooks',
     scenarioRole: 'site',
     sort: 0,
+    // modelRev 2 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 2,
     aerial: 'data_aerial.png',
     grading: null,
     projectFlags: ['city is not stated beyond the name Brooks City Base', 'region left null; TX-HEB is the rate library, not this job'],
@@ -101,6 +103,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'phases-2-3',
     scenarioRole: 'site',
     sort: 6,
+    // modelRev 2 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 2,
     aerial: 'innovation_aerial.png',
     grading: 'innovation_grading.png',
     projectFlags: ['one project for the three Innovation grids', 'no phase 1 file is in this set'],
@@ -114,6 +118,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'phase-2',
     scenarioRole: 'phase',
     sort: 7,
+    // modelRev 2 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 2,
     aerial: 'innovation_p2_aerial.png',
     grading: 'innovation_p2_grading.png',
     extraFlags: [INNOVATION_REF_FLAG, 'grid is Phase 2 (Buildings 1-3)'],
@@ -126,6 +132,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'phase-3',
     scenarioRole: 'phase',
     sort: 8,
+    // modelRev 2 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 2,
     aerial: 'innovation_p3_aerial.png',
     grading: 'innovation_p3_grading.png',
     extraFlags: [INNOVATION_REF_FLAG, 'grid is Phase 3 (Buildings 4-7)'],
@@ -140,6 +148,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'stony',
     scenarioRole: 'site',
     sort: 9,
+    // modelRev 2 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 2,
     aerial: 'stony_aerial.png',
     grading: 'stony_grading.png',
     projectFlags: ['geotechnical report cited on S001 is not in the bid documents', 'the file carries its own equipment, crew and production rates from the HeavyBid cost report 26-1-085 (key bid); they are not loaded into the company rate library'],
@@ -183,7 +193,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'project-site',
     scenarioRole: 'site',
     sort: 11,
-    modelRev: 7,
+    // modelRev 8 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 8,
     aerial: null,
     grading: 'thomas_grading.png',
     projectFlags: ['the files carry their own equipment, crew and production rates (HeavyBid cost report 26-1-085 plus estimator rates); they are not loaded into the company rate library', 'utility material prices are Core & Main bid 5283990 (rev 12/2/26, quote rule rev 3); storm structures, select fill, aggregate and erosion control are estimator budget prices (quote THOMAS-BUDGET-2026-12)', 'scope is earthwork and utilities only: paving, curb, flatwork, walls, signals, striping and landscape are by others', 'sales tax 8.25% on materials is set in the bid fees of all four jobs (quote rule rev 2)', 'storm and sewer pipe are split by depth class (0-6, 6-8, 8-10 ft ...): ground to invert from the structure rims and inverts on the plans and the sewer extension profiles'],
@@ -197,7 +208,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'sewer-extension',
     scenarioRole: 'alternate',
     sort: 12,
-    modelRev: 5,
+    // modelRev 6 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 6,
     aerial: null,
     grading: null,
     extraFlags: ['bid form breakout: Sitework - Sewer Extension (offsite public sewer)', 'grid is a 30 ft corridor along the sewer route; pipe split by depth class from the profile ground and invert lines (C8.02-C8.04); the 173 LF in the bored casing is a separate row'],
@@ -243,7 +255,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'segment-1c',
     scenarioRole: 'site',
     sort: 15,
-    modelRev: 2,
+    // modelRev 3 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 3,
     aerial: 'carrizo_1c_aerial.png',
     grading: null,
     projectFlags: ['grids are Texas South Central state plane, surface ft (x 1.00013), 5 ft cells; outside the survey corridor the ground is USGS 3DEP lidar for the picture only', 'access roads follow existing grade (plan FG within about 0.1 ft of EG), so road earthwork is the 9 in base box', 'well pads: existing-ground plane raised by mean proposed spot minus mean existing spot, 4:1 tie-in', 'survey gaps (1C STA 87+40 to 108+20, ends of 1C-02 and 1D-05, well site 5) use the plan profile existing ground', 'valve counts halve the callouts (each appears on the plan and the profile); silt fence and lime tons are estimates', 'not in scope: well drilling, pumps, well head and yard piping, slabs, electrical'],
@@ -257,7 +270,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'segment-1d',
     scenarioRole: 'alternate',
     sort: 16,
-    modelRev: 2,
+    // modelRev 3 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 3,
     aerial: 'carrizo_1d_aerial.png',
     grading: null,
     extraFlags: ['Segment 1D: mainline 24 / 20 / 16 in, laterals 1D-05, 1D-10, 1D-11, well sites 5, 10, 11, roads D, D10, D11, crossings C and D'],
@@ -275,7 +289,8 @@ const STUDIO_JOBS = [
     scenarioKey: 'permit-set',
     scenarioRole: 'site',
     sort: 17,
-    modelRev: 1,
+    // modelRev 2 (2026-12-16): every utility line its own named alignment, water/sewer joined at each bend and tee (3D only; takeoff unchanged).
+    modelRev: 2,
     aerial: 'methodist_garage_aerial.png',
     grading: null,
     projectFlags: ['grid is Texas South Central state plane GRID ft (EPSG:2278, no surface factor), 2 ft cells; outside the survey the ground is USGS 3DEP lidar for the picture only', 'starred C6.0 storm (A1-A12), the rerouted sewer main, gas and electric are installed with the early release package: listed, not priced', 'asphalt sections are the upper end of the C8.0 ranges (geotech has no pavement section): 5 on 8 in heavy, 3 on 6 in light', 'over-excavation of possible fill under Level 1 assumed 5 ft below existing (geotech 2.5-10 ft): ALLOWANCE', 'sub-level dewatering is an allowance; shoring flagged, not priced', 'not in scope: paving materials, walls, garage structure and drilled piers'],
