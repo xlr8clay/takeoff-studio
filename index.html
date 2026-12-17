@@ -8,6 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
+<script src="bim-export.js"></script>
 <style>
 /* Layout: documents in at the top, a review list of what was found, then the quantities, map and tables with a
    sticky control rail. One light theme by decision (the estimator reads this next to plan sheets): cool paper
@@ -490,6 +491,7 @@ td.exp { color: var(--err) }
 #mod-checks .panel > .hint { margin-top: 10px; max-width: 110ch }
 .exlink { background: none; border: 0; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer }
 #ex-pbank { font: inherit; text-transform: none; max-width: 340px }
+#view3d.present #bimbox { display: none }
 </style>
 
 <div id="splash" role="dialog" aria-modal="true" aria-labelledby="sp-title">
@@ -855,6 +857,7 @@ td.exp { color: var(--err) }
     <div id="view3d" hidden>
       <div class="ctl3d">
         <button type="button" id="seq3d" class="primary" title="Opens the Presentation view: a haul plan from the best starting point and the pipe lay order, played start to finish with the equipment on the site">&#9654; Play job sequence</button>
+        <button type="button" id="bim3d" title="Exports pipes, duct banks, structures, existing and finish grade surfaces and the areas to an IFC file for Revit, Navisworks, Civil 3D or other BIM software (plus LandXML for Civil 3D)">Export to BIM (IFC)</button>
         <label>Surface <select id="s3d"><option value="fg">Finish grade</option><option value="sg">Subgrade</option><option value="strip">Stripped existing</option><option value="eg">Existing ground</option></select></label>
         <label>Also show <select id="g3d"><option value="">nothing</option><option value="eg">existing ground</option><option value="strip">stripped existing</option><option value="sg">subgrade</option><option value="fg">finish grade</option></select></label>
         <label>Drape <select id="t3d"><option value="map">the map layer above</option><option value="blend">aerial under the map layer</option><option value="grading">plan overlay over the map layer</option><option value="both">plan overlay over the aerial</option><option value="aerialonly">aerial only</option><option value="flat">shaded only</option></select></label>
@@ -883,6 +886,16 @@ td.exp { color: var(--err) }
       <div class="tablebox clashbox" id="clashbox" hidden><div class="clashhead"><b>Pipe clash check</b><span id="clashsum"></span><button type="button" class="btn" id="clashcsv">Download CSV</button></div>
         <table id="clashtable"><thead><tr><th>#</th><th>Status</th><th>Where</th><th>Pipes</th><th>Clear ft</th><th>Upper pipe cover ft</th><th>E / N</th><th>Note</th></tr></thead><tbody></tbody></table>
         <p class="hint" id="clashnote" style="margin:8px 10px"></p></div>
+      <div class="tablebox clashbox" id="bimbox" hidden><div class="clashhead"><b>BIM export</b><span id="bimsum"></span></div>
+        <div style="padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center">
+          <label><input type="checkbox" id="bim_pipes" checked> Pipes</label><label><input type="checkbox" id="bim_structs" checked> Structures</label><label><input type="checkbox" id="bim_banks" checked> Duct banks</label><label><input type="checkbox" id="bim_conduits" checked> Conduits inside banks</label>
+          <label><input type="checkbox" id="bim_eg" checked> Existing ground</label><label><input type="checkbox" id="bim_fg" checked> Finish grade</label><label><input type="checkbox" id="bim_areas" checked> Areas</label><label><input type="checkbox" id="bim_pads" checked> Building pads</label><label><input type="checkbox" id="bim_marker" checked> Base point marker</label>
+          <label>Surface detail <select id="bim_detail"><option value="light">Light</option><option value="standard" selected>Standard</option><option value="full">Full</option></select></label>
+          <label>Coordinates <select id="bim_coords"><option value="local" selected>Local around a base point (Revit)</option><option value="world">World state plane (Navisworks, Trimble Connect)</option></select></label>
+          <label>Pipe solids <select id="bim_solid"><option value="segments" selected>Segments</option><option value="sweep">Swept</option></select></label>
+          <label><input type="checkbox" id="bim_lx" checked> Also LandXML (Civil 3D pipe networks and surfaces)</label>
+          <button type="button" class="primary" id="bimgo">Download</button></div>
+        <p class="hint" id="bimmsg" style="margin:4px 10px"></p><p class="hint" id="bimcoords" style="margin:4px 10px 8px"></p></div>
       <div class="tablebox seqbox" id="seqbox" hidden>
         <div class="seqctl"><b>Job sequence</b><label>Haul trucks <input type="number" id="seqtrucks" value="4" min="1" max="16" step="1" style="width:56px"></label><label>Pipe crews <select id="seqcrews"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label>Equipment size <select id="seqscale"><option value="1">true size</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label><label class="chk"><input type="checkbox" id="seqcine" checked>Cinematic camera</label><label>Camera <select id="seqdist"><option value="close">close</option><option value="site" selected>site</option><option value="wide">wide</option></select></label><label class="chk"><input type="checkbox" id="seqaer" checked>Aerial</label><label class="chk"><input type="checkbox" id="seqplan" checked>Plan sheet</label><label class="chk"><input type="checkbox" id="seqroutes">All haul routes</label><button type="button" id="seqpick">Pick site entrance</button><button type="button" id="seqcsv">Download haul plan CSV</button><label>Video <select id="seqres"><option value="720">1280 x 720</option><option value="1080" selected>1920 x 1080</option></select></label><button type="button" id="seqvideo" title="Plays the job from the start with the cinematic camera and saves it as a video file (keep this tab in front while it records)">Export video</button><button type="button" id="seqexit">Back to 3D</button></div>
         <div class="seqsum" id="seqsum"></div>
@@ -5462,6 +5475,48 @@ ${text}`;
     } catch (er) { $("status").textContent = "CAD export failed: " + (er && er.message || er); console.error(er); }
     finally { btn.disabled = false; }
   }
+  // BIM export (bim-export.js, window.BIMX): the model as shown, to IFC4 for Revit / Navisworks / Civil 3D / Trimble, plus LandXML.
+  const BIM_KEY = "wpm_bim_export_v1", BIM_BOX = ["pipes", "structs", "banks", "conduits", "eg", "fg", "areas", "pads", "marker"];
+  function bimOpts() {
+    const o = { detail: $("bim_detail").value, coords: $("bim_coords").value, pipeSolid: $("bim_solid").value, format: $("bim_lx").checked ? "ifc+landxml" : "ifc" };
+    BIM_BOX.forEach(k => { o[k] = $("bim_" + k).checked; }); if (o.conduits) o.conduits = "auto"; return o;
+  }
+  function bimEnv() { return { surfZ, SOFT, SYSN, U3C, colors, ZONES, proj4: window.proj4, stationFrame: typeof isStationFrame === "function" ? isStationFrame() : false, state, res, classify: window.ENGX && ENGX.classify, effectivePipes: typeof effectivePipes === "function" ? effectivePipes : null }; }
+  function bimPanelSync() {
+    try { const o = JSON.parse(localStorage.getItem(BIM_KEY) || "null"); if (o) { BIM_BOX.forEach(k => { if (k in o) $("bim_" + k).checked = !!o[k]; }); ["detail", "coords", "solid"].forEach(k => { if (o[k]) $("bim_" + k).value = o[k]; }); if ("lx" in o) $("bim_lx").checked = !!o.lx; } } catch (e) {}
+    const U = J && J.util3d, P = U && U.pipes || [], nb = P.filter(p => p.shape === "bank").length, np = P.length - nb, ns = U && U.structs ? U.structs.length : 0;
+    $("bim_pipes").disabled = !np; $("bim_banks").disabled = !nb; $("bim_conduits").disabled = !nb; $("bim_structs").disabled = !ns;
+    $("bimsum").textContent = J ? ` ${np} pipes, ${nb} duct banks, ${ns} structures` : "";
+    try { const c = window.BIMX && J ? BIMX.resolveCRS(J, ZONES) : null; $("bimcoords").textContent = c ? `Coordinates: ${c.name}${c.epsg ? " (EPSG:" + c.epsg + ")" : ""}${c.surface ? ", surface coordinates scaled to grid by " + c.scale.toPrecision(10) : ""}. Local export puts the model around a base point with an IfcMapConversion to the state plane grid.` : "Coordinates: no coordinate system on this job; the export is in the job's own frame."; } catch (e) { $("bimcoords").textContent = ""; }
+  }
+  async function bimExport() {
+    if (!J) return; const msg = (t) => { $("bimmsg").textContent = t; }, btn = $("bimgo");
+    if (!window.BIMX) { msg("bim-export.js did not load, so the export is not available here."); return; }
+    btn.disabled = true; msg("Building the model..."); await new Promise(r => setTimeout(r, 30));
+    try {
+      const opts = bimOpts();
+      try { localStorage.setItem(BIM_KEY, JSON.stringify(Object.assign({}, opts, { solid: opts.pipeSolid, lx: opts.format !== "ifc" }))); } catch (e) {}
+      const moved = (state.rdz || []).map((v, i) => v ? `_area${i + 1}_${v > 0 ? "up" : "down"}${Math.abs(v)}ft` : "").join("");
+      const stem = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 50)}${moved}`; opts.stem = stem;
+      const M = BIMX.modelFromJob(J, opts, bimEnv());
+      const ifc = await BIMX.writeIFCAsync(M, opts, p => msg(`Writing the IFC file... ${p || ""}`));
+      const files = [{ name: stem + ".ifc", bytes: ifc }];
+      if (opts.format !== "ifc") files.push({ name: stem + "_civil3d.xml", bytes: BIMX.writeLandXML(M) });
+      files.push({ name: stem + "_README.txt", bytes: BIMX.readme(M, opts) });
+      msg("Zipping..."); const blob = new Blob([await BIMX.zipFiles(files)], { type: "application/zip" }), filename = stem + "_BIM.zip";
+      const c = M.counts || {}, w = (M.diag && M.diag.warnings || []).length, zc = M.diag && M.diag.zConvText ? " " + M.diag.zConvText : "";
+      const sum = `${(blob.size / 1e6).toFixed(1)} MB zip: ${M.pipes.length} pipes, ${M.banks.length} duct banks, ${M.structs.length} structures, ${M.surfaces.length} surfaces${w ? `, ${w} warnings (see the README)` : ""}.${zc}`;
+      const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+      if (dl) {
+        try { await dl.save({ filename, data: blob }); msg(`Saved ${filename}, ${sum}`); }
+        catch (er) { msg(er && er.code === "declined" ? "BIM file not saved (the save was declined)." : `BIM file could not be saved here (${(er && (er.code || er.message)) || "unknown error"}).`); }
+      } else {
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        msg(`Downloaded ${filename}, ${sum}`);
+      }
+    } catch (er) { msg("BIM export failed: " + (er && er.message || er)); console.error(er); }
+    finally { btn.disabled = false; }
+  }
   function buildAreaDz() {
     const box = $("areadz"); box.innerHTML = ""; const show = !!(J && J.regions.length); $("areadzpanel").hidden = !show; if (!show) return;
     if (!state.rdz || state.rdz.length !== J.regions.length) state.rdz = J.regions.map((r, i) => (state.rdz && state.rdz[i]) || 0);
@@ -5497,6 +5552,8 @@ ${text}`;
   $("zero").addEventListener("click", () => { if (!J) return; state.dz = 0; syncInputs(); render(); $("status").textContent = "Plan grade as drawn."; });
   $("tieslope").addEventListener("input", () => { const v = parseFloat($("tieslope").value); if (!J || isNaN(v) || v < 0.5) return; state.tie = v; applyAreaDz(); render(); scheduleSync(); });
   $("dxfout").addEventListener("click", saveDXF);
+  $("bim3d").addEventListener("click", () => { const b = $("bimbox"); b.hidden = !b.hidden; if (!b.hidden) bimPanelSync(); });
+  $("bimgo").addEventListener("click", bimExport);
   $("profrun").addEventListener("change", () => pickRun(+$("profrun").value)); $("eng-prev").addEventListener("click", () => pickRun(engRuns().sel - 1)); $("eng-next").addEventListener("click", () => pickRun(engRuns().sel + 1));
   $("profzoom").addEventListener("change", drawEng); $("planbase").addEventListener("change", () => { const v = $("planbase").value; if (/^sheet:/.test(v)) { setSheet(+v.slice(6)); PF.base = "grading"; } else PF.base = v; drawEng(); });
   $("sheetpick").addEventListener("change", () => { setSheet(+$("sheetpick").value); if (res) drawMap(); if (typeof PF !== "undefined" && PF.base === "grading") drawEng(); }); $("profcsv").addEventListener("click", profCsv); $("profsta").addEventListener("input", () => { if (!PF.run) return; moveCursor(+$("profsta").value / 1000 * PF.run.len); const g = PF.geom, b = $("profscroll"); if (g && PF.s != null) { const x = g.X(PF.s); if (x < b.scrollLeft + 40 || x > b.scrollLeft + b.clientWidth - 40) b.scrollLeft = x - b.clientWidth / 2; } });
