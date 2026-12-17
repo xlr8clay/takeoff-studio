@@ -186,7 +186,7 @@ canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; 
 @keyframes seqcard { 0% { opacity: 0; transform: translate(-50%, 14px) } 12% { opacity: 1; transform: translate(-50%, 0) } 78% { opacity: 1 } 100% { opacity: 0 } }
 .seqbar { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: rgba(27, 35, 48, .84); border-radius: 10px; color: #f4f5f7; backdrop-filter: blur(6px) }
 .seqbar[hidden], .seqcard[hidden], .seqbox[hidden] { display: none }
-#view3d.present .ctl3d, #view3d.present #clashbox, #view3d.present #along3drow, #view3d.present #gl3dmsg { display: none }
+#view3d.present .ctl3d, #view3d.present #clashfixhud, #view3d.present #clashbox, #view3d.present #along3drow, #view3d.present #gl3dmsg { display: none }
 .seqrec { background: #b3261e !important; color: #fff !important; border-color: #b3261e !important }
 .legend .aerialbtn { margin-left: 10px; font: inherit; font-size: 12px; padding: 2px 8px; cursor: pointer; border: 1px solid var(--line, #c9ced6); border-radius: 6px; background: #fff; display: inline-block }
 .seqbar button { background: var(--accent); color: #fff; border: 0; font-weight: 600; min-width: 96px }
@@ -492,6 +492,8 @@ td.exp { color: var(--err) }
 .exlink { background: none; border: 0; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer }
 #ex-pbank { font: inherit; text-transform: none; max-width: 340px }
 #view3d.present #bimbox { display: none }
+.hud3d.fx { top: 52px; right: 10px; pointer-events: auto } .hud3d.fx[hidden] { display: none }
+.cl-fixed { color: var(--ok); font-weight: 600 } #clashtable a[data-putback] { margin-left: 6px }
 </style>
 
 <div id="splash" role="dialog" aria-modal="true" aria-labelledby="sp-title">
@@ -878,12 +880,13 @@ td.exp { color: var(--err) }
         <canvas id="gl" aria-label="3D view of the surfaces"></canvas>
         <div class="hud3d tl"><b id="hud3dname">Finish grade</b><span id="hud3dsub"></span></div>
         <div class="hud3d tr"><div class="views3d" role="group" aria-label="camera"><button type="button" data-cam="iso" aria-pressed="true">Perspective</button><button type="button" data-cam="top" aria-pressed="false">Plan</button><button type="button" data-cam="side" aria-pressed="false">Side</button><button type="button" id="fit3d">Reset</button></div></div>
+        <div class="hud3d fx" id="clashfixhud" hidden><button type="button" class="btn" id="clashfixhud-b" title="Pressure lines (water, fire, force main, gas and process) step over or under the line they hit, with standard 11.25, 22.5 or 45 deg bends, to the minimum clear above and the least cover. Storm and gravity sewer keep their grades; duct banks never move. Moves are WPM adjustments: drawn pale with amber bend markers and saved with the job. Takeoff quantities and the bid are not changed.">Fix all clashes</button></div>
         <div class="hud3d bl" id="hud3dread">Hover the model for grades</div>
         <div class="seqcard" id="seqcard" hidden><b id="seqcardh"></b><span id="seqcards"></span></div>
         <div class="seqbar" id="seqbar" hidden><button type="button" id="seqplay">Play</button><div class="seqtrack" id="seqtrack"><div class="seqsegs" id="seqsegs"></div><div class="seqhead" id="seqhead"></div></div><select id="seqspeed" aria-label="playback speed"><option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select><span id="seqday"></span></div>
         <div class="hud3d br">Drag to orbit, right-drag or shift-drag to pan, wheel to zoom, double-click to fly in</div>
       </div>
-      <div class="tablebox clashbox" id="clashbox" hidden><div class="clashhead"><b>Pipe clash check</b><span id="clashsum"></span><button type="button" class="btn" id="clashcsv">Download CSV</button></div>
+      <div class="tablebox clashbox" id="clashbox" hidden><div class="clashhead"><b>Pipe clash check</b><span id="clashsum"></span><button type="button" class="btn" id="clashfix" hidden title="Pressure lines (water, fire, force main, gas and process) step over or under the line they hit, with standard 11.25, 22.5 or 45 deg bends, to the minimum clear above and the least cover. Storm and gravity sewer keep their grades; duct banks never move. Moves are WPM adjustments: drawn pale with amber bend markers and saved with the job. Takeoff quantities and the bid are not changed.">Fix all clashes</button><button type="button" class="btn" id="clashundo" hidden title="Undo the last fix, put back or reset (this session)">Undo</button><button type="button" class="btn" id="clashreset" hidden title="Remove every WPM clash offset from this job (two clicks)">Reset fixes</button><button type="button" class="btn" id="clashcsv">Download CSV</button></div>
         <table id="clashtable"><thead><tr><th>#</th><th>Status</th><th>Where</th><th>Pipes</th><th>Clear ft</th><th>Upper pipe cover ft</th><th>E / N</th><th>Note</th></tr></thead><tbody></tbody></table>
         <p class="hint" id="clashnote" style="margin:8px 10px"></p></div>
       <div class="tablebox clashbox" id="bimbox" hidden><div class="clashhead"><b>BIM export</b><span id="bimsum"></span></div>
@@ -1232,6 +1235,380 @@ td.exp { color: var(--err) }
   <div id="ailog" aria-live="polite"></div>
   <form id="aiform"><textarea id="aitext" placeholder="Ask about quantities, phases, utilities..." aria-label="Your message"></textarea><button id="aisend" type="submit">Send</button></form>
 </div>
+<script>
+// CLASHFIX-LIB-BEGIN  Pipe clash fixes: pressure lines step over or under with standard bends. No page access in this block, so it can be run and tested on its own.
+// Gravity storm and sewer keep their grades, duct banks and existing lines never move. A move is an elevation offset of one pressure network around a crossing:
+// a flat at the new depth, a ramp at a standard bend (11.25, 22.5 or 45 deg) each side, tees and leads carried with the main. Only the moves are stored with the job;
+// the adjusted pipes are always re-derived from the base, so takeoff quantities are never touched. Values and sources:
+//   water cover 24 in: 30 TAC 290.44(a)(4) (ENGX table tceqWater below, checked 2026-12-12), or the typed water cover when larger.
+//   water 2 ft over a sewer, 1 ft least under one and only for a hard clash (encased or restrained): 30 TAC 290.44(e)(4)(B) (table tceqWater). The table allows 6 in over a
+//     pressure-rated sewer; 2 ft is held for force mains too, to match this page's crossing check (WPM choice for Clay to confirm).
+//   force main cover: the typed sewer cover (Engineering checks, default 3 ft). Trench notes at 5 ft and 20 ft: 29 CFR 1926.652(a)(1) and Subpart P App. B (table oshaRules).
+//   WPM defaults for Clay to confirm (not read from a code here): fire line cover 30 in (the reviewed spec cites NFPA 24 sec. 10.4), gas cover 3 ft (spec cites 24 in for mains,
+//     49 CFR 192.327), 1 ft clear from a gas line, 2 ft shortest ramp (two bend fittings), 0.25 ft level difference read as a fitting, 1.6 ft join reach, 20 ft between offsets merged.
+(function (root) {
+  "use strict";
+  const LFIT = 2, FIT_DZ = 0.25, MERGE = 20, STD = [45, 22.5, 11.25];   // MAXDZ: largest up/down offset the fixer will make (WPM default 6 ft, for Clay to confirm)
+  let MAXDZ = 6;
+  const SYSN = { storm: "Storm", sewer: "Sewer", water: "Water", elec: "Duct bank", reclaim: "Reclaimed", process: "Process" };
+  const SOFT = (how) => /assum|placeholder|no label|min\w* (cover|depth)|no \w+ depths|cover held|ft to flowline/i.test(how || "");
+  const FMRE = /force\s*main|forcemain|\bF\.?M\.?\s*\d|\bFM\b/i, FUT = /FUTURE|not this phase/i;
+  const lab = (pp) => pp.run || pp.line || pp.name || "";
+  const isFM = (pp) => pp.sys === "sewer" && (FMRE.test(pp.run || "") || FMRE.test(pp.line || "") || FMRE.test(pp.name || ""));
+  function kindOf(pp) {
+    if (pp.shape === "bank" || pp.sys === "elec") return "bank"; if (pp.existing) return "fixed";
+    return pp.sys === "water" || pp.sys === "reclaim" || pp.sys === "process" || isFM(pp) ? "press" : "grav";
+  }
+  function pressKind(pp) {
+    const t = lab(pp); if (isFM(pp)) return "fm"; if (/^\s*(fire\b|FW\b)/i.test(t)) return "fire"; if (/^\s*(domestic|DW\b)/i.test(t)) return "domestic";
+    const k = /^\s*(irrigation|raw|chilled)\b/i.exec(t); if (k) return k[1].toLowerCase(); if (/\bgas\b/i.test(t)) return "gas"; return pp.sys;
+  }
+  function MINCOV(kind, C) {
+    C = C || {}; const wc = isFinite(+C.wcover) && C.wcover !== null && C.wcover !== "" ? +C.wcover : 2;
+    if (kind === "fire") return Math.max(2.5, wc); if (kind === "fm") return +C.sewerCover > 0 ? +C.sewerCover : 3;
+    if (kind === "gas") return Math.max(2, +C.gasCover > 0 ? +C.gasCover : 3); return Math.max(2, wc);
+  }
+  function fingerprint(pipes) {   // FNV-1a over the pipe count and each pipe's system, size and vertices to 0.01
+    let h = 0x811c9dc5 >>> 0; const add = (s) => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } };
+    add(String((pipes || []).length)); (pipes || []).forEach(pp => { add("|" + pp.sys + "|" + pp.d + "|"); (pp.p || []).forEach(q => add(Math.round(q[0] * 100) + "," + Math.round(q[1] * 100) + "," + Math.round(q[2] * 100) + ";")); });
+    return h.toString(16);
+  }
+  const pkey = (pp) => [pp.sys, pp.d, pp.line || pp.run || pp.name || "", (pp.p || []).length].join("|");
+  const pName = (pp, N) => pp.shape === "bank" ? "Duct bank" : `${(N || SYSN)[pp.sys] || pp.sys} ${pp.d} in`;
+  function arcs(p, cell) { const S = new Float64Array(p.length); for (let i = 1; i < p.length; i++) S[i] = S[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) * cell; return S; }
+  const lerpS = (a, s) => {   // a = [[s, v]] sorted by s
+    if (!a || !a.length) return 0; let lo = 0, hi = a.length - 1; if (s <= a[0][0]) return a[0][1]; if (s >= a[hi][0]) return a[hi][1];
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m][0] <= s) lo = m; else hi = m; } const t = (s - a[lo][0]) / Math.max(1e-12, a[hi][0] - a[lo][0]); return a[lo][1] + t * (a[hi][1] - a[lo][1]);
+  };
+  const upper = (A, s) => { let lo = 0, hi = A.length; while (lo < hi) { const m = (lo + hi) >> 1; if (A[m] <= s) lo = m + 1; else hi = m; } return lo; };   // first index with A[i] > s
+  function segHash(P, cell, keep) {   // 25 ft buckets of plan segments
+    const H = 25 / cell, map = new Map(), key = (cx, cy) => cx * 100003 + cy;
+    P.forEach((pp, i) => { if (keep && !keep(pp, i)) return; const p = pp.p || []; for (let k = 0; k + 1 < p.length; k++) { const a = p[k], b = p[k + 1];
+      for (let cx = Math.floor(Math.min(a[0], b[0]) / H); cx <= Math.floor(Math.max(a[0], b[0]) / H); cx++) for (let cy = Math.floor(Math.min(a[1], b[1]) / H); cy <= Math.floor(Math.max(a[1], b[1]) / H); cy++) {
+        const kk = key(cx, cy); let L = map.get(kk); if (!L) map.set(kk, L = []); L.push(i, k); } } });
+    return { H, map, key, near(x0, y0, x1, y1, fn) { for (let cx = Math.floor(Math.min(x0, x1) / H); cx <= Math.floor(Math.max(x0, x1) / H); cx++) for (let cy = Math.floor(Math.min(y0, y1) / H); cy <= Math.floor(Math.max(y0, y1) / H); cy++) { const L = map.get(key(cx, cy)); if (L) for (let q = 0; q < L.length; q += 2) fn(L[q], L[q + 1], cx, cy); } } };
+  }
+  function ptHash(P, cell) {   // 25 ft buckets of pipe ends
+    const H = 25 / cell, map = new Map(), key = (cx, cy) => cx * 100003 + cy;
+    P.forEach((pp, i) => { const p = pp.p || []; if (!p.length) return; [p[0], p[p.length - 1]].forEach(e => { const kk = key(Math.floor(e[0] / H), Math.floor(e[1] / H)); let L = map.get(kk); if (!L) map.set(kk, L = []); if (L[L.length - 1] !== i) L.push(i); }); });
+    return { near(x0, y0, x1, y1, fn) { const seen = new Set(); for (let cx = Math.floor(x0 / H); cx <= Math.floor(x1 / H); cx++) for (let cy = Math.floor(y0 / H); cy <= Math.floor(y1 / H); cy++) { const L = map.get(key(cx, cy)); if (L) for (const i of L) if (!seen.has(i)) { seen.add(i); fn(i); } } } };
+  }
+  const xsect = (a, b, c, d) => { const dx1 = b[0] - a[0], dy1 = b[1] - a[1], dx2 = d[0] - c[0], dy2 = d[1] - c[1], den = dx1 * dy2 - dy1 * dx2; if (Math.abs(den) < 1e-9) return null;
+    const u = ((c[0] - a[0]) * dy2 - (c[1] - a[1]) * dx2) / den, v = ((c[0] - a[0]) * dy1 - (c[1] - a[1]) * dx1) / den; if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+    return { u, v, x: a[0] + u * dx1, y: a[1] + u * dy1, sin: Math.abs(den) / Math.max(1e-12, Math.hypot(dx1, dy1) * Math.hypot(dx2, dy2)) }; };
+
+  // ---------------------------------------------------------------- the clash list: the page's check, plus the pipe indices; same-level crossings of one pressure system are fittings
+  function find(U, o) {
+    const P = (U && U.pipes) || [], segs = [], out = [], cell = o.cell, minClr = o.minClr, N = o.names || SYSN, SF = o.soft || SOFT, fgAt = o.fgAt || o.ground || (() => NaN);
+    const pN = (pp) => pName(pp, N), soft = (pp) => SF(pp.how || "");
+    P.forEach((pp, pi) => { for (let i = 0; i + 1 < pp.p.length; i++) { const a = pp.p[i], b = pp.p[i + 1];
+      segs.push({ pi, k: i, a, b, x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }); } });
+    const end = (pp, x, y) => { const e0 = pp.p[0], e1 = pp.p[pp.p.length - 1]; return Math.min(Math.hypot(e0[0] - x, e0[1] - y), Math.hypot(e1[0] - x, e1[1] - y)) * cell; };
+    segs.sort((s, t) => s.x0 - t.x0); const seen = new Set();
+    for (let i = 0; i < segs.length; i++) { const s = segs[i];
+      for (let j = i + 1; j < segs.length && segs[j].x0 <= s.x1; j++) { const t = segs[j]; if (t.pi === s.pi || t.y0 > s.y1 || t.y1 < s.y0) continue;
+        const dx1 = s.b[0] - s.a[0], dy1 = s.b[1] - s.a[1], dx2 = t.b[0] - t.a[0], dy2 = t.b[1] - t.a[1], den = dx1 * dy2 - dy1 * dx2; if (Math.abs(den) < 1e-9) continue;
+        const u = ((t.a[0] - s.a[0]) * dy2 - (t.a[1] - s.a[1]) * dx2) / den, v = ((t.a[0] - s.a[0]) * dy1 - (t.a[1] - s.a[1]) * dx1) / den;
+        if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+        const x = s.a[0] + u * dx1, y = s.a[1] + u * dy1, A = P[s.pi], B = P[t.pi];
+        if (A.sys === B.sys && (end(A, x, y) < 4 || end(B, x, y) < 4)) continue;          // a junction of one system, not a crossing
+        if ((A.sys === "water" && B.sys === "water") || (A.sys === "elec" && B.sys === "elec")) continue;                               // water mains meet at tees and crosses
+        if (end(A, x, y) < 2 && end(B, x, y) < 2) continue;
+        const key = Math.min(s.pi, t.pi) + ":" + Math.max(s.pi, t.pi) + ":" + Math.round(x / 2) + ":" + Math.round(y / 2); if (seen.has(key)) continue; seen.add(key);
+        const za = s.a[2] + u * (s.b[2] - s.a[2]), zb = t.a[2] + v * (t.b[2] - t.a[2]), hi = za >= zb ? A : B, lo = za >= zb ? B : A, zhi = Math.max(za, zb);
+        if (!o.legacy && A.sys === B.sys && kindOf(A) === "press" && kindOf(B) === "press" && isFM(A) === isFM(B) && Math.abs(za - zb) <= FIT_DZ) continue;   // a tee or cross fitting of one pressure system
+        const clr = Math.abs(za - zb) - (A.d + B.d) / 24, fg = fgAt(x, y);
+        let st = clr < 0 ? "clash" : clr < minClr ? "tight" : null; const note = [];
+        const ws = (A.sys === "water" && B.sys === "sewer") || (B.sys === "water" && A.sys === "sewer");
+        if (ws && (hi.sys !== "water" || clr < 2)) { note.push(hi.sys !== "water" ? "water passes under sewer" : "water less than 2 ft above sewer"); if (!st) st = "rule"; }
+        if (!st) continue;
+        if (soft(A) || soft(B)) note.push("assumed depth on " + [A, B].filter(soft).map(q => N[q.sys].toLowerCase()).join(" and "));
+        const sn = Math.abs(den) / Math.max(1e-12, Math.hypot(dx1, dy1) * Math.hypot(dx2, dy2));
+        out.push({ st, x, y, z: zhi, clr, cover: isNaN(fg) ? null : fg - zhi - hi.d / 24, kind: "crossing", what: `${pN(hi)} over ${pN(lo)}`, note: note.join("; "),
+          pa: s.pi, pb: t.pi, sa: s.k, sb: t.k, u, v, za, zb, ang: Math.asin(Math.min(1, sn)) * 180 / Math.PI }); } }
+    const SS = U.structs || [], hS = SS.length ? segHash(P, cell) : null, rMax = P.reduce((m, pp) => Math.max(m, (+pp.d || 0) / 24), 0);
+    SS.forEach((S, si) => { const R = S.w / 2, q = (R + rMax) / cell + 1e-6, cand = new Map();   // the page walks every pipe and segment; the hash gives the same first hit per pipe
+      hS.near(S.x - q, S.y - q, S.x + q, S.y + q, (pi, k) => { let c = cand.get(pi); if (!c) cand.set(pi, c = new Set()); c.add(k); });
+      [...cand.keys()].sort((x, y) => x - y).forEach(pi => { const pp = P[pi]; if (pp.sys === S.sys) return; const r = pp.d / 24, ks = [...cand.get(pi)].sort((x, y) => x - y);
+        for (const i of ks) { const a = pp.p[i], b = pp.p[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9;
+          const t = Math.max(0, Math.min(1, ((S.x - a[0]) * dx + (S.y - a[1]) * dy) / L2)), x = a[0] + t * dx, y = a[1] + t * dy, d = Math.hypot(x - S.x, y - S.y) * cell;
+          if (d > R + r) continue; const z = a[2] + t * (b[2] - a[2]); if (z - r > S.top || z + r < S.bot) continue;
+          const clr = d - R - r;
+          out.push({ st: "clash", x: S.x, y: S.y, z, clr, cover: null, kind: "structure", what: `${pN(pp)} through ${S.sys === "elec" ? "an electrical manhole" : `a ${N[S.sys].toLowerCase()} ${S.shape === "box" ? "box" : "manhole"}`}`, note: soft(pp) ? `assumed depth on ${N[pp.sys].toLowerCase()}` : "",
+            pa: pi, pb: null, sa: i, u: t, si }); break; } }); });
+    const rank = { clash: 0, tight: 1, rule: 2 }; out.sort((p, q) => rank[p.st] - rank[q.st] || p.clr - q.clr); return { rows: out };
+  }
+
+  // ---------------------------------------------------------------- pressure networks: vertices joined along each pipe, ends joined to the pipe they stop on, same-level crossings joined
+  function graph(U, o) {
+    const P = U.pipes || [], cell = o.cell, JOIN = Math.max(1.6, 0.32 * cell);
+    const cls = P.map(pp => { const k = kindOf(pp), pr = pp.sys === "water" || pp.sys === "reclaim" || pp.sys === "process" || isFM(pp); return (k === "press" || (k === "fixed" && pr)) && (pp.p || []).length > 1 ? pp.sys + (isFM(pp) ? ":fm" : "") : null; });
+    const live = P.map((pp, i) => !!cls[i] && !pp.existing), S = P.map((pp, i) => cls[i] ? arcs(pp.p, cell) : null), hash = segHash(P, cell, (pp, i) => !!cls[i]);
+    const joins = [], anchors = P.map(() => []), at = P.map(() => []);
+    const link = (i, si, j, sj) => { if (live[i] && live[j]) { joins.push([i, si, j, sj]); at[i].push(si); at[j].push(sj); } else if (live[i]) anchors[i].push(si); else if (live[j]) anchors[j].push(sj); };
+    const proj = (j, k, x, y) => { const a = P[j].p[k], b = P[j].p[k + 1], vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / Math.max(1e-12, vx * vx + vy * vy)));
+      return { d: Math.hypot(a[0] + t * vx - x, a[1] + t * vy - y) * cell, t, z: a[2] + t * (b[2] - a[2]), s: S[j][k] + t * (S[j][k + 1] - S[j][k]) }; };
+    P.forEach((pp, i) => { if (!cls[i]) return; const n = pp.p.length; [0, n - 1].forEach(e => { const a = pp.p[e], r = JOIN / cell, best = new Map();
+      hash.near(a[0] - r, a[1] - r, a[0] + r, a[1] + r, (j, k) => { if (j === i || cls[j] !== cls[i]) return; const q = proj(j, k, a[0], a[1]); const b = best.get(j); if (!b || q.d < b.d) best.set(j, q); });
+      best.forEach((q, j) => { if (q.d <= JOIN && Math.abs(q.z - a[2]) <= 1.5 + (pp.d + P[j].d) / 24) link(i, S[i][e], j, q.s); }); }); });
+    P.forEach((pp, i) => { if (!cls[i]) return; for (let k = 0; k + 1 < pp.p.length; k++) { const a = pp.p[k], b = pp.p[k + 1];
+      hash.near(a[0], a[1], b[0], b[1], (j, m, cx, cy) => { if (j <= i || cls[j] !== cls[i]) return; const c = P[j].p[m], d = P[j].p[m + 1], X = xsect(a, b, c, d); if (!X) return;
+        if (Math.floor(X.x / hash.H) !== cx || Math.floor(X.y / hash.H) !== cy) return;
+        const zi = a[2] + X.u * (b[2] - a[2]), zj = c[2] + X.v * (d[2] - c[2]); if (Math.abs(zi - zj) > FIT_DZ) return;
+        link(i, S[i][k] + X.u * (S[i][k + 1] - S[i][k]), j, S[j][m] + X.v * (S[j][m + 1] - S[j][m])); }); } });
+    // nodes: every vertex and every join point, in order along each pipe
+    const nodeS = P.map(() => null), nodeId = P.map(() => null), nPipe = [], nS = []; let nid = 0;
+    P.forEach((pp, i) => { if (!live[i]) return; const v = Array.from(S[i]).concat(at[i]).sort((a, b) => a - b), keep = [];
+      v.forEach(s => { if (!keep.length || s - keep[keep.length - 1] > 1e-6) keep.push(s); });
+      nodeS[i] = Float64Array.from(keep); nodeId[i] = new Int32Array(keep.length); keep.forEach((s, k) => { nodeId[i][k] = nid; nPipe.push(i); nS.push(s); nid++; }); });
+    const nodeAt = (i, s) => { const A = nodeS[i]; let k = upper(A, s); if (k > 0 && (k === A.length || s - A[k - 1] <= A[k] - s)) k--; return nodeId[i][k]; };
+    const adj = Array.from({ length: nid }, () => []), nu = new Int32Array(nid).map((_, k) => k), nr = (k) => { while (nu[k] !== k) k = nu[k] = nu[nu[k]]; return k; };
+    P.forEach((pp, i) => { if (!live[i]) return; const A = nodeS[i], I = nodeId[i]; for (let k = 0; k + 1 < A.length; k++) { adj[I[k]].push(I[k + 1], A[k + 1] - A[k]); adj[I[k + 1]].push(I[k], A[k + 1] - A[k]); } });
+    const pu = P.map((_, i) => i), pr = (k) => { while (pu[k] !== k) k = pu[k] = pu[pu[k]]; return k; }, conn = P.map(() => 0);
+    joins.forEach(([i, si, j, sj]) => { const a = nodeAt(i, si), b = nodeAt(j, sj); adj[a].push(b, 0); adj[b].push(a, 0); nu[nr(a)] = nr(b); pu[pr(i)] = pr(j); conn[i]++; conn[j]++; });
+    const deg = new Int32Array(nid); P.forEach((pp, i) => { if (!live[i]) return; const I = nodeId[i]; for (let k = 0; k < I.length; k++) deg[nr(I[k])] += (k > 0) + (k + 1 < I.length); });
+    const junction = new Uint8Array(nid); for (let k = 0; k < nid; k++) junction[k] = deg[nr(k)] >= 3 ? 1 : 0;
+    const comp = P.map((_, i) => live[i] ? pr(i) : -1);
+    anchors.forEach(a => a.sort((x, y) => x - y));
+    return { P, cell, JOIN, cls, live, S, nodeS, nodeId, nPipe, nS, adj, junction, comp, conn, anchors, nodeAt };
+  }
+  const GC = typeof WeakMap === "function" ? new WeakMap() : null;
+  function graphOf(base, o) { const k = base.pipes; let g = GC && GC.get(k); if (!g || g.cell !== o.cell) { g = graph(base, o); if (GC) GC.set(k, g); } return g; }
+
+  function dijkstra(G, pi, s, lim) {   // network distance in ft from a point on pipe pi, up to lim
+    const A = G.nodeS[pi], I = G.nodeId[pi], D = new Map(), h = [], push = (n, d) => { if (d > lim) return; const o = D.get(n); if (o !== undefined && o <= d) return; D.set(n, d); h.push([d, n]); let c = h.length - 1; while (c) { const p = (c - 1) >> 1; if (h[p][0] <= h[c][0]) break; [h[p], h[c]] = [h[c], h[p]]; c = p; } };
+    const pop = () => { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r; if (m === c) break; [h[m], h[c]] = [h[c], h[m]]; c = m; } } return top; };
+    let k = Math.max(1, Math.min(A.length - 1, upper(A, s))); push(I[k - 1], Math.max(0, s - A[k - 1])); push(I[k], Math.max(0, A[k] - s));
+    const done = new Set(); while (h.length) { const [d, n] = pop(); if (done.has(n) || d > D.get(n)) continue; done.add(n); const e = G.adj[n]; for (let q = 0; q < e.length; q += 2) push(e[q], d + e[q + 1]); }
+    return { D, pi, s, lim };
+  }
+  function distOn(G, Z, i, s) {   // network distance at position s on pipe i
+    const A = G.nodeS[i]; if (!A) return Infinity; const I = G.nodeId[i]; let k = Math.max(1, Math.min(A.length - 1, upper(A, s)));
+    const s1 = A[k - 1], s2 = A[k], d1 = Z.D.get(I[k - 1]), d2 = Z.D.get(I[k]); let f = Infinity;
+    if (d1 !== undefined) f = Math.min(f, d1 + Math.max(0, s - s1)); if (d2 !== undefined) f = Math.min(f, d2 + Math.max(0, s2 - s)); if (i === Z.pi && Z.s >= s1 - 1e-9 && Z.s <= s2 + 1e-9) f = Math.min(f, Math.abs(s - Z.s));
+    return f;
+  }
+  function ramp(h) { for (const deg of STD) { const b = h / Math.tan(deg * Math.PI / 180); if (b >= LFIT - 1e-9) return { deg, b }; } return { deg: STD[STD.length - 1], b: LFIT }; }
+  const shape = (m, f) => f <= m.a ? m.dz : f >= m.a + m.b ? 0 : m.dz * (1 - (f - m.a) / m.b);
+
+  // ---------------------------------------------------------------- adjusted pipes from moves: { pi: { p, prof: [[s, dz]], segs, bends: [[x, y, z, deg, move]] } }
+  function profiles(G, base, moves) {
+    const out = new Map(), on = new Map(), Z = moves.map(m => m.Z && m.Z.lim >= m.a + m.b ? m.Z : dijkstra(G, m.pi, m.s, m.a + m.b + 1e-6));
+    moves.forEach((m, mi) => { const L = m.a + m.b; const add = (i) => { let s = on.get(i); if (!s) on.set(i, s = new Set()); s.add(mi); }; add(m.pi); Z[mi].D.forEach((d, n) => { if (d < L) add(G.nPipe[n]); }); });
+    on.forEach((ms, i) => {
+      const pp = base.pipes[i], Sv = G.S[i], A = G.nodeS[i], I = G.nodeId[i], M = [...ms], ext = [];
+      const f = (mi, s) => distOn(G, Z[mi], i, s);
+      for (let k = 0; k + 1 < A.length; k++) { const s1 = A[k], s2 = A[k + 1]; if (s2 - s1 < 1e-9) continue;
+        M.forEach(mi => { const m = moves[mi], z = Z[mi], d1 = z.D.get(I[k]), d2 = z.D.get(I[k + 1]), L = [m.a, m.a + m.b], c = [];
+          if (d1 !== undefined) L.forEach(t => c.push([s1 + t - d1, t])); if (d2 !== undefined) L.forEach(t => c.push([s2 - (t - d2), t]));
+          if (i === m.pi && m.s > s1 && m.s < s2) L.forEach(t => { c.push([m.s - t, t]); c.push([m.s + t, t]); });
+          if (d1 !== undefined && d2 !== undefined) c.push([(s1 + s2 + d2 - d1) / 2, -1]);
+          c.forEach(([x, t]) => { if (!(x > s1 + 1e-6 && x < s2 - 1e-6)) return; const fx = f(mi, x); if (t < 0) { if (fx < m.a + m.b) ext.push([x, 0, mi]); } else if (Math.abs(fx - t) < 1e-6) ext.push([x, m.deg, mi]); }); });
+        if (k > 0) { const s = A[k]; if (M.some(mi => f(mi, s) < moves[mi].a + moves[mi].b)) ext.push([s, 0, -1]); } }
+      // merge the extra points into the vertex list; a bend on top of a vertex marks the vertex
+      const pts = []; let e = 0; ext.sort((a, b) => a[0] - b[0]);
+      const addExt = (x) => { const l = pts[pts.length - 1]; if (l && x[0] - l.s < 0.01) { if (x[1] && !l.deg) { l.deg = x[1]; l.mi = x[2]; } return; } pts.push({ s: x[0], k: -1, deg: x[1], mi: x[2] }); };
+      for (let k = 0; k < Sv.length; k++) { while (e < ext.length && ext[e][0] < Sv[k] - 0.01) addExt(ext[e++]);
+        const v = { s: Sv[k], k, deg: 0, mi: -1 }; while (e < ext.length && ext[e][0] <= Sv[k] + 0.01) { const x = ext[e++]; if (x[1] && !v.deg) { v.deg = x[1]; v.mi = x[2]; } }
+        const l = pts[pts.length - 1]; if (l && l.k < 0 && v.s - l.s < 0.01) { if (l.deg && !v.deg) { v.deg = l.deg; v.mi = l.mi; } pts.pop(); } pts.push(v); }
+      let any = false; pts.forEach(q => { let pos = 0, neg = 0; M.forEach(mi => { const v = shape(moves[mi], f(mi, q.s)); if (v > pos) pos = v; if (v < neg) neg = v; }); q.dz = pos + neg; if (Math.abs(q.dz) > 1e-9) any = true; });
+      if (!any) return;
+      let kk = 0; const p = pts.map(q => { if (q.k >= 0) { kk = q.k; const v = pp.p[q.k]; return [v[0], v[1], v[2] + q.dz]; }
+        while (kk + 1 < Sv.length - 1 && Sv[kk + 1] < q.s) kk++; const a = pp.p[kk], b = pp.p[kk + 1], t = (q.s - Sv[kk]) / Math.max(1e-12, Sv[kk + 1] - Sv[kk]);
+        return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2]) + q.dz]; });
+      const segs = new Set(); for (let j = 0; j + 1 < pts.length; j++) if (Math.abs(pts[j].dz) > 1e-9 || Math.abs(pts[j + 1].dz) > 1e-9) segs.add(j);
+      const mv = new Set(M.filter(mi => pts.some(q => Math.abs(shape(moves[mi], f(mi, q.s))) > 1e-9)));
+      out.set(i, { p, prof: pts.map(q => [q.s, q.dz]), segs, bends: pts.filter(q => q.deg && Math.abs(q.dz) < Math.abs(moves[q.mi].dz) + 1e-9).map((q, j) => { const v = p[pts.indexOf(q)]; return [v[0], v[1], v[2], q.deg, q.mi]; }), mv, inserted: pts.length - Sv.length });
+    });
+    return out;
+  }
+  function apply(U, base, moves, o) {
+    const G = graphOf(base, o), ok = (moves || []).filter(m => base.pipes[m.pi] && G.live[m.pi] && (!m.pkey || pkey(base.pipes[m.pi]) === m.pkey));
+    const R = profiles(G, base, ok); let ins = 0;
+    R.forEach((r, i) => { const pp = U.pipes[i]; pp.p = r.p; pp.cf = { segs: r.segs, prof: r.prof, moves: [...r.mv].map(k => ok[k].id), bends: r.bends.map(b => [b[0], b[1], b[2], b[3]]) }; ins += r.inserted; });
+    return { moved: R.size, inserted: ins };
+  }
+
+  // ---------------------------------------------------------------- the planner: re-plans every press from the base, so the same base, settings and skip list give the same moves
+  function plan(base, o) {
+    const P = base.pipes, cell = o.cell, minClr = Math.max(0, +o.minClr || 0), C = o.C || {}, gnd = o.ground || (() => NaN), N = o.names || SYSN, G = graphOf(base, o);
+    MAXDZ = o.maxDz > 0 ? +o.maxDz : 6;
+    const SS = base.structs || [], skip = new Set(o.skip || []), maxPass = o.maxPass || 3, pk = P.map(pkey), K = P.map(kindOf), PK = P.map(pressKind), hashAll = segHash(P, cell), endHash = ptHash(P, cell);
+    const pN = (pp) => pName(pp, N), wet = (pp) => pp.sys === "water", sew = (pp) => pp.sys === "sewer";
+    const moves = [], cant = [], done = new Set(), cantK = new Set(); let prof = new Map(), seq = 0;
+    const cantTwin = (r) => {   // two pieces of one line can share a crossing key (same name, size and vertex count): every listed row still gets its reason
+      if (cant.some(c => Math.hypot(c.x - r.x, c.y - r.y) * cell <= 3 && ((c.pa === r.pa && c.pb === r.pb) || (c.pa === r.pb && c.pb === r.pa)))) return;
+      const w = cant.find(c => (c.pb == null ? pk[c.pa] + "~S" : [pk[c.pa], pk[c.pb]].sort().join("~")) + "~" + Math.round(c.x / 2) + "~" + Math.round(c.y / 2) === r.key); if (w) cant.push(Object.assign({}, w, { x: r.x, y: r.y, pa: r.pa, pb: r.pb, st: r.st })); };
+    const rowKey = (pa, pb, x, y) => (pb == null ? pk[pa] + "~S" : [pk[pa], pk[pb]].sort().join("~")) + "~" + Math.round(x / 2) + "~" + Math.round(y / 2);
+    const zAt = (i, k, t, pm) => { const p = P[i].p, a = p[k], b = p[k + 1], z = a[2] + t * (b[2] - a[2]), r = pm.get(i); return r ? z + lerpS(r.prof, G.S[i][k] + t * (G.S[i][k + 1] - G.S[i][k])) : z; };
+    const projS = (i, x, y) => { const p = P[i].p; let best = null; for (let k = 0; k + 1 < p.length; k++) { const a = p[k], b = p[k + 1], vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / Math.max(1e-12, vx * vx + vy * vy))), d = Math.hypot(a[0] + t * vx - x, a[1] + t * vy - y); if (!best || d < best.d) best = { d, k, t }; }
+      best.s = G.S[i] ? G.S[i][best.k] + best.t * (G.S[i][best.k + 1] - G.S[i][best.k]) : 0; return best; };
+    const violI = (i, j, za, zb) => {   // how much more vertical room the pair needs, ft (0 = fine); water under a sewer always needs more
+ const A = P[i], B = P[j], clr = Math.abs(za - zb) - (A.d + B.d) / 24;
+      if ((wet(A) && sew(B)) || (wet(B) && sew(A))) { const w = wet(A) ? za : zb, s = wet(A) ? zb : za; return w > s ? Math.max(0, Math.max(minClr, 2) - clr) : 1 + Math.max(0, Math.max(minClr, 1) - clr); }
+      return Math.max(0, (PK[i] === "gas" || PK[j] === "gas" ? Math.max(minClr, 1) : minClr) - clr); };
+    // one requirement: pipe i at position s must clear pipe j; up and down are dz from the BASE, a is the half flat
+    function need(i, s, k, t, x, y, j, kj, tj, sin, hard) {
+      const M = P[i], O = P[j], zM = zAt(i, k, t, new Map()), zO = zAt(j, kj, tj, prof), dM = M.d, dO = O.d, wO = O.shape === "bank" ? (+O.w || dO / 12) : dO / 12, sa = Math.max(0.25, Math.abs(sin));
+      const gas = PK[i] === "gas" || PK[j] === "gas", dirs = [];
+      let rU = gas ? Math.max(minClr, 1) : minClr, rD = rU, note = "";
+      if (sew(M) && wet(O)) { rD = Math.max(minClr, 2); dirs.push("under"); }                          // a force main goes under the water line
+      else if (wet(M) && sew(O)) { rU = Math.max(minClr, 2); rD = Math.max(minClr, 1); dirs.push("over"); if (hard) { dirs.push("under"); note = "water under the sewer: encased, or ductile iron or steel with restrained joints, 1 ft least (30 TAC 290.44(e)(4)(B)(iii))"; } }
+      else dirs.push("over", "under");
+      const up = zO + dO / 24 + rU + dM / 24 - zM, down = zO - dO / 24 - rD - dM / 24 - zM, a0 = (wO / 2 + dM / 24) / sa + LFIT;
+      return { i, s, x, y, j, up, down, aU: a0 + rU, aD: a0 + rD, dirs, note, ws: wet(M) && sew(O), zM, zO };
+    }
+    function zoneChecks(m, R, dir) {   // after a trial: tie-ins to existing lines, ends at structures, cover over the offset
+      let why = "", cov = Infinity, dep = -Infinity, dep0 = -Infinity, coverOk = true;
+      R.forEach((r, i) => {
+        if (why) return; const pp = P[i], prev = prof.get(i), d = pp.d / 24, need = MINCOV(PK[i], C);
+        G.anchors[i].forEach(s => { if (!why && Math.abs(lerpS(r.prof, s) - (prev ? lerpS(prev.prof, s) : 0)) > 0.01) why = "ties into an existing line inside the offset"; });
+        [0, r.prof.length - 1].forEach(e => { if (why || Math.abs(r.prof[e][1]) < 0.01) return; const v = r.p[e];
+          if (SS.some(St => St.sys === pp.sys && Math.hypot(St.x - v[0], St.y - v[1]) * cell <= (St.w || 4) / 2 + 1)) why = "network ends at a structure inside the offset"; });
+        // cover and depth, every vertex and every 2 ft where the pipe moved
+        const Sv = r.prof; for (let q = 0; q + 1 < Sv.length && !why; q++) { const s0 = Sv[q][0], s1 = Sv[q + 1][0], n = Math.max(1, Math.ceil((s1 - s0) / 2));
+          if (Math.abs(Sv[q][1]) < 1e-9 && Math.abs(Sv[q + 1][1]) < 1e-9) continue;
+          for (let w = 0; w <= n; w++) { const tt = w / n, a = r.p[q], b = r.p[q + 1], x = a[0] + tt * (b[0] - a[0]), y = a[1] + tt * (b[1] - a[1]), z = a[2] + tt * (b[2] - a[2]), dz = Sv[q][1] + tt * (Sv[q + 1][1] - Sv[q][1]);
+            if (Math.abs(dz) < 1e-9) continue; const g = gnd(x, y), was = prev ? lerpS(prev.prof, s0 + tt * (s1 - s0)) : 0;
+            if (!isFinite(g)) { if (dz > was + 1e-6) { coverOk = false; why = why || "ground unknown over the offset: cover cannot be checked"; } continue; }
+            const c = g - z - d; cov = Math.min(cov, c); dep = Math.max(dep, g - (z - d)); dep0 = Math.max(dep0, g - (z - dz - d));
+            if (dz > was + 1e-6 && c < need - 1e-6) { coverOk = false; why = why || `over leaves ${c.toFixed(1)} ft cover (needs ${need})`; } } }
+      });
+      return { why, cov, dep, dep0, coverOk };
+    }
+    function localHits(R) {   // moved pieces against everything not in their own network, before and after
+      const hits = [], seen = new Set();
+      R.forEach((r, c) => { const pp = P[c], p = pp.p, Sv = G.S[c], prev = prof.get(c);
+        let qp = 0; const RP = r.prof;
+        for (let k = 0; k + 1 < p.length; k++) {
+          const s0 = Sv[k], s1 = Sv[k + 1], d0 = lerpS(RP, s0) - (prev ? lerpS(prev.prof, s0) : 0), d1 = lerpS(RP, s1) - (prev ? lerpS(prev.prof, s1) : 0);
+          while (qp < RP.length && RP[qp][0] <= s0) qp++;
+          let moved = Math.abs(d0) > 1e-9 || Math.abs(d1) > 1e-9; if (!moved) { for (let w = qp; w < RP.length && RP[w][0] < s1; w++) if (Math.abs(RP[w][1] - (prev ? lerpS(prev.prof, RP[w][0]) : 0)) > 1e-9) { moved = true; break; } } if (!moved) continue;
+          const a = p[k], b = p[k + 1], zc = (t) => a[2] + t * (b[2] - a[2]) + lerpS(r.prof, s0 + t * (s1 - s0)), zc0 = (t) => zAt(c, k, t, prof);
+          hashAll.near(a[0], a[1], b[0], b[1], (j, m, cx, cy) => { if (j === c || (G.live[j] && G.comp[j] === G.comp[c]) || R.has(j)) return; const e = P[j].p[m], f = P[j].p[m + 1], X = xsect(a, b, e, f); if (!X) return;
+            if (Math.floor(X.x / hashAll.H) !== cx || Math.floor(X.y / hashAll.H) !== cy) return; const B = P[j];
+            const en = (q) => Math.min(Math.hypot(q.p[0][0] - X.x, q.p[0][1] - X.y), Math.hypot(q.p[q.p.length - 1][0] - X.x, q.p[q.p.length - 1][1] - X.y)) * cell;
+            if (B.sys === pp.sys && (en(pp) < 4 || en(B) < 4)) return; if (B.sys === "elec" && pp.sys === "elec") return;
+            const zj = zAt(j, m, X.v, prof), vn = violI(c, j, zc(X.u), zj), vo = violI(c, j, zc0(X.u), zj); if (!(vn > 1e-9 && vn > vo + 0.01)) return;
+            const key = c + ":" + j + ":" + Math.round(X.x / 2) + ":" + Math.round(X.y / 2); if (seen.has(key)) return; seen.add(key);
+            hits.push({ c, k, t: X.u, s: s0 + X.u * (s1 - s0), j, kj: m, tj: X.v, x: X.x, y: X.y, sin: X.sin }); });
+          SS.forEach(St => { if (St.sys === pp.sys) return; const R2 = (St.w || 4) / 2, rr = pp.d / 24, dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((St.x - a[0]) * dx + (St.y - a[1]) * dy) / L2));
+            if (Math.hypot(a[0] + t * dx - St.x, a[1] + t * dy - St.y) * cell > R2 + rr) return; const zn = zc(t), zo = zc0(t), inn = !(zn - rr > St.top || zn + rr < St.bot), ino = !(zo - rr > St.top || zo + rr < St.bot);
+            if (inn && !ino) hits.push({ c, struct: St, x: St.x, y: St.y }); }); } });
+      return hits;
+    }
+    const compMoves = (comp, without) => moves.filter(m => m.comp === comp && m !== without);
+    function solve(group, c0, dir) {
+      const cons = (group ? group.cons : []).concat([c0]), src = cons[0], comp = G.comp[src.i];
+      for (let it = 0; it < 3; it++) {
+        let dz = dir === "over" ? Math.max(...cons.map(c => c.up)) : Math.min(...cons.map(c => c.down)); if (dir === "over" ? dz <= 0 : dz >= 0) return { why: "already clear" };
+        dz = dir === "over" ? Math.ceil(dz * 100 + 0.5) / 100 : Math.floor(dz * 100 - 0.5) / 100;
+        if (Math.abs(dz) > MAXDZ) return { why: `${dir} needs ${Math.abs(dz).toFixed(1)} ft (more than the ${MAXDZ} ft WPM limit for a field offset): engineer to reroute or redesign` };
+        const { deg, b } = ramp(Math.abs(dz)); let far = null;
+        const reach = (c) => { if (c.i === src.i && Math.abs(c.s - src.s) < 1e-9) return 0; far = far || dijkstra(G, src.i, src.s, 2000); return distOn(G, far, c.i, c.s); };
+        let a = Math.max(...cons.map(c => reach(c) + (dir === "over" ? c.aU : c.aD))); if (!isFinite(a)) return { why: "the crossings are not on one network" };
+        let Z = null;
+        for (let ext = 0; ; ext++) { Z = dijkstra(G, src.i, src.s, a + b + 1e-6); let tee = -1; Z.D.forEach((d, n) => { if (G.junction[n] && d > a + 0.05 && d < a + b - 0.05) tee = Math.max(tee, d); });
+          if (tee < 0) break; if (ext === 2) return { why: "tee inside the offset ramp" }; a = tee + LFIT / 2; }
+        const m = { pi: src.i, s: src.s, dz, a, b, deg, Z, comp };
+        const all = compMoves(comp, group).concat([m]), R = profiles(G, base, all), z = zoneChecks(m, R, dir);
+        if (z.why) return { why: (dir === "over" ? "over: " : "under: ") + z.why };
+        const hits = localHits(R);
+        if (!hits.length) return { ok: true, m, R, cons, z };
+        if (it === 2) { const h = hits[0]; return { why: `${dir} hits ${h.struct ? "a structure" : pN(P[h.j])}` }; }
+        for (const h of hits) { if (h.struct) return { why: `${dir} hits a structure` };
+          const c = need(h.c, h.s, h.k, h.t, h.x, h.y, h.j, h.kj, h.tj, h.sin, false); if (!c.dirs.includes(dir)) return { why: `${dir} hits ${pN(P[h.j])}` }; c.ob = true; cons.push(c); }
+      }
+      return { why: "no room" };
+    }
+    function moveStats(m, R) {   // this move's own zone: the pieces it carries, least cover and greatest depth over them (every vertex and every 2 ft)
+      const L = m.a + m.b, Z = m.Z && m.Z.lim >= L ? m.Z : dijkstra(G, m.pi, m.s, L + 1e-6), pipes = new Set([m.pi]); Z.D.forEach((d, n) => { if (d < L) pipes.add(G.nPipe[n]); });
+      let cov = Infinity, dep = -Infinity, dep0 = -Infinity;
+      pipes.forEach(i => { const r = R.get(i); if (!r) return; const d = P[i].d / 24, Sv = r.prof;
+        for (let q = 0; q + 1 < Sv.length; q++) { if (Math.abs(Sv[q][1]) < 1e-9 && Math.abs(Sv[q + 1][1]) < 1e-9) continue; const n = Math.max(1, Math.ceil((Sv[q + 1][0] - Sv[q][0]) / 2));
+          for (let w = 0; w <= n; w++) { const t = w / n, sA = Sv[q][0] + t * (Sv[q + 1][0] - Sv[q][0]); if (distOn(G, Z, i, sA) >= L) continue; const a = r.p[q], b = r.p[q + 1], x = a[0] + t * (b[0] - a[0]), y = a[1] + t * (b[1] - a[1]), zz = a[2] + t * (b[2] - a[2]), dz = Sv[q][1] + t * (Sv[q + 1][1] - Sv[q][1]);
+            if (Math.abs(dz) < 1e-9) continue; const g = gnd(x, y); if (!isFinite(g)) continue; cov = Math.min(cov, g - zz - d); dep = Math.max(dep, g - (zz - d)); dep0 = Math.max(dep0, g - (zz - dz - d)); } } });
+      return { pipes, cov, dep, dep0 };
+    }
+    function accept(res, group, row, dir, c0) {
+      const { m, R, cons } = res, Mp = P[m.pi], notes = [], z = moveStats(m, R);
+      if (group) moves.splice(moves.indexOf(group), 1);
+      const id = group ? group.id : "cf" + (++seq), mv = [...z.pipes];
+      // clear at the crossing after, cover and depth notes, leads carried, bends
+      const rr = R.get(c0.i), zN = c0.zM + (rr ? lerpS(rr.prof, c0.s) : 0), clr1 = Math.abs(zN - c0.zO) - (P[c0.i].d + P[c0.j].d) / 24;
+      const own = (pp) => pp.line || pp.run || pp.name || "", leads = mv.filter(i => i !== m.pi && own(P[i]) !== own(Mp)).length;
+      if (mv.some(i => SOFT(P[i].how))) notes.push("assumed depth: confirm on the profile");
+      cons.forEach(c => { if (FUT.test(P[c.j].how || "") || FUT.test(lab(P[c.j]))) notes.push("future line"); if (c.note && dir === "under") notes.push(c.note); });
+      if (dir === "under" && isFinite(z.dep)) { if (z.dep > 20) notes.push("over 20 ft deep: PE-designed trench protection (29 CFR 1926 Subpart P App. B)"); else if (z.dep > 5 && z.dep0 <= 5) notes.push("now deeper than 5 ft: trench protective system (29 CFR 1926.652(a)(1))"); }
+      const rec = { id, pi: m.pi, pkey: pk[m.pi], s: m.s, x: c0.x, y: c0.y, dz: m.dz, a: m.a, b: m.b, deg: m.deg, dir, with: { pi: c0.j, pkey: pk[c0.j], what: pN(P[c0.j]) },
+        clr0: row.clr, clr1, cover1: isFinite(z.cov) ? z.cov : null, depth1: isFinite(z.dep) ? z.dep : null, leads, bends: 0, notes: [...new Set(notes)],
+        why: `${pN(Mp)} ${dir === "over" ? "raised" : "lowered"} ${Math.abs(m.dz).toFixed(2)} ft ${dir} ${pN(P[c0.j])}`, comp: m.comp, cons, keys: (group ? group.keys : []).concat([row.key]), Z: m.Z };
+      moves.push(rec);
+      const comp = m.comp, all = compMoves(comp), R2 = profiles(G, base, all);
+      [...prof.keys()].forEach(i => { if (G.comp[i] === comp) prof.delete(i); }); R2.forEach((r, i) => prof.set(i, r));
+      all.forEach((mm, k) => { mm.bends = 0; R2.forEach(r => r.bends.forEach(bd => { if (bd[4] === k) mm.bends++; })); });
+      // a lead of the same system within 4 ft that is not in the network and now sits off the moved pipe
+      const LNC = "lead within 4 ft not carried: check the tie-in", r4 = 4 / cell;
+      R2.forEach((r, c) => { if (rec.notes.includes(LNC)) return;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; r.segs.forEach(j => [r.p[j], r.p[j + 1]].forEach(v => { if (!v) return; x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); }));
+        if (!isFinite(x0)) return;
+        endHash.near(x0 - r4, y0 - r4, x1 + r4, y1 + r4, (q) => { if (rec.notes.includes(LNC) || q === c || P[q].sys !== P[c].sys || (G.live[q] && G.comp[q] === comp)) return;
+          [P[q].p[0], P[q].p[P[q].p.length - 1]].forEach(e => { if (rec.notes.includes(LNC)) return; const pr = projS(c, e[0], e[1]); if (pr.d * cell <= 4 && Math.abs(lerpS(r.prof, pr.s)) > 0.25) rec.notes.push(LNC); }); }); });
+    }
+    function nearGroup(i, s, aNew) {   // an offset already on this network whose flat is less than 20 ft from this crossing
+      let best = null, bd = Infinity; moves.forEach(g => { if (g.comp !== G.comp[i]) return; const Z = dijkstra(G, g.pi, g.s, g.a + g.b + aNew + MERGE + 1), d = distOn(G, Z, i, s);
+        if (d - g.a - aNew < MERGE && d < bd) { bd = d; best = g; best.__d = d; } }); return best;
+    }
+    function tryRow(row) {
+      const A = P[row.pa], B = row.pb == null ? null : P[row.pb], kA = K[row.pa], kB = B ? K[row.pb] : null, put = (why) => { cant.push({ x: row.x, y: row.y, a: pk[row.pa], b: B ? pk[row.pb] : null, pa: row.pa, pb: row.pb, st: row.st, why }); cantK.add(row.key); };
+      if (row.kind === "structure") return put("pipe runs through a structure: needs a plan reroute");
+      if (kA === "grav" && kB === "grav") return put("two gravity lines: one has to be regraded by the engineer");
+      if ((kA === "grav" || kA === "bank") && (kB === "grav" || kB === "bank")) return put("gravity line and duct bank: neither can move");
+      if (kA !== "press" && kB !== "press") return put("existing utility: neither line can move");
+      const pa = projS(row.pa, row.x, row.y), pb = projS(row.pb, row.x, row.y), sin = Math.sin((row.ang || 90) * Math.PI / 180);
+      if (Math.abs(sin) < 0.25) return put("lines run together: needs a plan offset");
+      const opts = [];
+      if (kA === "press" && kB === "press") {
+        const fa = isFM(A), fb = isFM(B);
+        if (fa && wet(B)) opts.push([row.pa, row.pb], [row.pb, row.pa]); else if (fb && wet(A)) opts.push([row.pb, row.pa], [row.pa, row.pb]);
+        else { const first = A.d !== B.d ? (A.d < B.d ? 0 : 1) : G.conn[row.pa] !== G.conn[row.pb] ? (G.conn[row.pa] < G.conn[row.pb] ? 0 : 1) : (row.pa > row.pb ? 0 : 1); const o2 = [[row.pa, row.pb], [row.pb, row.pa]]; opts.push(o2[first], o2[1 - first]); }
+      } else opts.push(kA === "press" ? [row.pa, row.pb] : [row.pb, row.pa]);
+      const why = [];
+      for (const [mi, oi] of opts) {
+        const pm = mi === row.pa ? pa : pb, po = mi === row.pa ? pb : pa, zM0 = zAt(mi, pm.k, pm.t, prof), zO0 = zAt(oi, po.k, po.t, prof), hard = Math.abs(zM0 - zO0) - (P[mi].d + P[oi].d) / 24 < 0;
+        const c = need(mi, pm.s, pm.k, pm.t, row.x, row.y, oi, po.k, po.t, sin, hard);
+        const g = nearGroup(mi, pm.s, Math.max(c.aU, c.aD));
+        let dirs = c.dirs.map(d => [d, Math.abs(d === "over" ? c.up : c.down)]).sort((p, q) => p[1] - q[1] || (p[0] === "under" ? -1 : 1)).map(q => q[0]);
+        if (g) { if (!dirs.includes(g.dir)) { why.push(`two crossings ${Math.round(g.__d)} ft apart need opposite offsets`); continue; } dirs = [g.dir]; }
+        let coverFail = false;
+        for (const d of dirs) { const r = solve(g, c, d); if (r.ok) { accept(r, g, row, d, c); done.add(row.key); return; } if (/cover|ground unknown/.test(r.why)) coverFail = true; why.push(`${pN(P[mi])}: ${r.why}`); }
+        if (c.ws && coverFail && !c.dirs.includes("under")) { why.length = 0; why.push("no cover to raise water 2 ft over the sewer: special construction per 30 TAC 290.44(e)(4)(B)"); }
+      }
+      put([...new Set(why)].join("; ") || "no move found");
+    }
+    let rows = find(base, Object.assign({}, o, { legacy: false })).rows;
+    for (let pass = 0; pass < maxPass; pass++) {
+      let any = false;
+      rows.forEach(r => { if (!/clash|tight|rule/.test(r.st)) return; r.key = rowKey(r.pa, r.pb, r.x, r.y); if (skip.has(r.key) || done.has(r.key)) return;
+        if (cantK.has(r.key)) { cantTwin(r); return; }
+        if (moves.some(m => m.keys.includes(r.key))) return;
+        if (r.kind === "crossing") { const a = projS(r.pa, r.x, r.y), b = projS(r.pb, r.x, r.y); if (violI(r.pa, r.pb, zAt(r.pa, a.k, a.t, prof), zAt(r.pb, b.k, b.t, prof)) <= 1e-9) return; }
+        any = true; tryRow(r); });
+      if (!any) break;
+      const U2 = { pipes: P.map((pp, i) => prof.has(i) ? Object.assign({}, pp, { p: prof.get(i).p }) : pp), structs: SS };
+      rows = find(U2, Object.assign({}, o, { legacy: false })).rows;
+      if (pass === maxPass - 1) rows.forEach(r => { if (!/clash|tight|rule/.test(r.st)) return; r.key = rowKey(r.pa, r.pb, r.x, r.y); if (skip.has(r.key) || done.has(r.key) || cantK.has(r.key) || moves.some(m => m.keys.includes(r.key))) return;
+        cant.push({ x: r.x, y: r.y, a: pk[r.pa], b: r.pb == null ? null : pk[r.pb], pa: r.pa, pb: r.pb, st: r.st, why: "still clashing after the offsets: needs the engineer" }); cantK.add(r.key); });
+    }
+    const R = (x) => Math.round(x * 1000) / 1000;
+    return { moves: moves.map(m => ({ id: m.id, pi: m.pi, pkey: m.pkey, s: R(m.s), x: R(m.x), y: R(m.y), dz: m.dz, a: R(m.a), b: R(m.b), deg: m.deg, dir: m.dir, with: m.with,
+      clr0: R(m.clr0), clr1: R(m.clr1), cover1: m.cover1 == null ? null : R(m.cover1), depth1: m.depth1 == null ? null : R(m.depth1), leads: m.leads, bends: m.bends, notes: m.notes, why: m.why, keys: m.keys })),
+      cant: cant.map(c => Object.assign({}, c, { x: R(c.x), y: R(c.y) })) };
+  }
+  root.CLASHFIX = { V: 1, kindOf, pressKind, isFM, fingerprint, pkey, graph, find, plan, apply, MINCOV, LFIT, ramp, ckey: (a, b, x, y) => (b == null ? a + "~S" : [a, b].sort().join("~")) + "~" + Math.round(x / 2) + "~" + Math.round(y / 2) };
+})(typeof window !== "undefined" ? window : globalThis);
+// CLASHFIX-LIB-END
+</script>
 <script>
 // ENGX-LIB-BEGIN  Engineering checks: formulas and reference tables. No page access in this block, so it can be run and tested on its own.
 (function (root) {
@@ -4050,7 +4427,8 @@ ${text}`;
         return; }
       const r = Math.max(0.75, pp.d / 24) * 2, faint = /assumed|no label/.test(pp.how || ""), c = new THREE.Color(U3C[pp.sys] || 0x888888).convertSRGBToLinear();
       if (faint) c.lerp(new THREE.Color(0xd6cdbb).convertSRGBToLinear(), 0.45);
-      const v = pp.p.map(q => P(q[0], q[1], q[2])); for (let i = 0; i + 1 < v.length; i++) segs.push([v[i], v[i + 1], r, c]); v.forEach(q => joints.push([q, r, c])); });
+      const cf = pp.cf, pc = cf ? c.clone().lerp(new THREE.Color(0xd6cdbb).convertSRGBToLinear(), 0.45) : c;   // WPM clash offsets: the moved pieces pale
+      const v = pp.p.map(q => P(q[0], q[1], q[2])); for (let i = 0; i + 1 < v.length; i++) segs.push([v[i], v[i + 1], r, cf && cf.segs.has(i) ? pc : c]); v.forEach((q, i) => joints.push([q, r, cf && (cf.segs.has(i) || cf.segs.has(i - 1)) ? pc : c])); });
     const grp = new THREE.Group(), mat = G3.umat || (G3.umat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 })), m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), qn = new THREE.Quaternion(), sc = new THREE.Vector3();
     const cyl = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), mat, Math.max(1, segs.length));
     segs.forEach(([a, b, r, c], i) => { const d = b.clone().sub(a), L = d.length(); qn.setFromUnitVectors(up, L > 1e-6 ? d.divideScalar(L) : up); m4.compose(a.clone().add(b).multiplyScalar(0.5), qn, sc.set(r, L, r)); cyl.setMatrixAt(i, m4); cyl.setColorAt(i, c); });
@@ -4117,8 +4495,10 @@ ${text}`;
       if (r.wprof) {
         o.parts = [{ s0: 0, s1: r.len, d: r.d, prof: r.wprof, how: "WPM design", mat: r.kind || "", L: r.len }];
         if (r.sys === "water") o.label = r.kind || "";
-        const i = U.findIndex((p, i) => !used.has(i) && p.sys === r.sys && (r.sys === "elec" ? (p.run || "").startsWith(r.name + " ") : p.d === r.d && (p.run || "").startsWith(r.kind || "") && Math.abs(planLen(p.p) - r.len) < 1 && Math.abs(p.p[0][2] - p.d / 24 - r.wprof[0][1]) < 0.06));
-        if (i >= 0) { used.add(i); o.own.add(i); o.path = lay(U[i].p, 0, r.len); }
+        const i = U.findIndex((p, i) => !used.has(i) && p.sys === r.sys && (r.sys === "elec" ? (p.run || "").startsWith(r.name + " ") : p.d === r.d && (p.run || "").startsWith(r.kind || "") && Math.abs(planLen(p.p) - r.len) < 1 && Math.abs((J.cfBase && J.cfBase[i] ? J.cfBase[i].p : p.p)[0][2] - p.d / 24 - r.wprof[0][1]) < 0.06));
+        if (i >= 0) { used.add(i); o.own.add(i); o.path = lay(U[i].p, 0, r.len);
+          const cf = U[i].cf; if (cf) { const k = r.len / (planLen(U[i].p) || 1), S = r.wprof.map(q => q[0]).concat(cf.prof.map(q => q[0] * k)).sort((a, b) => a - b).filter((v, j, A) => !j || v - A[j - 1] > 1e-6);   // WPM clash offsets
+            o.parts[0].base = r.wprof; o.parts[0].prof = S.map(v => [v, lerpAt(r.wprof, v, 1) + lerpAt(cf.prof, v / k, 1)]); } }
       } else {
         o.parts = r.pipes.map(p => ({ s0: p.s0, s1: p.s1, d: p.d, prof: [[p.s0, p.inv0], [p.s1, p.inv1]], slope: p.slope, L: p.L, mat: p.mat, Q: p.Q, cap: p.cap, how: "WPM design" }));
         for (let i = 0; i + 1 < o.nodes.length; i++) {
@@ -4166,10 +4546,10 @@ ${text}`;
       if (GRAV(sys) ? zA > zB : back > 0) { ch.reverse(); ch.forEach(c => { c[1] = 1 - c[1]; }); }   // station 0+00 at the low end
       const r = { sys, len: 0, lf: 0, parts: [], nodes: [], own: new Set(), path: [], ex: !!p0.existing }; let s = 0;
       ch.forEach(([i, e]) => {
-        const p = P[i], pts = e ? p.p.slice().reverse() : p.p, prof = []; r.own.add(i);
+        const p = P[i], pts = e ? p.p.slice().reverse() : p.p, prof = [], dzv = p.cf && p.cf.prof.length === p.p.length ? (e ? p.cf.prof.slice().reverse() : p.cf.prof) : null; r.own.add(i);
         pts.forEach(v => { const l = r.path[r.path.length - 1]; if (l) s += Math.hypot(v[0] - l[1], v[1] - l[2]) * cell; if (!l || s > l[0] + 1e-6) r.path.push([s, v[0], v[1]]); prof.push([s, v[2] - half(p)]); });
         const a = prof[0], b = prof[prof.length - 1], L = b[0] - a[0]; r.lf += L;
-        r.parts.push({ s0: a[0], s1: b[0], d: p.d, prof, how: p.how || "", run: p.run || "", mat: "", L, slope: GRAV(sys) && L > 1 ? (b[1] - a[1]) / L * 100 : null });
+        r.parts.push({ s0: a[0], s1: b[0], d: p.d, prof, how: p.how || "", run: p.run || "", mat: "", L, slope: GRAV(sys) && L > 1 ? (b[1] - a[1]) / L * 100 : null, base: dzv ? prof.map((q, j) => [q[0], q[1] - dzv[j][1]]) : null });
       });
       r.len = s; if (s < 1) return;
       S.forEach((st, k) => {
@@ -4229,9 +4609,10 @@ ${text}`;
           const q = T[j], w = T[j + 1]; if (Math.max(q[1], w[1]) < x0 || Math.min(q[1], w[1]) > x1 || Math.max(q[2], w[2]) < y0 || Math.min(q[2], w[2]) > y1) continue;
           const ux = w[1] - q[1], uy = w[2] - q[2], den = ux * dy - uy * dx; if (Math.abs(den) < 1e-9) continue;
           const t = ((a[0] - q[1]) * dy - (a[1] - q[2]) * dx) / den, v = ((a[0] - q[1]) * uy - (a[1] - q[2]) * ux) / den; if (t < 0 || t > 1 || v < 0 || v > 1) continue;
-          const s = q[0] + t * (w[0] - q[0]), x = q[1] + t * ux, y = q[2] + t * uy; if (Math.abs(s - last) < 3 || out.some((o, k) => k < had && o.sys === p.sys && Math.abs(o.s - s) < 3)) continue;
+          const s = q[0] + t * (w[0] - q[0]), x = q[1] + t * ux, y = q[2] + t * uy; if (Math.abs(s - last) < 3) continue;
+          const gk = out.findIndex((o, k) => k < had && o.sys === p.sys && Math.abs(o.s - s) < 3); if (gk >= 0 && !(p.cf && p.cf.segs.has(i))) continue;   // a given crossing wins, unless a WPM clash offset moved this piece
           if (p.sys === r.sys && Math.min(Math.hypot(x - e0[0], y - e0[1]), Math.hypot(x - e1[0], y - e1[1]), Math.hypot(x - T[0][1], y - T[0][2]), Math.hypot(x - T[T.length - 1][1], y - T[T.length - 1][2])) < tol) continue;   // a branch joining, not a crossing
-          const c = { s, sys: p.sys, d: p.d, inv: a[2] + v * (b[2] - a[2]) - p.d / 24, pi, soft: SOFT(p.how) }; last = s;
+          const c = { s, sys: p.sys, d: p.d, inv: a[2] + v * (b[2] - a[2]) - p.d / 24, pi, soft: SOFT(p.how) }; last = s; if (gk >= 0) { out[gk] = c; continue; }
           if (p.sys === r.sys && !GRAV(p.sys) && lineKind(p) === lineKind(P[[...r.own][0]])) { const q = crossClear(r, c); if (q && q.clr < 0) continue; }   // a tee or a cross between mains, or between banks
           if (out.some(o => o.pi != null && o.pi !== pi && o.sys === c.sys && o.d === c.d && Math.abs(o.s - s) < 3 && Math.abs(o.inv - c.inv) < 0.3)) continue;   // two pipes of one line, jointed right here
           out.push(c);
@@ -4260,6 +4641,7 @@ ${text}`;
   const runSoft = (r) => r.parts.filter(p => SOFT(p.how)).reduce((s, p) => s + p.L, 0);
 
   function renderEngineering() {
+    cfEnsure();
     let n = 0, m = 0; for (let k = 0; k < J.reg.length; k++) if (J.reg[k] !== 255) { n++; m += k; }   // the limits can be redrawn: then the ground sections move
     const old = PF.cache.get(J), sig = n + ":" + m; if (old && old.sig && old.sig !== sig) { const was = old.runs[old.sel]; PF.cache.delete(J); PF.list = null; const now = engRuns(); now.sel = Math.max(0, now.runs.findIndex(r => was && r.sys === was.sys && r.name === was.name)); } engRuns().sig = sig;
     const E = engRuns(), R = E.runs, has = R.length > 0, piped = R.filter(r => r.sys !== "ground"); $("eng-none").hidden = has; $("eng-body").hidden = !has;
@@ -4453,6 +4835,7 @@ ${text}`;
     r.parts.forEach(p => {
       c.beginPath(); p.prof.concat(p.prof.slice().reverse().map(q => [q[0], q[1] + p.d / 12])).forEach((q, i) => i ? c.lineTo(X(q[0]), Y(q[1])) : c.moveTo(X(q[0]), Y(q[1]))); c.closePath();
       c.globalAlpha = 0.3; c.fillStyle = col; c.fill(); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash(SOFT(p.how) ? [5, 3] : []); c.stroke(); c.setLineDash([]);
+      if (p.base && p.base.length > 1) { c.beginPath(); p.base.forEach((q, i) => i ? c.lineTo(X(q[0]), Y(q[1])) : c.moveTo(X(q[0]), Y(q[1]))); c.strokeStyle = mut; c.lineWidth = 1; c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]); }   // invert before the WPM clash offset
     });
     const trace = (k) => { let on = false; c.beginPath(); G.forEach(q => { if (!isFinite(q[k])) { on = false; return; } if (on) c.lineTo(X(q.s), Y(q[k])); else c.moveTo(X(q.s), Y(q[k])); on = true; }); c.stroke(); };
     c.strokeStyle = mut; c.lineWidth = 1.4; c.setLineDash([7, 4]); trace("e"); c.setLineDash([]); c.strokeStyle = ink; c.lineWidth = 2; trace(G.some(q => isFinite(q.f)) || G.some(q => isFinite(q.e)) ? "f" : "g");
@@ -4519,60 +4902,37 @@ ${text}`;
   function planHover(e) { const r = PF.run; if (!r || !PF.plan) return; const m = planPt(e), q = segNear(r.path, 1, m); $("plancv").style.cursor = q.d > 9 && planHit(m) >= 0 ? "pointer" : "crosshair"; if (q.d > 60) return; const a = r.path[q.j], b = r.path[q.j + 1]; moveCursor(a[0] + q.t * (b[0] - a[0])); }
   function planClick(e) { if (!PF.run || !PF.plan) return; const m = planPt(e); if (segNear(PF.run.path, 1, m).d <= 9) return; const i = planHit(m); if (i >= 0) pickRun(i); }
   const pName = (pp) => pp.shape === "bank" ? "Duct bank" : `${SYSN[pp.sys] || pp.sys} ${pp.d} in`;
-  function findClashes(U, minClr) {   // plan crossings of two pipes, and pipes through another system's structure, with the clear space between walls
-    const P = U.pipes, segs = [], out = [];
-    P.forEach((pp, pi) => { for (let i = 0; i + 1 < pp.p.length; i++) { const a = pp.p[i], b = pp.p[i + 1];
-      segs.push({ pi, a, b, x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }); } });
-    const cell = J.cell, end = (pp, x, y) => { const e0 = pp.p[0], e1 = pp.p[pp.p.length - 1]; return Math.min(Math.hypot(e0[0] - x, e0[1] - y), Math.hypot(e1[0] - x, e1[1] - y)) * cell; };
-    const soft = pp => SOFT(pp.how || "");
-    const fgAt = (x, y) => { const c = Math.round(x), r = Math.round(y); if (c < 0 || r < 0 || c >= J.nx || r >= J.ny) return NaN; const k = r * J.nx + c; return J.reg[k] === 255 ? NaN : J.zbase + J.fg[k] / 100; };
-    segs.sort((s, t) => s.x0 - t.x0); const seen = new Set();
-    for (let i = 0; i < segs.length; i++) { const s = segs[i];
-      for (let j = i + 1; j < segs.length && segs[j].x0 <= s.x1; j++) { const t = segs[j]; if (t.pi === s.pi || t.y0 > s.y1 || t.y1 < s.y0) continue;
-        const dx1 = s.b[0] - s.a[0], dy1 = s.b[1] - s.a[1], dx2 = t.b[0] - t.a[0], dy2 = t.b[1] - t.a[1], den = dx1 * dy2 - dy1 * dx2; if (Math.abs(den) < 1e-9) continue;
-        const u = ((t.a[0] - s.a[0]) * dy2 - (t.a[1] - s.a[1]) * dx2) / den, v = ((t.a[0] - s.a[0]) * dy1 - (t.a[1] - s.a[1]) * dx1) / den;
-        if (u < 0 || u > 1 || v < 0 || v > 1) continue;
-        const x = s.a[0] + u * dx1, y = s.a[1] + u * dy1, A = P[s.pi], B = P[t.pi];
-        if (A.sys === B.sys && (end(A, x, y) < 4 || end(B, x, y) < 4)) continue;          // a junction of one system, not a crossing
-        if ((A.sys === "water" && B.sys === "water") || (A.sys === "elec" && B.sys === "elec")) continue;                               // water mains meet at tees and crosses
-        if (end(A, x, y) < 2 && end(B, x, y) < 2) continue;
-        const key = Math.min(s.pi, t.pi) + ":" + Math.max(s.pi, t.pi) + ":" + Math.round(x / 2) + ":" + Math.round(y / 2); if (seen.has(key)) continue; seen.add(key);
-        const za = s.a[2] + u * (s.b[2] - s.a[2]), zb = t.a[2] + v * (t.b[2] - t.a[2]), hi = za >= zb ? A : B, lo = za >= zb ? B : A, zhi = Math.max(za, zb);
-        const clr = Math.abs(za - zb) - (A.d + B.d) / 24, fg = fgAt(x, y);
-        let st = clr < 0 ? "clash" : clr < minClr ? "tight" : null, note = [];
-        const ws = (A.sys === "water" && B.sys === "sewer") || (B.sys === "water" && A.sys === "sewer");
-        if (ws && (hi.sys !== "water" || clr < 2)) { note.push(hi.sys !== "water" ? "water passes under sewer" : "water less than 2 ft above sewer"); if (!st) st = "rule"; }
-        if (!st) continue;
-        if (soft(A) || soft(B)) note.push("assumed depth on " + [A, B].filter(soft).map(q => SYSN[q.sys].toLowerCase()).join(" and "));
-        out.push({ st, x, y, z: zhi, clr, cover: isNaN(fg) ? null : fg - zhi - hi.d / 24, kind: "crossing", what: `${pName(hi)} over ${pName(lo)}`, note: note.join("; ") }); } }
-    (U.structs || []).forEach(S => { const R = S.w / 2;
-      P.forEach(pp => { if (pp.sys === S.sys) return; const r = pp.d / 24;
-        for (let i = 0; i + 1 < pp.p.length; i++) { const a = pp.p[i], b = pp.p[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9;
-          const t = Math.max(0, Math.min(1, ((S.x - a[0]) * dx + (S.y - a[1]) * dy) / L2)), x = a[0] + t * dx, y = a[1] + t * dy, d = Math.hypot(x - S.x, y - S.y) * cell;
-          if (d > R + r) continue; const z = a[2] + t * (b[2] - a[2]); if (z - r > S.top || z + r < S.bot) continue;
-          const clr = d - R - r;
-          out.push({ st: "clash", x: S.x, y: S.y, z, clr, cover: null, kind: "structure", what: `${pName(pp)} through ${S.sys === "elec" ? "an electrical manhole" : `a ${SYSN[S.sys].toLowerCase()} ${S.shape === "box" ? "box" : "manhole"}`}`, note: soft(pp) ? `assumed depth on ${SYSN[pp.sys].toLowerCase()}` : "" }); break; } }); });
-    const rank = { clash: 0, tight: 1, rule: 2 }; out.sort((p, q) => rank[p.st] - rank[q.st] || p.clr - q.clr); return out;
+  const cfFgAt = (x, y) => { const c = Math.round(x), r = Math.round(y); if (c < 0 || r < 0 || c >= J.nx || r >= J.ny) return NaN; const k = r * J.nx + c; return J.reg[k] === 255 ? NaN : J.zbase + J.fg[k] / 100; };
+  function findClashes(U, minClr) {   // plan crossings of two pipes, and pipes through another system's structure, with the clear space between walls (CLASHFIX.find: same rows as before,
+    return CLASHFIX.find(U, { cell: J.cell, minClr, fgAt: cfFgAt, names: SYSN, soft: SOFT }).rows;   // less same-level crossings of one pressure system, which are tee and cross fittings)
   }
   function clash3D(zc, ex) {
     if (G3.clashG) { G3.scene.remove(G3.clashG); G3.clashG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); G3.clashG = null; }
     const U = J.util3d, has = !!(U && (U.pipes || []).length) && $("u3d").checked; $("cl3drow").hidden = !(U && (U.pipes || []).length);
     $("clashbox").hidden = !(has && $("cl3d").checked); if ($("clashbox").hidden) return;
-    const minClr = Math.max(0, parseFloat($("clr3d").value) || 0), key = J.name + "|" + minClr;
+    const minClr = Math.max(0, parseFloat($("clr3d").value) || 0), key = J.name + "|" + minClr + "|" + (J.cfStamp || "");
     if (G3.clashKey !== key) { G3.clashes = findClashes(U, minClr); G3.clashKey = key; G3.clashMin = minClr; listClashes(); }
     const C = G3.clashes, cell = J.cell, grp = new THREE.Group(), col = { clash: 0xe0362c, tight: 0xf0a020, rule: 0x8a5cf0 };
     ["clash", "tight", "rule"].forEach(st => { const L = C.filter(c => c.st === st); if (!L.length) return;
       const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: lin3(col[st]), depthTest: false, transparent: true, opacity: 0.9 }), L.length), m4 = new THREE.Matrix4();
       L.forEach((c, i) => { m4.makeScale(3.2, 3.2, 3.2); m4.setPosition(c.x * cell - G3.cx, (c.z - zc) * ex, -(c.y * cell - G3.cy)); im.setMatrixAt(i, m4); });
       im.renderOrder = 10; im.layers.set(1); grp.add(im); });
+    const BD = []; U.pipes.forEach(pp => { if (pp.cf) pp.cf.bends.forEach(b => BD.push(b)); });   // WPM clash offsets: a marker at every bend
+    if (BD.length) { const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: lin3(0xc7790f), depthTest: false, transparent: true, opacity: 0.95 }), BD.length), m4 = new THREE.Matrix4();
+      BD.forEach((b, i) => { m4.makeScale(1.6, 1.6, 1.6); m4.setPosition(b[0] * cell - G3.cx, (b[2] - zc) * ex, -(b[1] * cell - G3.cy)); im.setMatrixAt(i, m4); });
+      im.renderOrder = 11; im.layers.set(1); grp.add(im); }
     G3.clashG = grp; G3.scene.add(grp); G3.clashZ = { zc, ex };
   }
   function listClashes() {
-    const C = G3.clashes, n = (st) => C.filter(c => c.st === st).length, en = (c) => [J.x0 + c.x * J.cell, J.y0 + c.y * J.cell];
-    $("clashsum").textContent = C.length ? `${n("clash")} clash${n("clash") === 1 ? "" : "es"}, ${n("tight")} under ${G3.clashMin} ft clear, ${n("rule")} water/sewer separation` : `no pipes closer than ${G3.clashMin} ft clear`;
+    const C = G3.clashes, n = (st) => C.filter(c => c.st === st).length, en = (c) => [J.x0 + c.x * J.cell, J.y0 + c.y * J.cell], F = cfFixed();
+    const S = cfSaved(), base = C.length ? `${n("clash")} clash${n("clash") === 1 ? "" : "es"}, ${n("tight")} under ${G3.clashMin} ft clear, ${n("rule")} water/sewer separation` : `no pipes closer than ${G3.clashMin} ft clear`;
+    $("clashsum").textContent = S && J.cfStale ? "Clash fixes were made on an earlier model and are not applied. Run Fix all clashes again or Reset." : base + (F.length ? `; ${F.length} fixed by WPM offsets, ${C.length} left (need the engineer)` : "") + (G3.cfMsg ? `. ${G3.cfMsg}` : "");
     $("clashtable").querySelector("tbody").innerHTML = C.map((c, i) => { const [E, N] = en(c);
-      return `<tr data-i="${i}"><td>${i + 1}</td><td class="cl-${c.st}">${{ clash: "Clash", tight: "Tight", rule: "Separation" }[c.st]}</td><td>${c.kind}</td><td>${c.what}</td><td>${fmt(c.clr, 2)}</td><td>${c.cover == null ? "" : fmt(c.cover, 1)}</td><td>${fmt(E, 0)} / ${fmt(N, 0)}</td><td>${c.note}</td></tr>`; }).join("");
-    $("clashnote").textContent = "Clear = vertical space between pipe walls at a crossing (nominal diameters; wall thickness not counted), or plan gap for a pipe through a structure. Water/sewer: water should cross at least 2 ft above the sewer (TCEQ crossing rule), otherwise special construction. Pipes at an assumed depth make soft clashes; check them on the profiles. Click a row to fly to it.";
+      return `<tr data-i="${i}"><td>${i + 1}</td><td class="cl-${c.st}">${{ clash: "Clash", tight: "Tight", rule: "Separation" }[c.st]}</td><td>${c.kind}</td><td>${c.what}</td><td>${fmt(c.clr, 2)}</td><td>${c.cover == null ? "" : fmt(c.cover, 1)}</td><td>${fmt(E, 0)} / ${fmt(N, 0)}</td><td>${esc(cfNote(c))}</td></tr>`; }).join("") +
+      F.map((m, k) => { const [E, N] = en(m);
+        return `<tr data-f="${esc(m.id)}"><td>${C.length + k + 1}</td><td class="cl-fixed">Fixed</td><td>WPM offset</td><td>${esc(m.why)}</td><td>${fmt(m.clr1, 2)}</td><td>${m.cover1 == null ? "" : fmt(m.cover1, 1)}</td><td>${fmt(E, 0)} / ${fmt(N, 0)}</td><td>${esc(cfFixNote(m))}<a href="#" data-putback="${esc(m.id)}" title="Take this offset out and keep it out of the next Fix all clashes">Put back</a></td></tr>`; }).join("");
+    $("clashnote").textContent = "Clear = vertical space between pipe walls at a crossing (nominal diameters; wall thickness not counted), or plan gap for a pipe through a structure. Water/sewer: water should cross at least 2 ft above the sewer (TCEQ crossing rule), otherwise special construction. Pipes at an assumed depth make soft clashes; check them on the profiles. Same-level crossings of one pressure system are read as tee and cross fittings. Fix all clashes moves only pressure lines, in elevation, with standard bends; the takeoff quantities and the bid are not changed. Click a row to fly to it.";
+    cfButtons();
   }
   function flyClash(i) {
     const c = G3.clashes && G3.clashes[i]; if (!c || !G3.clashZ) return; const { zc, ex } = G3.clashZ, g = goal3D();
@@ -4580,11 +4940,77 @@ ${text}`;
   }
   async function clashCSV() {   // in the claude.ai artifact viewer through its downloads capability, elsewhere a plain download
     const C = G3.clashes || [], q = (v) => `"${String(v).replace(/"/g, '""')}"`;
-    const rows = [["#", "Status", "Where", "Pipes", "Clear ft", "Upper pipe cover ft", "Easting", "Northing", "Note"]].concat(C.map((c, i) => [i + 1, c.st, c.kind, c.what, c.clr.toFixed(2), c.cover == null ? "" : c.cover.toFixed(1), (J.x0 + c.x * J.cell).toFixed(1), (J.y0 + c.y * J.cell).toFixed(1), c.note]));
+    const F = cfFixed(), rows = [["#", "Status", "Where", "Pipes", "Clear ft", "Upper pipe cover ft", "Easting", "Northing", "Note"]].concat(C.map((c, i) => [i + 1, c.st, c.kind, c.what, c.clr.toFixed(2), c.cover == null ? "" : c.cover.toFixed(1), (J.x0 + c.x * J.cell).toFixed(1), (J.y0 + c.y * J.cell).toFixed(1), cfNote(c)]),
+      F.map((m, k) => [C.length + k + 1, "fixed", "WPM offset", m.why, (+m.clr1).toFixed(2), m.cover1 == null ? "" : (+m.cover1).toFixed(1), (J.x0 + m.x * J.cell).toFixed(1), (J.y0 + m.y * J.cell).toFixed(1), cfFixNote(m)]));
     const text = rows.map(r => r.map(q).join(",")).join("\r\n"), filename = `${(J.name || "job").replace(/[^\w-]+/g, "_").slice(0, 60)}_pipe_clashes.csv`;
     const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
     if (dl) { try { await dl.save({ filename, data: text }); } catch (e) { /* the viewer declined */ } return; }
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  // ---------------------------------------------------------------- Fix all clashes (CLASHFIX library above ENGX): WPM elevation offsets of pressure lines, saved per job in JB.items.__clashfix
+  // Only the moves are saved. The adjusted pipes are re-derived from J.cfBase (the pipes as read, after closePipeGaps) whenever the saved moves change, so the takeoff
+  // quantities (J.utilities), the bid rows and the server model (J.sourceDoc) are never written. Undo is a session stack; Reset takes two clicks (arm).
+  const CFU = {};
+  const cfSaved = () => (J && JB && JBname === J.name && JB.items) ? JB.items.__clashfix || null : null;
+  const cfGround = (x, y) => { const f = fgZ(x, y); return isFinite(f) ? f : egZ(x, y); };
+  const cfOpts = () => ({ cell: J.cell, minClr: Math.max(0, parseFloat($("clr3d").value) || 0), ground: cfGround, fgAt: cfFgAt, names: SYSN, soft: SOFT, C: exCfg() });   // only once JB is this job's
+  const cfHasPress = () => !!(J && J.cfBase && (J.cfPress != null ? J.cfPress : (J.cfPress = J.cfBase.some(p => CLASHFIX.kindOf(p) === "press"))));
+  function cfEnsure() {
+    if (!J || !J.util3d || !(J.util3d.pipes || []).length || typeof CLASHFIX === "undefined") return;
+    if (!J.cfBase) {   // detach from J.sourceDoc.util3d (the same object after jobFromExport), so the fixes never reach the saved model
+      const U = J.util3d; J.cfBase = U.pipes; J.util3d = Object.assign({}, U, { pipes: U.pipes.map(p => Object.assign({}, p)) }); J.cfFp = CLASHFIX.fingerprint(J.cfBase); J.cfPress = null; }
+    const S = cfSaved(), stamp = S ? S.fp + "|" + S.v + "|" + JSON.stringify(S.moves || []) : "";
+    if (J.cfStamp === stamp) return;
+    J.util3d.pipes.forEach((p, i) => { p.p = J.cfBase[i].p; delete p.cf; });
+    J.cfStale = !!S && S.fp !== J.cfFp;
+    if (S && !J.cfStale && (S.moves || []).length) CLASHFIX.apply(J.util3d, { pipes: J.cfBase, structs: J.util3d.structs || [] }, S.moves, cfOpts());
+    J.cfStamp = stamp; G3.clashKey = null;
+    const old = PF.cache.get(J); if (old) { const was = old.runs[old.sel]; PF.cache.delete(J); PF.list = null; const now = engRuns(); now.sel = Math.max(0, now.runs.findIndex(r => was && r.sys === was.sys && r.name === was.name)); }
+  }
+  const cfFixed = () => { const S = cfSaved(); return S && !J.cfStale ? S.moves || [] : []; };
+  function cfNote(c) {   // a clash row the fixer could not clear carries its reason
+    const S = cfSaved(); if (!S || J.cfStale || !(S.cant || []).length || !J.cfBase) return c.note; const sd = (i) => i == null ? null : J.cfBase[i] ? J.cfBase[i].sys + "|" + J.cfBase[i].d : "?", key = (k) => k == null ? null : String(k).split("|").slice(0, 2).join("|");
+    const a = sd(c.pa), b = sd(c.pb), w = S.cant.find(q => Math.hypot(q.x - c.x, q.y - c.y) * J.cell <= 3 && ((key(q.a) === a && key(q.b) === b) || (key(q.a) === b && key(q.b) === a)));
+    return w ? (c.note ? c.note + "; " : "") + "WPM: " + w.why : c.note;
+  }
+  const cfFixNote = (m) => [`${m.deg} deg bends x ${m.bends}, ${m.leads} lead${m.leads === 1 ? "" : "s"} carried; fittings and extra depth not in the bid`].concat(m.notes || []).join("; ") + " ";
+  function cfButtons() {
+    if (!J) return; const S = cfSaved(), show = cfHasPress();
+    $("clashfix").hidden = !show; $("clashundo").hidden = !(CFU[J.name] || []).length; $("clashreset").hidden = !S;
+  }
+  function cfAfter() {
+    cfEnsure(); G3.clashKey = null; update3D(); cfButtons();
+    if (hasJob() && MOD === "engineering") renderEngineering(); else if (hasJob() && MOD === "checks") renderChecks();
+  }
+  function fixAllClashes() {
+    if (!J || typeof CLASHFIX === "undefined") return;
+    if (JBname !== J.name) renderBid(); if (!JB || JBname !== J.name) return;
+    cfEnsure(); if (!J.cfBase || !cfHasPress()) return;
+    const prev = cfSaved(), st = CFU[J.name] || (CFU[J.name] = []); st.push(JSON.stringify(prev)); if (st.length > 30) st.shift();
+    const o = cfOpts(), skip = (prev && prev.skip) || [], t0 = Date.now();
+    const r = CLASHFIX.plan({ pipes: J.cfBase, structs: J.util3d.structs || [] }, Object.assign({}, o, { skip }));
+    JB.items.__clashfix = { v: CLASHFIX.V, fp: J.cfFp, min: o.minClr, at: new Date().toISOString(), skip, moves: r.moves, cant: r.cant };
+    G3.cfMsg = `Fix all clashes: ${r.moves.length} WPM offset${r.moves.length === 1 ? "" : "s"}, ${r.cant.length} left for the engineer (${((Date.now() - t0) / 1000).toFixed(1)} s)` + (api.on && api.readOnly ? ". Not saved (read-only): applied in this browser only" : "");
+    saveBid("job"); cfAfter();
+  }
+  function cfUndo() {
+    const st = J && CFU[J.name]; if (!st || !st.length || !JB || JBname !== J.name) return;
+    const v = JSON.parse(st.pop()); if (v) JB.items.__clashfix = v; else delete JB.items.__clashfix; G3.cfMsg = "Undone"; saveBid("job"); cfAfter();
+  }
+  function cfReset(btn) {
+    const S = cfSaved(); if (!S) return; const n = (S.moves || []).length;
+    if (!arm(btn, "Reset fixes", `Click again to put back ${n} move${n === 1 ? "" : "s"}`)) return;
+    (CFU[J.name] = CFU[J.name] || []).push(JSON.stringify(S)); delete JB.items.__clashfix; G3.cfMsg = "Clash fixes reset: the pipes are back as designed"; saveBid("job"); cfAfter();
+  }
+  function cfPutBack(id) {   // drop one offset and keep its crossings out of the next press; the rest are not re-planned until then
+    const S = cfSaved(); if (!S) return; const m = (S.moves || []).find(q => q.id === id); if (!m) return;
+    (CFU[J.name] = CFU[J.name] || []).push(JSON.stringify(S));
+    S.moves = S.moves.filter(q => q !== m); S.skip = [...new Set((S.skip || []).concat(m.keys || []))]; G3.cfMsg = `Put back: ${m.why}`; saveBid("job"); cfAfter();
+  }
+  function flyFix(id) {
+    const m = cfFixed().find(q => q.id === id), pp = m && J.util3d.pipes[m.pi]; if (!pp || !G3.clashZ) return; let z = null, d = Infinity;
+    pp.p.forEach(q => { const e = Math.hypot(q[0] - m.x, q[1] - m.y); if (e < d) { d = e; z = q[2]; } });
+    const { zc, ex } = G3.clashZ, g = goal3D(); g.tgt = [m.x * J.cell - G3.cx, (z - zc) * ex, -(m.y * J.cell - G3.cy)]; g.r = 120; g.ph = 0.45; if (!$("xr3d").checked) { $("xr3d").checked = true; update3D(); } kick3D();
   }
   function update3D() {
     if (!G3.on || !J || !res || !init3D()) return;
@@ -4602,7 +5028,7 @@ ${text}`;
     const put = (mesh, z, elev) => { const p = mesh.geometry.attributes.position.array, el = elev ? mesh.geometry.attributes.elev.array : null, S = G3.samp;
       for (let v = 0; v < S.length; v++) { const zz = z[S[v]]; p[3 * v + 1] = isNaN(zz) ? G3.base : (zz - zc) * ex; if (el) el[v] = isNaN(zz) ? 0 : zz; }
       mesh.geometry.attributes.position.needsUpdate = true; if (el) mesh.geometry.attributes.elev.needsUpdate = true; mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere(); };
-    put(G3.mesh, zm, true); ao3D(); buildings3D(zm, zc, ex); utils3D(zc, ex); clash3D(zc, ex); G3.ghost.visible = !!zg; if (zg) { put(G3.ghost, zg, false); G3.ghost.material.color.copy(lin3(G3C[gsel])); }
+    put(G3.mesh, zm, true); ao3D(); buildings3D(zm, zc, ex); cfEnsure(); utils3D(zc, ex); clash3D(zc, ex); $("clashfixhud").hidden = !(cfHasPress() && $("u3d").checked && $("xr3d").checked); G3.ghost.visible = !!zg; if (zg) { put(G3.ghost, zg, false); G3.ghost.material.color.copy(lin3(G3C[gsel])); }
     { const sp = G3.skirt.geometry.attributes.position.array, p = G3.mesh.geometry.attributes.position.array, src = G3.ssrc;
       for (let i = 0; i < src.length; i++) sp[3 * i + 1] = i % 4 < 2 ? p[3 * src[i] + 1] : G3.base;
       G3.skirt.geometry.attributes.position.needsUpdate = true; G3.skirt.geometry.computeVertexNormals(); G3.skirt.geometry.computeBoundingSphere(); }
@@ -4724,6 +5150,7 @@ ${text}`;
       trucks, SY, stripCY, landSY, util, phases, T: t0, D: d0, stripFt, shrink, earth };
   }
   function seqPipes(ent, crews) {   // lay order: gravity systems from the outfall upstream, deepest system first; water from the end nearest the entrance; split across the pipe crews
+    cfEnsure();
     const U = J.util3d; if (!U || !(U.pipes || []).length) return { runs: [], segs: [], structs: [], lf: 0, days: 0, starts: [] };
     const cell = J.cell, tol = 8 / cell, last = (o) => o.p[o.p.length - 1], dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * cell;
     const fgAt = (x, y) => { const c = Math.round(x), r = Math.round(y); if (c < 0 || r < 0 || c >= J.nx || r >= J.ny) return NaN; const k = r * J.nx + c; return J.reg[k] === 255 ? NaN : J.zbase + J.fg[k] / 100 + state.dz; };
@@ -5345,6 +5772,9 @@ ${text}`;
   $("cl3d").addEventListener("change", update3D); $("clr3d").addEventListener("input", () => { G3.clashKey = null; update3D(); });
   $("clashcsv").addEventListener("click", clashCSV);
   $("clashtable").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-i]"); if (tr) flyClash(+tr.dataset.i); });
+  $("clashtable").addEventListener("click", (e) => { const pb = e.target.closest("[data-putback]"); if (pb) { e.preventDefault(); e.stopPropagation(); cfPutBack(pb.dataset.putback); return; } const tr = e.target.closest("tr[data-f]"); if (tr) flyFix(tr.dataset.f); }, true);
+  $("clashfix").addEventListener("click", fixAllClashes); $("clashfixhud-b").addEventListener("click", () => { if (!$("cl3d").checked) $("cl3d").checked = true; fixAllClashes(); });
+  $("clashundo").addEventListener("click", cfUndo); $("clashreset").addEventListener("click", (e) => cfReset(e.currentTarget));
   $("u3d").addEventListener("change", () => { if ($("u3d").checked) $("xr3d").checked = true; update3D(); }); $("bh3d").addEventListener("input", update3D); $("t3d").addEventListener("change", () => { if (res) drawMap(); }); $("ex3d").addEventListener("input", update3D);
   $("fit3d").addEventListener("click", () => { if (J && G3.job) view3D("iso"); });
   document.querySelectorAll("#stage3d [data-cam]").forEach(b => b.addEventListener("click", () => { if (J && G3.job) view3D(b.dataset.cam); }));
@@ -5490,7 +5920,8 @@ ${text}`;
     try { const c = window.BIMX && J ? BIMX.resolveCRS(J, ZONES) : null; $("bimcoords").textContent = c ? `Coordinates: ${c.name}${c.epsg ? " (EPSG:" + c.epsg + ")" : ""}${c.surface ? ", surface coordinates scaled to grid by " + c.scale.toPrecision(10) : ""}. Local export puts the model around a base point with an IfcMapConversion to the state plane grid.` : "Coordinates: no coordinate system on this job; the export is in the job's own frame."; } catch (e) { $("bimcoords").textContent = ""; }
   }
   async function bimExport() {
-    if (!J) return; const msg = (t) => { $("bimmsg").textContent = t; }, btn = $("bimgo");
+    if (!J) return; if (typeof cfEnsure === "function") cfEnsure();   // WPM clash offsets applied before the model is read (pp.cf and J.cfBase are what bim-export.js reports)
+    const msg = (t) => { $("bimmsg").textContent = t; }, btn = $("bimgo");
     if (!window.BIMX) { msg("bim-export.js did not load, so the export is not available here."); return; }
     btn.disabled = true; msg("Building the model..."); await new Promise(r => setTimeout(r, 30));
     try {
@@ -6218,7 +6649,7 @@ ${text}`;
   }
 
   function exBuild() {
-    const C = exCfg(), key = [J.name, JSON.stringify(JB.items.__engx || {}), state.dz, res.T.cut, res.T.fill, res.T.area, J.regions.length, J.regions.map(r => r.type).join()].join("|");
+    const C = exCfg(), key = [J.name, JSON.stringify(JB.items.__engx || {}), state.dz, res.T.cut, res.T.fill, res.T.area, J.regions.length, J.regions.map(r => r.type).join(), J.cfStamp || ""].join("|");
     if (EX.out && EX.key === key && EX.job === J) return EX.out;
     const O = { C, checks: [], storm: [], sewer: [], water: [], thrust: [], bands: [0, 0, 0, 0, 0, 0], loads: [], sp: [], x: [] }, add = (view, where, what, val, lim, st, basis) => { O.checks.push({ view, where, what, val, lim, st, basis }); return st; };
     const E = engRuns(), runs = E.runs.filter(r => r.sys !== "ground" && !r.ex), grid = O.grid = exGrid(C), i = O.i = C.i > 0 ? C.i : C.b > 0 && C.d != null && C.e > 0 ? ENGX.idf(C.b, C.d, C.e, Math.max(10, C.tc || 10)) : null;
@@ -6503,6 +6934,7 @@ ${text}`;
     return tiles + crit + secT + partT + bendT + inT + vT;
   }
   function renderChecks() {
+    cfEnsure();
     const O = exBuild(), c = O.count;
     say("ex-sub", `${J.name} \u00b7 ${fmt(c.all)} checks \u00b7 ${fmt(c.fail)} not met \u00b7 ${fmt(c.look)} to review \u00b7 ${fmt(c.input)} waiting on an input`);
     $("ex-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === EX.view));
