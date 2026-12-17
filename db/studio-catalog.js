@@ -353,6 +353,23 @@ const STUDIO_JOBS = [
     extraFlags: [],
   },
   {
+    // SAT 93: Microsoft data center, CR 381, Medina County TX (WSP civil, Turner GC), WPM job 26-51. Civil IFC set 07 Sep 2026
+    // with a text layer, plus the project utilities CAD (Civil 3D pipe network). First in the job list.
+    key: 'sat93',
+    file: 'sat93.json',
+    projectId: 'proj-sat93',
+    projectName: 'SAT 93 - Microsoft data center (WPM 26-51)',
+    location: 'CR 381, Medina County TX (San Antonio area)',
+    versionId: 'ew-sat93',
+    scenarioKey: 'ifc-2026-09-07',
+    scenarioRole: 'site',
+    sort: -3,
+    modelRev: 1,
+    aerial: 'sat93_aerial.png',
+    projectFlags: ['rev 1 published before its adversarial audit (Clay chose publish first): storm, sewer and water lines are first-pass traces; duct banks and site quantities still in progress', 'base set: civil IFC 07 Sep 2026 (the IFB of 29 Apr 2026 differs in the sewer: lift station, force main WW-E)', 'wet utilities on the project CAD (Civil 3D pipe network) with IFC labels and profile inverts; centrelines in 3D', 'existing ground: plan existing contours (site already mass graded) with lidar outside; finish grade from C-D3/C-D4 contours and spots (held-out spots 0.22 ft mean abs)', 'building pad carries no section (slab by others): cut/fill at the pad is to FFE 1057.75', 'logistics plan is a Turner working copy (08/31/26), not to scale: gate and yard positions approx.'],
+    extraFlags: [],
+  },
+  {
     // AUS02 DC: Rowan Digital Infrastructure, 1707 Bob White Rd, Temple TX (Langan civil, HITT GC; 90% Issued For Permit
     // set dated 07/23/2026, 92 civil sheets with no text layer and no civil CAD). Contours read from the boxed labels;
     // existing ground is USGS 3DEP lidar. First in the job list.
