@@ -26,6 +26,8 @@ for (const [f, epsg, surface] of [['aus02.json', 2277, false], ['thomas.json', 2
     assert.equal(M.banks.length, nb); assert.equal(M.pipes.length + M.banks.length, U.pipes.length - (M.diag.skipped || []).length);
     const ifc = B.writeIFC(M, {});
     const L = B.lint(ifc); assert.deepEqual(L.errors, [], L.errors.slice(0, 3).join('; '));
+    assert.ok(M.surfaces.some((s) => s.kind === "eg") && M.surfaces.some((s) => s.kind === "fg"), "EG and FG surfaces");
+    const n255 = J.reg ? null : null; void n255;
     assert.match(ifc, /FILE_SCHEMA\(\('IFC4'\)\)/);
     assert.match(ifc, new RegExp(`IFCPROJECTEDCRS\\('EPSG:${epsg}'`));
     assert.match(ifc, /IFCMAPCONVERSION\(/);

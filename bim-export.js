@@ -19,7 +19,7 @@
     pipes: true, structs: true, banks: true, conduits: "auto", eg: true, fg: true, areas: true, pads: true, marker: true,
     simplifyTol: 0.05,           // ft, 3D Douglas-Peucker tolerance on pipe paths (spec 3)
     dupTol: 0.01, minSeg: 0.02,  // ft, duplicate points and slivers dropped before writing
-    conduitMax: 60000,           // conduit segments above which conduits default OFF (spec 5)
+    conduitMax: 150000,          // conduit segments above which conduits default OFF (AUS02 has 68,536: about 27 MB of IFC with them, 1 s to write)
     maxBytes: 150e6              // estimated .ifc size above which the surface detail steps down (spec 5)
   };
   const DETAIL = { light: { fg: 60000, eg: 15000 }, standard: { fg: 200000, eg: 60000 }, full: { fg: 600000, eg: 200000 } };
@@ -199,7 +199,19 @@
     return f;
   }
 
+  function unb64(s, T) {   // base64 -> typed array, in the browser (atob) or node (Buffer)
+    let u; if (typeof atob === "function") { const bin = atob(s); u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); }
+    else { const b = Buffer.from(s, "base64"); u = new Uint8Array(b.byteLength); u.set(b); }
+    return new T(u.buffer);
+  }
+  function rawJob(J) {
+    if (!J || typeof J.eg !== "string") return J;
+    const j = Object.assign({}, J, { eg: unb64(J.eg, Int16Array), fg: unb64(J.fg, Int16Array), reg: unb64(J.reg, Uint8Array), crsName: J.crsName || J.crs_name || null });
+    if (typeof J.eg2 === "string") { j.egAll = [j.eg, unb64(J.eg2, Int16Array)]; j.egNames = J.eg_names || ["Existing ground", "Second existing ground"]; j.egSel = 0; }
+    return j;
+  }
   function modelFromJob(J, opts, env) {
+    J = rawJob(J);   // a job file straight from disk (base64 grids) gets the same decoding as the page's jobFromExport
     const o = Object.assign({}, DEF, opts || {}); env = env || {};
     if (typeof env.cfEnsure === "function") { try { env.cfEnsure(); } catch (e) { /* the fixer is optional */ } }
     const st = env.state || {}, res = env.res || null, cell = J.cell, nx = J.nx, ny = J.ny;
@@ -499,7 +511,7 @@
   }
   function header(M, stem) {
     return ["ISO-10303-21;", "HEADER;", "FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');",
-      `FILE_NAME(${stepStr(stem + "_model.ifc")},${stepStr(M.at.slice(0, 19))},(''),('WPM'),'WPM Earthwork Takeoff Studio','WPM Earthwork Takeoff Studio','');`, "FILE_SCHEMA(('IFC4'));", "ENDSEC;", "DATA;"];
+      `FILE_NAME(${stepStr(stem + ".ifc")},${stepStr(M.at.slice(0, 19))},(''),('WPM'),'WPM Earthwork Takeoff Studio','WPM Earthwork Takeoff Studio','');`, "FILE_SCHEMA(('IFC4'));", "ENDSEC;", "DATA;"];
   }
   const newOut = () => ({ lines: [], counts: { pipes: 0, banks: 0, conduits: 0, structs: 0, surfaces: 0, triangles: 0 }, n: 0 });
   const finish = (M, stem, out) => { const t = header(M, stem).concat(out.lines, ["ENDSEC;", "END-ISO-10303-21;", ""]).join("\n"); M.counts = out.counts; M.entities = out.n; return t; };
@@ -549,9 +561,9 @@
 
   // ------------------------------------------------------------------ README (ASCII)
   function readme(M, opts) {
-    const o = Object.assign({}, M.opts, opts || {}), b = M.base, f2 = (v) => (+v).toFixed(2), stem = stemOf(M), c = M.counts || {};
+    const o = Object.assign({}, M.opts, opts || {}), b = M.base, f2 = (v) => (+v).toFixed(2), stem = o.stem || stemOf(M), c = M.counts || {};
     const L = [`WPM Earthwork Takeoff Studio - BIM export of ${M.job.name}`, `Exported ${M.at} (version ${VERSION}). Exported as shown in the studio at that time; clash fixes applied to ${M.diag.fixed} pipe pieces.`, "",
-      "FILES", `  ${stem}_model.ifc   IFC4 (Reference View): pipes, duct banks${M.conduits.length ? " with conduits" : ""}, structures, existing ground, finish grade by area${M.pads.length ? ", building pads" : ""}, a base point marker.`];
+      "FILES", `  ${stem}.ifc   IFC4 (Reference View): pipes, duct banks${M.conduits.length ? " with conduits" : ""}, structures, existing ground, finish grade by area${M.pads.length ? ", building pads" : ""}, a base point marker.`];
     if (/landxml/.test(o.format)) L.push(`  ${stem}_civil3d.xml LandXML 1.2: existing and finish grade TIN surfaces and the pipe networks (Civil 3D: Insert > LandXML).`);
     L.push("", "CONTENTS", `  Pipes ${M.pipes.length}, duct banks ${M.banks.length}, conduits ${M.conduits.length}, structures ${M.structs.length}, surfaces ${M.surfaces.length} (${c.triangles || "-"} triangles, ${o.detail} detail), building pads ${M.pads.length}.`);
     if (M.diag.skipped.length) L.push(`  Skipped: ${M.diag.skipped.map(s => `${s.key} (${s.why})`).join("; ")}`);
