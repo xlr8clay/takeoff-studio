@@ -488,6 +488,8 @@ td.exp { color: var(--err) }
 .exin { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 28px } .exin select { max-width: 170px }
 .exnote { grid-template-columns: 1fr } .exnote textarea { width: 100%; font: inherit; box-sizing: border-box }
 #mod-checks .panel > .hint { margin-top: 10px; max-width: 110ch }
+.exlink { background: none; border: 0; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer }
+#ex-pbank { font: inherit; text-transform: none; max-width: 340px }
 </style>
 
 <div id="splash" role="dialog" aria-modal="true" aria-labelledby="sp-title">
@@ -979,7 +981,7 @@ td.exp { color: var(--err) }
   </div>
   <p class="hint nojob">Pick a built job from the Job list. Its pipes, grades and areas are run through the storm, sewer, water, trench and earthwork checks.</p>
   <div class="needjob" hidden>
-  <div class="segm engtabs" role="group" aria-label="Engineering check views" id="ex-tabs"><button type="button" data-v="sum" aria-pressed="true">Summary</button><button type="button" data-v="storm" aria-pressed="false">Storm</button><button type="button" data-v="sewer" aria-pressed="false">Sanitary sewer</button><button type="button" data-v="water" aria-pressed="false">Water</button><button type="button" data-v="trench" aria-pressed="false">Trench &amp; pipe loads</button><button type="button" data-v="earth" aria-pressed="false">Earthwork</button><button type="button" data-v="ref" aria-pressed="false">References</button></div>
+  <div class="segm engtabs" role="group" aria-label="Engineering check views" id="ex-tabs"><button type="button" data-v="sum" aria-pressed="true">Summary</button><button type="button" data-v="storm" aria-pressed="false">Storm</button><button type="button" data-v="sewer" aria-pressed="false">Sanitary sewer</button><button type="button" data-v="water" aria-pressed="false">Water</button><button type="button" data-v="trench" aria-pressed="false">Trench &amp; pipe loads</button><button type="button" data-v="earth" aria-pressed="false">Earthwork</button><button type="button" data-v="pull" aria-pressed="false">Duct bank pulls</button><button type="button" data-v="ref" aria-pressed="false">References</button></div>
   <div class="stack" id="ex-body"></div>
   </div>
 </section>
@@ -1342,7 +1344,357 @@ td.exp { color: var(--err) }
   function pipeKind(text) { const t = String(text || ""); return /\bRCP\b|concrete|\bRCB\b/i.test(t) ? "rcp" : /HDPE|N-?12|polyeth/i.test(t) ? "hdpe" : /PVC|C-?900|SDR|\bDR ?\d/i.test(t) ? "pvc" : /\bCMP\b|metal|slotted/i.test(t) ? "cmp" : /\bDI\b|\bDIP\b|ductile/i.test(t) ? "di" : ""; }
   const KIND = { rcp: { name: "Concrete (RCP)", n: 0.013, rigid: true }, hdpe: { name: "Corrugated HDPE", n: 0.012 }, pvc: { name: "PVC", n: 0.011 }, cmp: { name: "Corrugated metal", n: 0.024 }, di: { name: "Ductile iron", n: 0.012, rigid: true } };
 
-  root.ENGX = { REF, CHK, GW, KIND, OSHA_H, manningFull, manningPart, slopeForV, idf, rational, compositeC, hazen, pressureOD, thrust, liveHS20, iowa, rcpOD, rcpWeight, rcpDload, flotation, trenchTop, sewerSlope, sewerSpacing, stormSpacing, tons, pipeKind, lerpTab };
+  // ---------------------------------------------------------------- Duct bank pulls
+  // Bends between pull points, pulling tension both ways, sidewall bearing pressure, jam ratio, clearance, fill, allowable tension and
+  // pull point (vault) size. Formulas and limits are from the sources named on each table below; the page never fills in cable data.
+  const CHK_PULL = "2026-12-17";
+  const SW600 = "Southwire, Installation and Application Guide for 600V Conductors";
+  const CED = "CED Engineering course E08-008, Power Cable Installation (W. Geahchan, P.Eng.), section 4";
+  Object.assign(REF, {
+    pullBends: { title: "Duct bank pulls: total bend between pull points", src: "Owner's rule for this studio (270 degrees, medium and low voltage power); NEC 344.26, 352.26, 355.26, 358.26 (360 degrees)", checked: false,
+      note: "The 270 degree limit is Clay's rule for power banks. The NEC raceway articles allow not more than the equivalent of four quarter bends (360 degrees total) between pull points; that wording was read on 2026-12-17 in an unofficial copy of Article 352, an EC&M Q&A and the TxDOT conduit run length page, not in the NFPA text itself. Telecom and fiber take a typed limit that starts at 270; 180 degrees is often used for telecom (BICSI), not read here. Every bend counts: horizontal sweeps, vertical sweeps and offsets.",
+      cols: ["Bank", "Limit, degrees"], rows: [["Medium voltage power (owner's rule)", 270], ["Low voltage power (owner's rule)", 270], ["Telecom and fiber, typed (starts at)", 270], ["NEC raceway articles, general", 360]] },
+    pullStress: { title: "Cable pulling: allowable stress on the conductors", src: SW600 + ", Table 3 and the pulling device notes; MV tempers in " + CED + ", Table 7", checked: CHK_PULL,
+      note: "Allowable tension of one conductor = stress x area (cmil). Three or fewer conductors pulled together: N x that. More than three: 0.8 x N x that. Pulling eye: 10,000 lb or the maker's rating, whichever is less. Basket grip: traditionally 1,000 lb (a 600 V guide: this page uses it for low voltage banks only; for a medium voltage bank pulled by a grip the grip limit must be typed: see the CED Table 6 grip limits below). Only the metal conductor carries the pull, never the shield wires, tapes or armor. The lesser of the conductor and the device limit governs.",
+      cols: ["Conductor metal", "lb per cmil"], rows: [["Copper", 0.008], ["Aluminum 1350 alloy (hard)", 0.008], ["Aluminum 8000 series alloy", 0.006]] },
+    pullGrip: { title: "Cable pulling: tension limits using pulling grips, medium voltage", src: CED + ", Table 6", checked: CHK_PULL,
+      note: "The conductor must be large enough to handle these tensions (CED); the conductor stress limit still applies. The cable construction is not in the plans, so this page does not pick a row: for a medium voltage bank pulled by a grip, type the grip limit on the bank row (Device or max lb). Read in the course text on 2026-12-17.",
+      cols: ["Cable construction", "Single cable, lb", "One grip on three cables, lb", "One grip per cable, lb"], rows: [["TR-XLPE, wire shield, with or without encapsulating jacket, 5 to 46 kV", 10000, 5000, 20000], ["TR-XLPE, longitudinally applied copper tape shield, LLDPE jacket, 15, 25 and 35 kV", 8000, 4000, 16000], ["Same, 46 kV", 4000, 2500, 8000], ["TR-XLPE, CN or copper tape shield, LLDPE or PVC overlaid jacket, 5 to 46 kV", 10000, 5000, 20000]] },
+    pullArea: { title: "Cable pulling: conductor area", src: SW600 + ", Table 4", checked: CHK_PULL, note: "Sizes 250 kcmil and up are 1,000 cmil per kcmil.",
+      cols: ["Size", "cmil"], rows: [["14 AWG", 4110], ["12 AWG", 6530], ["10 AWG", 10380], ["8 AWG", 16510], ["7 AWG", 20820], ["6 AWG", 26240], ["5 AWG", 33090], ["4 AWG", 41740], ["3 AWG", 52620], ["2 AWG", 66360], ["1 AWG", 83690], ["1/0", 105600], ["2/0", 133100], ["3/0", 167800], ["4/0", 211600]] },
+    pullFriction: { title: "Cable pulling: coefficient of dynamic friction", src: SW600 + ", Table 5 (with adequate lubricant); " + CED + ", Table 10 (24 C)", checked: CHK_PULL,
+      note: "This page starts every bank at 0.5, inside the CED range for PVC duct and on the safe side of the Southwire lubricated values. Type the value for the cable jacket, duct and lubricant actually used.",
+      cols: ["Cable covering and duct", "Coefficient"], rows: [["THHN in PVC, lubricated (Southwire)", "0.24"], ["XLPE (XHHW, USE, RHH) in PVC, lubricated (Southwire)", "0.14"], ["THHN in EMT, lubricated (Southwire)", "0.28"], ["PE jacket in PVC duct, 1 cable / 3 cables (CED)", "0.40 / 0.60"], ["PVC jacket in PVC duct, 1 / 3 (CED)", "0.50 / 0.60"], ["XLPE in PVC duct, 1 / 3 (CED)", "0.40 / 0.60"], ["Started on this page", "0.5"]] },
+    pullEq: { title: "Cable pulling: tension and sidewall bearing pressure", src: SW600 + ", pages 13 to 16; " + CED + ", 4.1.2 and 4.4.6", checked: CHK_PULL,
+      note: "W is the weight of all cables pulled together, lb/ft; f the friction coefficient; w the weight correction factor; angles of slope from horizontal; bend angle in radians; R the bend radius, ft; T the tension coming out of the bend. The bend equation is the common approximation for every bend, horizontal or vertical. Feeding off a reel horizontally adds about 25 W at the start. Cable configuration: cradled when D/d is 2.5 or more, triangular below 2.5 (Southwire); for two cables use the triangular factor; CED: assume cradled where it is not clear. Individual conductors triplexed on one reel sit triangular (EC&M, J. DeDad, Simple calculations for cable pulling, 1 Nov 2001, read 2026-12-17); the bank's typed configuration replaces the D/d rule.",
+      cols: ["Item", "Formula"], rows: [["Straight, level", "T = Tin + w f W L"], ["Straight, pulling up a slope", "T = Tin + W L (sin a + w f cos a)"], ["Straight, pulling down a slope", "T = Tin - W L (sin a - w f cos a), not less than 0"], ["Bend", "T = Tin x e^(w f theta)"], ["Start, off a reel horizontally", "Tin = 25 W"],
+        ["Weight correction, one cable", "w = 1"], ["Weight correction, three triangular", "w = 1 / sqrt(1 - (d/(D-d))^2)"], ["Weight correction, three cradled", "w = 1 + 4/3 (d/(D-d))^2"], ["Weight correction, four or more", "w = 1.4"],
+        ["Sidewall pressure, one cable or a multiconductor cable", "SP = T / R"], ["Sidewall pressure, three cradled", "SP = (3w - 2) T / (3R)"], ["Sidewall pressure, three triangular", "SP = w T / (2R)"]] },
+    pullSWBP: { title: "Cable pulling: maximum sidewall bearing pressure", src: SW600 + ", Table 6; " + CED + ", Table 5", checked: CHK_PULL,
+      note: "The cable maker's value governs. The 2,000 lb/ft MV value drops to 1,500 lb/ft when the jacket is not applied tightly to the core (CED). This page starts power banks at the value for their class; telecom and fiber have no starting value.",
+      cols: ["Cable", "lb/ft"], rows: [["600 V nonshielded control cable (type TC)", 300], ["600 V and 1 kV nonshielded power (THHN, THWN, USE, RHH, RHW)", 1000], ["MV TR-XLPE or EPR, concentric neutral or tape shield, unarmored", 2000], ["MV, aluminum interlocked armor", 300], ["MV, continuously corrugated welded aluminum sheath", 500]] },
+    pullFit: { title: "Cable pulling: jam ratio, clearance and fill", src: CED + ", 4.4.1 to 4.4.3; fill percentages from NEC Chapter 9 Table 1 as reprinted (NEC 2008) in " + SW600, checked: CHK_PULL,
+      note: "Jam ratio J = D/d (duct inside diameter over cable diameter). Clearance uses d* = 1.05 d for ovality at bends; the three-cable formula is for the triangular configuration and is used here for two and four or more cables as an approximation. Southwire's jamming chart (its Figure 2) is a picture that was not read.",
+      cols: ["Check", "Rule"], rows: [["Jamming, three or more cables", "can occur when 2.8 < J < 3.0"], ["Jamming, triplexed assembly", "not checked: a nonjacketed triplexed or quadruplexed assembly is not a jamming concern (EC&M, J. DeDad, 1 Nov 2001, read 2026-12-17)"], ["Clearance, one cable", "C = D - d*"], ["Clearance, three cables (triangular)", "C = D/2 - 1.366 d* + (D - d*)/2 x sqrt(1 - (d*/(D - d*))^2)"], ["Least clearance", "0.5 in; 0.25 in may do on straight runs"],
+        ["Fill, one cable", "53%"], ["Fill, two cables", "31%"], ["Fill, more than two", "40%"]] },
+    pvc40: { title: "Schedule 40 PVC conduit inside diameter", src: "NEC 2008 Chapter 9 Table 4, Articles 352 and 353, as reprinted in " + SW600, checked: CHK_PULL,
+      note: "Schedule 80 and other duct types are not tabled here: type the inside diameter.", cols: ["Trade size in", "Inside dia in"],
+      rows: [[0.5, 0.602], [0.75, 0.804], [1, 1.029], [1.25, 1.360], [1.5, 1.590], [2, 2.047], [2.5, 2.445], [3, 3.042], [3.5, 3.521], [4, 3.998], [5, 5.016], [6, 6.031]] },
+    pullBendR: { title: "Cable pulling: least bend radius for the cable", src: SW600 + ", Table 7 (600 V); NEC 300.34 as read in Cal/OSHA Title 8 section 2748 (same 8x and 12x); " + CED + ", Table 3", checked: CHK_PULL,
+      note: "These are training radii for the cable at rest. CED: the radius while pulling is generally 1.5 to 2 times the training radius. Over 1000 V the NEC rule is 8 x the overall diameter for nonshielded and 12 x for shielded or lead-covered conductors; it was read in the California rule that carries the same numbers, not in the NFPA text.",
+      cols: ["Cable", "Radius as a multiple of the cable OD"], rows: [["600 V, OD up to 1.000 in", 4], ["600 V, OD 1.001 to 2.000 in", 5], ["600 V, OD over 2.000 in", 6], ["Over 1000 V, nonshielded", 8], ["Over 1000 V, shielded or lead-covered", 12]] },
+    pullBox: { title: "Pull point size: pull and junction boxes, handholes and manholes", src: "NEC 314.28(A) (1000 V and under in the 2023 NEC, 600 V in earlier editions) and 314.71 (over 1000 V); 110.74 sends manhole bending space to these", checked: false,
+      note: "Read on 2026-12-17 in secondary sources only: Mike Holt, EC&M, 2 March 2022 (2020 NEC) for 314.28; an exam study guide for the 2023 NEC for 314.71; ECmag and NFPA public-input text for 110.74 and the 1000 V split. Confirm against the NEC edition adopted for the job. 314.28 applies to conductors 4 AWG and larger; it does not cover communications cable, so it is shown for telecom only as a guide. Vault size comes from the structure's label; which wall a bank enters is not in the model.",
+      cols: ["Pull", "Least inside dimension"], rows: [["314.28 straight pull", "8 x trade size of the largest raceway"], ["314.28 angle or U pull, or splices", "6 x trade size of the largest raceway + the trade sizes of the other raceways in the same row on that wall"], ["314.71 straight pull", "48 x OD of the largest shielded or lead-covered cable; 32 x for nonshielded"], ["314.71 angle or U pull", "36 x OD of the largest cable + the ODs of the other cables entering the same wall"]] },
+  });
+
+  const PULL_D = { limPower: 270, limComm: 270, f: 0.5, minDeg: 3, tolH: 1.0, tolV: 0.15, gap: 25, jogH: 1.5, jogV: 0.5, hookH: 2.5, hookV: 0.5, snap: 3, near: 15, rCorner: 5, riser: 90, minStr: 1, boxClr: 0, degTol: 0.5 };
+  const SWBP_D = { mv: 2000, lv: 1000 };
+  const pullOpt = (opt) => { const o = Object.assign({}, PULL_D); Object.keys(opt || {}).forEach(k => { const v = opt[k]; if (v != null && v !== "" && !(typeof v === "number" && !isFinite(v))) o[k] = v; }); return o; };   // a blank setting keeps the default
+  const STRESS = { cu: 0.008, al1350: 0.008, al8000: 0.006 };
+  const wrap180 = (a) => { while (a > 180) a -= 360; while (a <= -180) a += 360; return a; };
+  // Douglas-Peucker on columns i and j of a point list; returns the kept indices. Iterative, so a long trace cannot overflow the stack.
+  function simplify(P, tol, i, j) {
+    const n = P.length; if (n < 3) return P.map((_, k) => k); const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1; const st = [[0, n - 1]];
+    while (st.length) { const [a, b] = st.pop(); const ax = P[a][i], ay = P[a][j], vx = P[b][i] - ax, vy = P[b][j] - ay, L = Math.hypot(vx, vy) || 1e-9; let dm = -1, km = -1;
+      for (let k = a + 1; k < b; k++) { const d = Math.abs((P[k][i] - ax) * vy - (P[k][j] - ay) * vx) / L; if (d > dm) { dm = d; km = k; } }
+      if (dm > tol) { keep[km] = 1; st.push([a, km], [km, b]); } }
+    const out = []; for (let k = 0; k < n; k++) if (keep[k]) out.push(k); return out;
+  }
+  // Least-squares line through points a..b (columns i, j): centroid and unit direction pointing from a to b.
+  function fitLine(P, a, b, i, j) {
+    let n = 0, mx = 0, my = 0; for (let k = a; k <= b; k++) { mx += P[k][i]; my += P[k][j]; n++; } mx /= n; my /= n;
+    let sxx = 0, syy = 0, sxy = 0; for (let k = a; k <= b; k++) { const dx = P[k][i] - mx, dy = P[k][j] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); let ux = Math.cos(th), uy = Math.sin(th);
+    if (n < 3 || !(sxx + syy > 1e-9)) { ux = P[b][i] - P[a][i]; uy = P[b][j] - P[a][j]; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L; }
+    if (ux * (P[b][i] - P[a][i]) + uy * (P[b][j] - P[a][j]) < 0) { ux = -ux; uy = -uy; } return { mx, my, ux, uy };
+  }
+  // Bends in one plane. P: points; i, j: the two columns (x, y for plan; s, z for profile); s: plan distance of each point.
+  // Method: simplify the dense trace with Douglas-Peucker at tolerance tol, fit a least-squares line to each simplified leg, take the deflection
+  // between legs, merge consecutive deflections of the same hand less than gap ft apart into one sweep, and drop sweeps under minDeg as noise.
+  // Radius from the external distance: E = distance from the legs' intersection (PI) to the nearest traced point, R = E / (sec(theta/2) - 1).
+  // Trace spikes: a run of bends within 2 x gap whose turns cancel (net under minDeg), whose legs end less than jog ft apart sideways and whose
+  // traced points between those legs all stay within jog ft of the entry leg's line is a wiggle in the trace, not a built offset: it is dropped
+  // and listed in spikes.runs (station, degrees, largest excursion). A run that strays further between its legs goes round or under something
+  // and comes back (a detour or a dip): its bends are counted and the run is listed in spikes.kept for review, provided the excursion could be
+  // built (two or more traced points in a row past the spike distance, or one lone point with gentle approaches, and no two bends within twice
+  // the spike distance of each other); one that cannot be built is a spike too (rec.why "lone" or "tight").
+  // Trace hooks: a run of bends of both hands within 2 x gap that does not cancel, where every traced point between the run's entry leg and its
+  // exit leg stays within hook ft of those two legs (entry leg to their intersection, then the exit leg), is the trace overshooting a corner and
+  // coming back, provided the two legs' intersection is itself within hook ft of the trace. It is one bend of the run's net angle; the run is kept
+  // in the bend's hook field so the page can list it for review.
+  function planeBends(P, s, i, j, o, ax) {
+    const idx = simplify(P, o.tol, i, j), legs = []; for (let k = 0; k + 1 < idx.length; k++) legs.push(Object.assign(fitLine(P, idx[k], idx[k + 1], i, j), { a: idx[k], b: idx[k + 1] }));
+    const ang = (L) => ax === "v" ? Math.atan(L.uy / Math.max(1e-9, L.ux)) * 180 / Math.PI : Math.atan2(L.uy, L.ux) * 180 / Math.PI;
+    const V = []; for (let k = 1; k < legs.length; k++) { const d = ax === "v" ? ang(legs[k]) - ang(legs[k - 1]) : wrap180(ang(legs[k]) - ang(legs[k - 1])); V.push({ k, at: idx[k], d }); }
+    const groups = []; let g = null;
+    V.forEach(v => { if (Math.abs(v.d) < 0.25) return; const sg = Math.sign(v.d);
+      if (g && g.sg === sg && s[v.at] - s[g.last.at] <= o.gap) { g.vs.push(v); g.last = v; g.sum += v.d; } else { g = { sg, vs: [v], last: v, sum: v.d }; groups.push(g); } });
+    const piOf = (L0, L1) => { const den = L0.ux * L1.uy - L0.uy * L1.ux; if (Math.abs(den) <= 1e-6) return null; const t = ((L1.mx - L0.mx) * L1.uy - (L1.my - L0.my) * L1.ux) / den; return [L0.mx + t * L0.ux, L0.my + t * L0.uy]; };
+    // one bend from entry leg L0 to exit leg L1 turning th degrees (hand sg); at0, at1: trace indices of its first and last deflection
+    const mk = (L0, L1, th, sg, at0, at1, n) => { const pi = piOf(L0, L1); let E = null, R = null, Rmax = null, sc = s[Math.round((at0 + at1) / 2)], s0 = s[at0], s1 = s[at1];
+      if (pi) { let best = Infinity, kb = at0; for (let k = L0.a; k <= L1.b; k++) { const d = Math.hypot(P[k][i] - pi[0], P[k][j] - pi[1]); if (d < best) { best = d; kb = k; } }
+        E = best; sc = s[kb]; const sec = 1 / Math.cos(th * Math.PI / 360) - 1;
+        if (th >= 10 && th < 170) { if (E <= o.tol / 2) { Rmax = (o.tol / 2) / sec; } else R = E / sec; }
+        const T = (R || Rmax || 0) * Math.tan(th * Math.PI / 360); s0 = Math.min(s0, sc - T); s1 = Math.max(s1, sc + T); }
+      return { ax, s: sc, s0: Math.max(0, s0), s1: Math.min(s[s.length - 1], s1), deg: th, hand: sg, R, Rmax, E, n, L0, L1, at0, at1 }; };
+    const bends = [], small = { n: 0, deg: 0 };
+    groups.forEach(G => { const th = Math.abs(G.sum); if (th < o.minDeg) { small.n++; small.deg += th; return; }
+      bends.push(mk(legs[G.vs[0].k - 1], legs[G.last.k], th, G.sg, G.vs[0].at, G.last.at, G.vs.length)); });
+    const spikes = { n: 0, deg: 0, runs: [] }, kept = [];
+    for (let u = 0; u < bends.length; u++) for (let w = u + 1; w < bends.length && bends[w].s - bends[u].s <= 2 * o.gap; w++) {
+      const run = bends.slice(u, w + 1), net = run.reduce((t, b) => t + b.hand * b.deg, 0), A = bends[u].L0, Z = bends[w].L1, step = Math.abs((Z.mx - A.mx) * A.uy - (Z.my - A.my) * A.ux);
+      if (!(Math.abs(net) < o.minDeg && step < o.jog)) continue;
+      // largest excursion of the traced points between the entry and exit legs from the entry leg's line, and the run's length along that line
+      let exc = 0, a0 = Infinity, a1 = -Infinity; for (let k = A.b; k <= Z.a; k++) { const dx = P[k][i] - A.mx, dy = P[k][j] - A.my; exc = Math.max(exc, Math.abs(dx * A.uy - dy * A.ux)); const al = dx * A.ux + dy * A.uy; a0 = Math.min(a0, al); a1 = Math.max(a1, al); }
+      const rec = { s: bends[u].s, s0: bends[u].s0, s1: bends[w].s1, deg: run.reduce((t, b) => t + b.deg, 0), exc, len: a1 - a0, n: run.length };
+      // A detour must be buildable: (1) at least two traced points in a row beyond the spike distance, or one lone point whose neighbours lie
+      // at least twice its excursion away along the line (turns of 53 deg or less, as on a sparse trace); and (2) no two of its bends closer
+      // together along the bank than twice the spike distance (turns that sit on top of each other are the trace jumping sideways, not sweeps).
+      // A run that fails either is a spike whatever its excursion (rec.why "lone" or "tight").
+      if (!(exc <= o.jog + 0.01)) { const off = (k) => { const dx = P[k][i] - A.mx, dy = P[k][j] - A.my; return Math.abs(dx * A.uy - dy * A.ux); }, alg = (k) => (P[k][i] - A.mx) * A.ux + (P[k][j] - A.my) * A.uy;
+        let rn = 0, most = 0; const lone = []; for (let k = A.b; k <= Z.a + 1; k++) { if (k <= Z.a && off(k) > o.jog + 0.01) rn++; else { if (rn === 1) lone.push(k - 1); most = Math.max(most, rn); rn = 0; } }
+        const gentle = (k) => k > 0 && k + 1 < P.length && Math.abs(alg(k) - alg(k - 1)) >= 2 * off(k) && Math.abs(alg(k + 1) - alg(k)) >= 2 * off(k);
+        const tight = run.some((b, q) => q > 0 && b.s - run[q - 1].s < 2 * o.jog), apart = most >= 2 || (lone.length > 0 && lone.every(gentle));
+        if (apart && !tight) { if (!kept.some(q => q.s === rec.s && q.s1 === rec.s1)) kept.push(rec); continue; }   // the trace goes round or under something and comes back: built bends, counted (0.01 ft: drawn elevations are rounded to the hundredth)
+        rec.why = tight ? "tight" : "lone"; }
+      spikes.runs.push(rec); spikes.n += run.length; spikes.deg += rec.deg; bends.splice(u, w - u + 1); u--; break; }
+    spikes.kept = kept.filter(q => bends.some(b => b.s >= q.s - 1e-6 && b.s <= q.s1 + 1e-6));
+    const segD = (x, y, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy, q = L2 > 0 ? Math.min(1, Math.max(0, ((x - a[0]) * vx + (y - a[1]) * vy) / L2)) : 0; return Math.hypot(a[0] + q * vx - x, a[1] + q * vy - y); };
+    const hooks = { n: 0, deg: 0 };
+    for (let u = 0; u < bends.length; u++) for (let w = bends.length - 1; w > u; w--) {
+      if (bends[w].s - bends[u].s > 2 * o.gap) continue; const run = bends.slice(u, w + 1);
+      if (!run.some(b => b.hand !== run[0].hand)) continue;
+      const net = run.reduce((t, b) => t + b.hand * b.deg, 0), raw = run.reduce((t, b) => t + b.deg, 0); if (Math.abs(net) < o.minDeg || raw - Math.abs(net) < o.minDeg) continue;
+      const A = bends[u].L0, Z = bends[w].L1, pi = piOf(A, Z); if (!pi) continue;
+      const a0 = [A.mx, A.my], z1 = [Z.mx, Z.my]; let dev = 0, Ep = Infinity; for (let k = A.b; k <= Z.a; k++) { dev = Math.max(dev, Math.min(segD(P[k][i], P[k][j], a0, pi), segD(P[k][i], P[k][j], pi, z1))); Ep = Math.min(Ep, Math.hypot(P[k][i] - pi[0], P[k][j] - pi[1])); }
+      if (!(dev < o.hook) || !(Ep < o.hook)) continue;   // the corner itself must be on the trace: two near-parallel legs are an offset, left to the spike rule
+      const nb = mk(A, Z, Math.abs(net), Math.sign(net), bends[u].at0, bends[w].at1, run.reduce((t, b) => t + b.n, 0));
+      nb.hook = { n: run.length, raw, dev, parts: run.map(b => ({ s: b.s, deg: b.hand * b.deg })) }; hooks.n++; hooks.deg += raw - Math.abs(net);
+      bends.splice(u, w - u + 1, nb); break; }
+    bends.forEach(b => { delete b.L0; delete b.L1; delete b.at0; delete b.at1; });
+    return { bends, small, spikes, hooks, legs: legs.length };
+  }
+  // Plan and profile bends of a traced bank. pts: [[x, y, z]] in ft (z = elevation). Options as PULL_D.
+  function pullGeom(pts, opt) {
+    const o = pullOpt(opt), P = []; pts.forEach(q => { const l = P[P.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.05) P.push([q[0], q[1], q[2]]); });
+    const s = [0]; for (let k = 1; k < P.length; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
+    const Q = P.map((q, k) => [s[k], q[2]]), H = planeBends(P, s, 0, 1, { tol: o.tolH, gap: o.gap, minDeg: o.minDeg, jog: o.jogH, hook: o.hookH }, "h"), Vb = planeBends(Q, s, 0, 1, { tol: o.tolV, gap: o.gap, minDeg: o.minDeg, jog: o.jogV, hook: o.hookV }, "v");
+    let L3 = 0; for (let k = 1; k < P.length; k++) L3 += Math.hypot(s[k] - s[k - 1], P[k][2] - P[k - 1][2]);
+    return { P, s, L: s[s.length - 1], L3, bends: H.bends.concat(Vb.bends).sort((a, b) => a.s - b.s), small: { h: H.small, v: Vb.small }, spikes: { h: H.spikes, v: Vb.spikes }, hooks: { h: H.hooks, v: Vb.hooks }, legs: { h: H.legs, v: Vb.legs }, opt: o };
+  }
+  const zAt = (G, sv) => { const s = G.s; if (sv <= 0) return G.P[0][2]; const n = s.length - 1; if (sv >= s[n]) return G.P[n][2]; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (s[m] <= sv) lo = m; else hi = m; } const t = (sv - s[lo]) / Math.max(1e-9, s[hi] - s[lo]); return G.P[lo][2] + t * (G.P[hi][2] - G.P[lo][2]); };
+  // Where to add pull points so no part of [a, b] carries more than lim degrees. Walk the bends in order; when the next bend would take the part
+  // over, cut in a straight inside the part: the straight just before that bend if it is long enough, else the latest earlier straight that
+  // still leaves the rest of the part within the limit. A pull point never goes inside a sweep (between its s0 and s1).
+  // box: the added pull point, { len: its length along the bank, ft; clr: clear straight each side of it, ft; ea, eb: ft at each section end
+  // taken by the structure already there (half its length) }; a number is taken as len. A straight takes the box when it is at least
+  // len + clr each side long. Next to an end riser no clearance is needed: there the box sits at the riser's foot (kind "riser").
+  // Where no straight is long enough the part stays over and its bend is listed in stuck, with the longest straight found in noRoom.
+  // parts: each resulting part with its degrees and its bends (i0 .. i1 - 1 of bends).
+  function pullAdd(bends, a, b, lim, box) {
+    const bx = box && typeof box === "object" ? box : { len: box }, Lb = bx.len > 0 ? +bx.len : 1, clr = bx.clr > 0 ? +bx.clr : 0, ea = bx.ea > 0 ? +bx.ea : 0, eb = bx.eb > 0 ? +bx.eb : 0;
+    const add = [], at = [], parts = [], stuck = [], noRoom = [], deg = (i0, i1) => { let t = 0; for (let i = i0; i < i1; i++) t += bends[i].deg; return t; };
+    let c0 = 0, start = a + ea, single = false;   // the current part holds bends c0 .. i-1; start: the first place the next box may reach
+    for (let i = 0; i < bends.length; i++) { const B = bends[i]; if (B.deg > lim + 1e-9) single = true;
+      if (i > c0 && deg(c0, i) + B.deg > lim + 1e-9) { let cut = null, keep = 0, kind = "", best = 0;
+        for (let k = i; k > c0; k--) {   // a straight between bend k-1 and bend k, clear of every sweep before and after it
+          if (!(deg(k, i) + B.deg <= lim + 1e-9)) break;
+          let lo = start, hi = b - eb; for (let m = 0; m < k; m++) lo = Math.max(lo, bends[m].s1); for (let m = k; m < bends.length; m++) hi = Math.min(hi, bends[m].s0);
+          const loR = !!bends[k - 1].riser && bends[k - 1].s1 >= lo - 1e-6, hiR = !!bends[k].riser && bends[k].s0 <= hi + 1e-6, room = hi - lo; best = Math.max(best, room);
+          if (room >= Lb + 2 * clr - 1e-9 && !(room < 2 * Lb + 2 * clr && (loR || hiR))) { cut = (lo + hi) / 2; kind = "straight"; }
+          else if (hiR && room >= Lb + clr - 1e-9) { cut = hi - Lb / 2; kind = "riser"; }
+          else if (loR && room >= Lb + clr - 1e-9) { cut = lo + Lb / 2; kind = "riser"; }
+          if (cut != null) { keep = k; break; } }
+        if (cut != null) { add.push(cut); at.push({ s: cut, kind }); parts.push({ a: start === a + ea ? a : start - Lb / 2, b: cut, deg: deg(c0, keep), i0: c0, i1: keep }); start = cut + Lb / 2; c0 = keep; }
+        else { stuck.push(B.s); noRoom.push({ s: B.s, room: best, need: Lb + 2 * clr, single: B.deg > lim + 1e-9 }); } } }
+    parts.push({ a: start === a + ea ? a : start - Lb / 2, b, deg: deg(c0, bends.length), i0: c0, i1: bends.length });
+    return { add, at, over: parts.some(p => p.deg > lim + 1e-9), single, parts, stuck, noRoom, box: { len: Lb, clr } };
+  }
+  // Tension along a list of events: { t: "s", L (plan ft), dz (ft, rise in the pull direction) } or { t: "b", th (radians) }.
+  // W lb/ft of all cables together, f friction, w weight correction, Tin starting tension. Returns the tension after each event.
+  function pullTension(ev, W, f, w, Tin) {
+    let T = Tin || 0; const out = [];
+    ev.forEach(e => { if (e.t === "s") { const L3 = Math.hypot(e.L, e.dz), sa = L3 > 0 ? e.dz / L3 : 0, ca = L3 > 0 ? e.L / L3 : 1; T = sa >= 0 ? T + W * L3 * (sa + w * f * ca) : Math.max(0, T - W * L3 * (-sa - w * f * ca)); }
+      else T = T * Math.exp(w * f * e.th); out.push(T); });
+    return out;
+  }
+  // The events of one pull section [a, b], start to end: straights between bend centres, each with its rise, and the bends.
+  function pullEvents(G, a, b, bends) {
+    const ev = []; let at = a; bends.forEach(B => { const c = Math.min(b, Math.max(a, B.s)); ev.push({ t: "s", L: c - at, dz: zAt(G, c) - zAt(G, at) }); ev.push({ t: "b", th: B.deg * Math.PI / 180, B }); at = c; });
+    ev.push({ t: "s", L: b - at, dz: zAt(G, b) - zAt(G, at) }); return ev;
+  }
+  const revEvents = (ev) => ev.slice().reverse().map(e => e.t === "s" ? { t: "s", L: e.L, dz: -e.dz } : e);
+  // weight correction factor and configuration (Southwire 600 V guide). force: the configuration typed for the bank: "triplexed" (individual
+  // conductors triplexed on one reel sit triangular: EC&M, DeDad 2001), "triangular" or "cradled" for three cables; blank takes the D/d rule.
+  function wcf(n, D, d, force) {
+    if (!(n > 1)) return { w: 1, cfg: "single" }; if (n >= 4) return { w: 1.4, cfg: "complex" }; const fz = n === 3 ? force || "" : "", tri = fz === "triplexed" || fz === "triangular";
+    if (!(D > 0 && d > 0)) return { w: null, cfg: fz === "triplexed" ? "triplexed" : n === 2 || tri ? "triangular" : fz === "cradled" ? "cradled" : "" };
+    const x = d / (D - d); if (tri || (fz !== "cradled" && (n === 2 || D / d < 2.5))) return { w: x < 1 ? 1 / Math.sqrt(1 - x * x) : Infinity, cfg: fz === "triplexed" ? "triplexed" : "triangular" };
+    return { w: 1 + 4 / 3 * x * x, cfg: "cradled" };
+  }
+  function swbp(cfg, w, T, R) {   // lb/ft; the four-or-more case uses the cradled formula with w = 1.4, an approximation the guides do not give
+    if (!(R > 0)) return null; if (cfg === "single") return T / R; if (cfg === "triangular" || cfg === "triplexed") return w * T / (2 * R); return (3 * w - 2) * T / (3 * R);
+  }
+  function cmilOf(t) { const s = String(t == null ? "" : t).trim().toLowerCase().replace(/^#/, "").replace(/\s*awg$/, "");
+    const r = REF.pullArea.rows.find(r => r[0].toLowerCase().replace(/\s*awg$/, "") === s); if (r) return r[1]; const m = /^(\d+(?:\.\d+)?)\s*(kcmil|mcm)?$/.exec(s); return m && (m[2] || +m[1] >= 250) ? +m[1] * 1000 : null; }
+  function allowTension(mat, cmil, n) { const S = STRESS[mat]; if (!S || !(cmil > 0) || !(n > 0)) return null; const Tc = S * cmil; return n <= 3 ? n * Tc : 0.8 * n * Tc; }
+  const jamRisk = (n, D, d) => n >= 3 && D > 0 && d > 0 && D / d > 2.8 && D / d < 3.0;
+  function clearance(n, D, d) { const ds = 1.05 * d; if (!(D > ds)) return D > 0 && d > 0 ? D - ds : null; if (n <= 1) return D - ds; const x = ds / (D - ds); return D / 2 - 1.366 * ds + (D - ds) / 2 * Math.sqrt(Math.max(0, 1 - x * x)); }
+  const fillPct = (n, D, d) => D > 0 && d > 0 ? 100 * n * d * d / (D * D) : null;
+  const fillLim = (n) => n <= 1 ? 53 : n === 2 ? 31 : 40;
+  const pvcID = (trade) => { const r = REF.pvc40.rows.find(r => Math.abs(r[0] - trade) < 1e-6); return r ? r[1] : null; };
+  function minBendR(cls, od, shield) { if (!(od > 0)) return null; if (cls === "mv") return (shield === "no" ? 8 : 12) * od / 12; if (cls === "comm") return null; return (od <= 1 ? 4 : od <= 2 ? 5 : 6) * od / 12; }   // ft
+  function parseVault(t) { const m = /(\d+(?:\.\d+)?)\s*(?:'|ft)?\s*[x×]\s*(\d+(?:\.\d+)?)\s*(?:'|ft)?/i.exec(String(t || "")); if (!m) return null; const a = +m[1], b = +m[2]; return a > 0 && b > 0 ? { L: Math.max(a, b), W: Math.min(a, b) } : null; }
+  // Least inside dimension of a pull point, in inches. kind "straight" or "angle". Raceways: cols conduits of trade size cd in the row on the wall.
+  // Over 1000 V it needs the cable OD; cables = every cable entering through that wall. Returns null when an input is missing.
+  function boxNeed(cls, kind, cd, cols, od, cables, shield) {
+    if (cls === "mv") { if (!(od > 0)) return null; return kind === "straight" ? (shield === "no" ? 32 : 48) * od : 36 * od + Math.max(0, (cables || 1) - 1) * od; }
+    if (!(cd > 0)) return null; return kind === "straight" ? 8 * cd : 6 * cd + Math.max(0, (cols || 1) - 1) * cd;
+  }
+  function classify(name, sys, cd) {   // a starting class only; the engineer sets it
+    const t = String(name || ""); if (/fib|telecom|\btel\b|comm|data|\bfo\b|\bit\b|signal/i.test(t) || /tel|comm|fiber/i.test(sys || "")) return { cls: "comm", why: "named telecom or fiber" };
+    if (/\bmv\b|medium|primary|\d+(\.\d+)?\s*kv|15kv|25kv|35kv/i.test(t)) return { cls: "mv", why: "named medium voltage" };
+    if (/\blv\b|low volt|secondary|480|208|277|\b600 ?v/i.test(t)) return { cls: "lv", why: "named low voltage" };
+    return cd >= 5 ? { cls: "mv", why: `power bank of ${cd} in conduit, taken as medium voltage` } : { cls: "lv", why: `power bank of ${cd || "?"} in conduit, taken as low voltage` };
+  }
+  const fmtSta = (v) => { const t = Math.round(v * 10), n = Math.abs(t), a = Math.floor(n / 1000), b = (n - a * 1000) / 10; return `${t < 0 ? "-" : ""}${a}+${b < 10 ? "0" : ""}${b.toFixed(1)}`; };
+
+  // Join the job's duct bank pieces into banks. Pieces of one line are chained end to end from the longest piece, growing at either end with the
+  // nearest piece end within 40 ft; a piece farther away starts another bank of the same name. Then a line that runs on from the end of another
+  // at the same station joins it. Stations: the printed ones where a piece carries them (within 5% of its traced length), else carried on by length.
+  function pullBanks(U, cell) {
+    const pcs = ((U && U.pipes) || []).map((p, i) => ({ p, i })).filter(q => (q.p.shape === "bank" || q.p.sys === "elec") && !q.p.existing && q.p.p && q.p.p.length > 1);
+    const by = new Map(); pcs.forEach(q => { const k = q.p.line || q.p.name || q.p.run || "Duct bank"; if (!by.has(k)) by.set(k, []); by.get(k).push(q); });
+    const ft = (q) => [q[0] * cell, q[1] * cell, q[2]], len = (P) => { let L = 0; for (let k = 1; k < P.length; k++) L += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); return L; };
+    const chains = [];
+    by.forEach((L, name) => {
+      const rest = L.map(q => { const P = q.p.p.map(ft), Lq = len(P), st = Array.isArray(q.p.sta) && Math.abs((q.p.sta[1] - q.p.sta[0]) / Math.max(1, Lq) - 1) < 0.05 ? q.p.sta.slice() : null; return { i: q.i, P, Lq, st }; });
+      while (rest.length) {
+        rest.sort((a, b) => b.Lq - a.Lq); const seed = rest.shift(), parts = [{ q: seed, flip: false }]; let head = seed.P[0], tail = seed.P[seed.P.length - 1];
+        for (;;) { let best = null;
+          rest.forEach((q, k) => { const a = q.P[0], z = q.P[q.P.length - 1];
+            [[tail, a, "t", false], [tail, z, "t", true], [head, z, "h", false], [head, a, "h", true]].forEach(([e, p, end, flip]) => { const d = Math.hypot(e[0] - p[0], e[1] - p[1]); if (d <= 40 && (!best || d < best.d)) best = { d, k, end, flip }; }); });
+          if (!best) break; const q = rest.splice(best.k, 1)[0]; if (best.flip) { q.P = q.P.slice().reverse(); if (q.st) q.st = [q.st[1], q.st[0]]; }
+          if (best.end === "t") { parts.push({ q, gap: best.d }); tail = q.P[q.P.length - 1]; } else { parts[0].gap = best.d; parts.unshift({ q }); head = q.P[0]; } }
+        // a chain whose printed stations run backwards is turned round
+        const sts = parts.filter(p => p.q.st); if (sts.length && (sts.length > 1 ? sts[sts.length - 1].q.st[0] < sts[0].q.st[0] : sts[0].q.st[1] < sts[0].q.st[0])) { parts.reverse(); parts.forEach(p => { p.q.P = p.q.P.slice().reverse(); if (p.q.st) p.q.st = [p.q.st[1], p.q.st[0]]; }); }
+        const c = { name, pieces: [], pts: [], sta: [], gaps: [] }, start = [];
+        parts.forEach((pt, k) => { start.push(c.pts.length); const P = pt.q.P, gap = k ? Math.hypot(P[0][0] - c.pts[c.pts.length - 1][0], P[0][1] - c.pts[c.pts.length - 1][1]) : 0; if (k && gap > 3) c.gaps.push({ k: c.pts.length, gap });
+          c.pieces.push(pt.q.i); const s0 = c.sta.length ? c.sta[c.sta.length - 1] + gap : 0; let a = 0;
+          P.forEach((p, j) => { if (j) a += Math.hypot(p[0] - P[j - 1][0], p[1] - P[j - 1][1]); if (j === 0 && k && gap < 0.05) return; c.pts.push(p); c.sta.push(pt.q.st ? pt.q.st[0] + (pt.q.st[1] - pt.q.st[0]) * a / Math.max(1e-9, pt.q.Lq) : s0 + a); }); });
+        // pieces without printed stations take theirs from the nearest piece that has them
+        const firstSt = parts.findIndex(p => p.q.st); if (firstSt > 0) { const n = start[firstSt]; const off = c.sta[n] - (c.sta[n - 1] + Math.hypot(c.pts[n][0] - c.pts[n - 1][0], c.pts[n][1] - c.pts[n - 1][1])); for (let k = 0; k < n; k++) c.sta[k] += off; }
+        chains.push(c);
+      }
+    });
+    const named = new Map(); chains.forEach(c => named.set(c.name, (named.get(c.name) || 0) + 1));
+    const seen = new Map(); chains.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : a.sta[0] - b.sta[0]).forEach(c => { if (named.get(c.name) > 1) { const n = (seen.get(c.name) || 0) + 1; seen.set(c.name, n); c.name = `${c.name} (${n})`; } });
+    for (let again = true; again;) { again = false;   // a line that runs on from the end of another at the same station, with no gap
+      for (const A of chains) { const e = A.pts[A.pts.length - 1], se = A.sta[A.sta.length - 1]; const B = chains.find(B => B !== A && Math.hypot(B.pts[0][0] - e[0], B.pts[0][1] - e[1]) < 3 && Math.abs(B.sta[0] - se) < 2);
+        if (B) { A.name += " + " + B.name; A.pieces = A.pieces.concat(B.pieces); B.gaps.forEach(g => A.gaps.push({ k: g.k + A.pts.length - 1, gap: g.gap })); A.pts = A.pts.concat(B.pts.slice(1)); A.sta = A.sta.concat(B.sta.slice(1)); chains.splice(chains.indexOf(B), 1); again = true; break; } } }
+    return chains;
+  }
+  // Nearest point of a polyline [[x, y, ...]] (ft) to (x, y): offset ft and distance along it.
+  function onLine(P, s, x, y) { let d = Infinity, at = 0; for (let k = 0; k + 1 < P.length; k++) { const u = P[k], v = P[k + 1], vx = v[0] - u[0], vy = v[1] - u[1], L2 = vx * vx + vy * vy, q = L2 > 0 ? Math.min(1, Math.max(0, ((x - u[0]) * vx + (y - u[1]) * vy) / L2)) : 0, dd = Math.hypot(u[0] + q * vx - x, u[1] + q * vy - y); if (dd < d) { d = dd; at = s[k] + q * (s[k + 1] - s[k]); } } return { d, at }; }
+  function headingAt(G, sv, span) {   // direction of the trace over span ft before and after sv, degrees
+    const pt = (t) => { const s = G.s, n = s.length - 1, v = Math.max(0, Math.min(s[n], t)); let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (s[m] <= v) lo = m; else hi = m; } const r = (v - s[lo]) / Math.max(1e-9, s[hi] - s[lo]); return [G.P[lo][0] + r * (G.P[hi][0] - G.P[lo][0]), G.P[lo][1] + r * (G.P[hi][1] - G.P[lo][1])]; };
+    const a = pt(sv - span), b = pt(sv), c = pt(sv + span); return { inH: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, outH: Math.atan2(c[1] - b[1], c[0] - b[0]) * 180 / Math.PI };
+  }
+
+  // Everything for one job. U = job util3d, cell = ft per cell, opt = global settings (PULL_D), inp(bankName) = that bank's typed inputs.
+  function pullJob(U, cell, opt, inp) {
+    const o = pullOpt(opt), S = ((U && U.structs) || []).filter(s => s.sys === "elec"), banks = pullBanks(U, cell), out = [];
+    const at = banks.map(c => { const s = [0]; for (let k = 1; k < c.pts.length; k++) s.push(s[k - 1] + Math.hypot(c.pts[k][0] - c.pts[k - 1][0], c.pts[k][1] - c.pts[k - 1][1])); return s; });
+    const touch = new Map();   // banks that reach each structure
+    banks.forEach((c, bi) => S.forEach((st, si) => { const q = onLine(c.pts, at[bi], st.x * cell, st.y * cell); if (q.d <= o.snap) { if (!touch.has(si)) touch.set(si, []); touch.get(si).push(bi); } }));
+    // the longest structure on each bank whose label gives a size, by class: the starting size of a pull point added to a bank of that class
+    const clsOf = banks.map(c => { const p0 = U.pipes[c.pieces[0]], I = (inp && inp(c.name)) || {}; return I.cls || classify(c.name, p0.sys, p0.cd).cls; }), boxBy = {};
+    banks.forEach((c, bi) => S.forEach(st => { const dm = parseVault(st.type); if (!dm || onLine(c.pts, at[bi], st.x * cell, st.y * cell).d > o.snap) return; const k = clsOf[bi], q = boxBy[k];
+      if (!q || dm.L > q.L) boxBy[k] = { L: dm.L, id: st.id || "unnamed structure", bank: c.name }; }));
+    banks.forEach((c, bi) => {
+      const p0 = U.pipes[c.pieces[0]], I = Object.assign({}, (inp && inp(c.name)) || {}), def = classify(c.name, p0.sys, p0.cd), cls = I.cls || def.cls;
+      const G = pullGeom(c.pts, o), L = G.L, staAt = (sv) => { const s = at[bi]; if (sv <= 0) return c.sta[0]; const n = s.length - 1; if (sv >= s[n]) return c.sta[n]; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (s[m] <= sv) lo = m; else hi = m; } return c.sta[lo] + (sv - s[lo]) / Math.max(1e-9, s[hi] - s[lo]) * (c.sta[hi] - c.sta[lo]); };
+      G.bends.forEach(x => { x.sta = staAt(x.s); });
+      // pull points: the two ends and every electrical structure on the line. A gap between traced pieces is bridged, not cut, and listed for review.
+      const pp = [{ s: 0, end: true }, { s: L, end: true }], near = [];
+      S.forEach((st, si) => { const q = onLine(c.pts, at[bi], st.x * cell, st.y * cell); if (q.d <= o.snap) { const e = q.at < o.snap * 2 ? pp[0] : q.at > L - o.snap * 2 ? pp[1] : null; if (e && !e.st) Object.assign(e, { st, si, off: q.d }); else if (!e) pp.push({ s: q.at, st, si, off: q.d }); }
+        else if (q.d <= o.near) near.push({ st, d: q.d, s: q.at }); });
+      const gaps = c.gaps.map(g => { const sv = at[bi][g.k]; return { s: sv, sta: staAt(sv), gap: g.gap }; });
+      pp.sort((a, b) => a.s - b.s); const cuts = []; pp.forEach(p => { if (!cuts.length || p.s - cuts[cuts.length - 1] > 1) cuts.push(p.s); });
+      // a turn whose centre is inside a structure (within half its long side, or the snap distance when the label gives no size) is the cable
+      // turning inside the vault, not a conduit bend: it is listed with the pull point and not counted
+      const atPP = []; pp.forEach(p => { if (!p.st) return; const dm = parseVault(p.st.type), half = dm ? dm.L / 2 : o.snap; p.half = half;
+        G.bends.forEach(x => { if (!x.inPP && Math.abs(x.s - p.s) <= half) { x.inPP = p.st.id || "unnamed structure"; atPP.push(x); } }); });
+      const counted = G.bends.filter(x => !x.inPP);
+      // an end that is not at a structure rises to equipment or a building: its riser or stub-up elbow is a bend of the first or last section.
+      // It starts at PULL_D.riser degrees, marked assumed; the typed value (0 for none) replaces it.
+      // An end within the near distance of an electrical structure it does not reach is flagged: the model may be missing this bank's vault there.
+      const endNear = (e, sv) => { if (e.st) return null; const q = sv > 0 ? c.pts[c.pts.length - 1] : c.pts[0]; let best = null;
+        S.forEach(st => { const d = Math.hypot(st.x * cell - q[0], st.y * cell - q[1]); if (d <= o.near && (!best || d < best.d)) best = { id: st.id || "unnamed structure", type: st.type || "", d }; }); return best; };
+      const riser = (e, key, sv) => { const typed = I[key] != null && I[key] !== "" && isFinite(+I[key]), deg = typed ? +I[key] : e.st ? 0 : o.riser;
+        return deg > 0 ? { ax: "v", s: sv, s0: sv, s1: sv, deg, hand: 1, R: null, Rmax: null, n: 0, riser: key === "rA" ? "start" : "end", assumed: !typed, near: endNear(e, sv), sta: staAt(sv) } : null; };
+      const rA = riser(pp[0], "rA", 0), rB = riser(pp[pp.length - 1], "rB", L);
+      const lim = cls === "comm" ? (I.lim > 0 ? I.lim : o.limComm) : (I.lim > 0 ? I.lim : o.limPower);
+      // cable and duct inputs
+      const trade = I.trade > 0 ? I.trade : p0.cd || null, D = I.id > 0 ? I.id : (I.sched || "40") === "40" && trade ? pvcID(trade) : null, n = I.n > 0 ? Math.round(I.n) : null, d = I.od > 0 ? I.od : null;
+      const wc = n ? wcf(n, D, d, I.cfg) : { w: null, cfg: "" }, f = I.f > 0 ? I.f : o.f, W = n && I.wt > 0 ? n * I.wt : null, cmil = cmilOf(I.size), Tc = I.mat && cmil && n ? allowTension(I.mat, cmil, n) : null;
+      // pulling device: an eye is held to 10,000 lb or a lower typed rating; a basket grip to 1,000 lb for low voltage (Southwire's 600 V guide)
+      // only: a medium voltage grip's limit depends on the cable construction, so it is needed as typed, as is a "typed limit" left blank
+      const dev = I.dev || "eye", devT = dev === "eye" ? (I.devT > 0 ? Math.min(I.devT, 10000) : 10000) : I.devT > 0 ? +I.devT : dev === "grip" && cls === "lv" ? 1000 : null, devNeed = devT == null && cls !== "comm";
+      const Tmax = cls === "comm" ? (I.devT > 0 ? I.devT : null) : Tc != null && !devNeed ? Math.min(Tc, devT) : null, swMax = I.swbp > 0 ? I.swbp : SWBP_D[cls] || null, wUse = wc.w != null && isFinite(wc.w) ? wc.w : 1;
+      const Rmin = I.rmin > 0 ? I.rmin : minBendR(cls, d, I.shield);
+      // length of an added pull point along the bank: typed; else the longest sized structure on this bank, then on the job's banks of this
+      // class; else the NEC straight pull length (314.28: 8 x trade size; 314.71: 48 x cable OD, 32 x nonshielded); else unknown (minStr)
+      const own = pp.filter(p => p.st).map(p => ({ dm: parseVault(p.st.type), id: p.st.id || "unnamed structure" })).filter(q => q.dm).sort((x, y) => y.dm.L - x.dm.L)[0], nec = boxNeed(cls, "straight", trade, 1, d, 1, I.shield);
+      const box = I.ppL > 0 ? { len: +I.ppL, src: "typed" } : own ? { len: own.dm.L, src: `this bank's ${own.id}` } : boxBy[cls] ? { len: boxBy[cls].L, src: `${boxBy[cls].id} on ${boxBy[cls].bank}` }
+        : nec ? { len: nec / 12, src: cls === "mv" ? "NEC 314.71 straight pull" : "NEC 314.28 straight pull, 8 x trade size" } : { len: o.minStr, src: "", unknown: true };
+      box.clr = o.boxClr > 0 ? +o.boxClr : 0;
+      const Rsw = I.R > 0 ? +I.R : Rmin > 0 ? Rmin : null, RswSrc = I.R > 0 ? "typed sweep radius" : Rmin > 0 ? "the cable's least bend radius" : "";
+      // tension both ways over [a, b] with bends Bs: T/W from 25 W off the reel, and with the cable typed the tension and the sidewall pressure
+      // at each bend. Radius: a traced radius under rCorner is the trace turning a drawn corner, not a sweep. The typed sweep radius is the least
+      // that will be built: a bend whose usable traced radius is smaller (or missing) takes the typed one; a wider traced curve keeps its own.
+      const work = (a, b, Bs) => { const ev = pullEvents(G, a, b, Bs), rv = revEvents(ev), Tin = 25, tfF = pullTension(ev, 1, f, wUse, Tin), tfR = pullTension(rv, 1, f, wUse, Tin);
+        const r = { tf: { fwd: tfF[tfF.length - 1], rev: tfR[tfR.length - 1] }, T: null, sw: null }; if (!W) return r;
+        const F = tfF.map(t => t * W), Rv = tfR.map(t => t * W); r.T = { fwd: F[F.length - 1], rev: Rv[Rv.length - 1] };
+        r.sw = []; ev.forEach((e, i) => { if (e.t !== "b") return; const j = rv.indexOf(e), Rtr = e.B.R >= o.rCorner ? e.B.R : null, Rt = I.R > 0 ? +I.R : null, R = Rt != null ? Math.max(Rtr || 0, Rt) : Rtr, cfg = wc.cfg || "single";
+          r.sw.push({ B: e.B, R, Rsrc: R == null ? "" : Rtr != null && Rtr >= (Rt || 0) ? "measured" : "typed", corner: e.B.R != null && e.B.R < o.rCorner, fwd: swbp(cfg, wUse, F[i], R), rev: swbp(cfg, wUse, Rv[j], R) }); });
+        return r; };
+      const sections = [];
+      for (let k = 0; k + 1 < cuts.length; k++) {
+        const a = cuts[k], b = cuts[k + 1], B = counted.filter(x => x.s > a + 1e-6 && x.s <= b + 1e-6); if (k === 0 && rA) B.unshift(rA); if (k + 2 === cuts.length && rB) B.push(rB);
+        const degH = B.filter(x => x.ax === "h").reduce((t, x) => t + x.deg, 0), degV = B.filter(x => x.ax === "v").reduce((t, x) => t + x.deg, 0);
+        const from = pp.find(p => Math.abs(p.s - a) <= 1), to = pp.slice().reverse().find(p => Math.abs(p.s - b) <= 1), inS = (sv) => (k === 0 ? sv >= a - 1e-6 : sv > a + 1e-6) && sv <= b + 1e-6;   // each station in one section only
+        // room for an added pull point: a bend with no usable traced radius (none, or a trace corner under rCorner) is drawn as a point, but the
+        // sweep built there takes R x tan(theta/2) of the straight on each side of it (R = the typed sweep radius, else the cable's least bend
+        // radius; theta capped at 150 deg). With neither known the bend stays a point and the section says so (sweep.R null).
+        const room = B.map(x => { if (x.riser || !(Rsw > 0)) return x; const Rtr = x.R >= o.rCorner ? x.R : 0; if (!(Rsw > Rtr)) return x; const T = Rsw * Math.tan(Math.min(x.deg, 150) * Math.PI / 360);
+          return Object.assign({}, x, { s0: Math.max(a, Math.min(x.s0, x.s - T)), s1: Math.min(b, Math.max(x.s1, x.s + T)) }); });
+        const ad = pullAdd(room, a, b, lim + o.degTol, { len: box.len, clr: box.clr, ea: from && from.st ? from.half : 0, eb: to && to.st ? to.half : 0 }), whole = work(a, b, B);
+        const sec = { a, b, staA: staAt(a), staB: staAt(b), from, to, L: b - a, rise: zAt(G, b) - zAt(G, a), bends: B, degH, degV, deg: degH + degV, lim, add: ad.at.map(q => ({ s: q.s, kind: q.kind, sta: staAt(q.s) })), over: ad.over, single: ad.single, parts: ad.parts.map(q => Object.assign(q, { staA: staAt(q.a), staB: staAt(q.b) })), stuck: ad.stuck.map(staAt),
+          noRoom: ad.noRoom.map(q => Object.assign(q, { sta: staAt(q.s) })), box,
+          spikes: ["h", "v"].flatMap(ax => G.spikes[ax].runs.filter(q => inS(q.s)).map(q => Object.assign({ ax, sta: staAt(q.s) }, q))),
+          detours: ["h", "v"].flatMap(ax => G.spikes[ax].kept.filter(q => inS(q.s)).map(q => Object.assign({ ax, sta: staAt(q.s) }, q))),
+          atPP: atPP.filter(x => inS(x.s)), risers: [rA, rB].filter(r => r && B.includes(r)), gaps: gaps.filter(g => g.s > a && g.s < b), sweep: { R: Rsw || null, src: RswSrc, sized: room.some((x, i) => x !== B[i]) },
+          tf: whole.tf, T: whole.T, sw: whole.sw };
+        // with pull points added, each part between them is its own pull: its tension and sidewall pressure are worked from its own bends,
+        // starting again at 25 W at the added pull point. The section's own values above are the pull as drawn, before the added pull points.
+        if (ad.at.length) sec.parts.forEach(q => { const r = work(q.a, q.b, B.slice(q.i0, q.i1)); Object.assign(q, { L: q.b - q.a, bends: B.slice(q.i0, q.i1), tf: r.tf, T: r.T, sw: r.sw }); });
+        sections.push(sec);
+      }
+      // pull point size
+      const vaults = pp.filter(p => p.st).map(p => { const dims = parseVault(p.st.type), inter = !p.end && p.s > 5 && p.s < L - 5, hd = inter ? headingAt(G, p.s, 20) : null, turn = hd ? Math.abs(wrap180(hd.outH - hd.inH)) : null, others = (touch.get(p.si) || []).filter(x => x !== bi).length;
+        const kind = inter && turn < 30 && !others ? "straight" : "angle", cols = p0.cols || 1, cables = (p0.cols || 1) * (p0.rows || 1) * (n || 1);
+        const needS = inter && !others ? boxNeed(cls, "straight", trade, cols, d, cables, I.shield) : null, needA = boxNeed(cls, "angle", trade, cols, d, cables, I.shield), need = kind === "straight" ? needS : needA;
+        return { p, id: p.st.id || "", type: p.st.type || "", dims, kind, turn, others, end: !!p.end, need, needS, needA, sta: staAt(p.s) }; });
+      out.push({ name: c.name, pieces: c.pieces, sys: p0.sys, cls, def, box, assumed: !I.cls, cd: p0.cd, cols: p0.cols, rows: p0.rows, w: p0.w, h: p0.h, L, L3: G.L3, staA: c.sta[0], staB: c.sta[c.sta.length - 1], staAt, G, pp, near, gaps, atPP, risers: [rA, rB], sections, vaults, lim,
+        cable: { n, d, D, trade, wc, f, fDefault: !(I.f > 0), W, cmil, Tc, dev, devT, devNeed, Tmax, swMax, swDefault: !(I.swbp > 0), Rmin, jam: n && D && d ? D / d : null, jamRisk: wc.cfg !== "triplexed" && jamRisk(n || 0, D, d), clr: n && D && d ? clearance(n, D, d) : null, fill: n ? fillPct(n, D, d) : null, fillLim: n ? fillLim(n) : null }, I });
+    });
+    return out;
+  }
+
+  root.ENGX = { REF, CHK, GW, KIND, OSHA_H, manningFull, manningPart, slopeForV, idf, rational, compositeC, hazen, pressureOD, thrust, liveHS20, iowa, rcpOD, rcpWeight, rcpDload, flotation, trenchTop, sewerSlope, sewerSpacing, stormSpacing, tons, pipeKind, lerpTab,
+    CHK_PULL, PULL_D, SWBP_D, STRESS, pullOpt, simplify, fitLine, planeBends, pullGeom, pullAdd, pullTension, pullEvents, revEvents, wcf, swbp, cmilOf, allowTension, jamRisk, clearance, fillPct, fillLim, pvcID, minBendR, parseVault, boxNeed, classify, fmtSta, pullBanks, onLine, pullJob };
 })(typeof window !== "undefined" ? window : globalThis);
 // ENGX-LIB-END
 </script>
@@ -5742,11 +6094,12 @@ ${text}`;
   // The design inputs and the reviewer's note ride in the job's bid as JB.items.__engx. Nothing here changes the takeoff or the bid.
   const EX = { view: "sum", only: false, key: "", out: null };
   const EXD = { i: null, tc: 10, b: null, d: null, e: null, stormKind: "rcp", vmin: 2.5, vmax: 12, stormCover: 1, stormMin: 12, sewerCover: 3, dom: 0, fire: 1500, src: null, hwc: 130, wvmax: 10, wcover: 2, ptest: 150, bearing: 2000,
-    soil: "C", gamma: 120, e1: 1000, ps: 46, bf: 1.9, side: 1, bed: 0.5, pcf: 115, truckCY: 14, truckT: 15, rain: null, pavemin: 1 };
+    soil: "C", gamma: 120, e1: 1000, ps: 46, bf: 1.9, side: 1, bed: 0.5, pcf: 115, truckCY: 14, truckT: 15, rain: null, pavemin: 1,
+    plimP: ENGX.PULL_D.limPower, plimC: ENGX.PULL_D.limComm, pf: ENGX.PULL_D.f, pmin: ENGX.PULL_D.minDeg, ptolH: ENGX.PULL_D.tolH, ptolV: ENGX.PULL_D.tolV, pgap: ENGX.PULL_D.gap, pjogH: ENGX.PULL_D.jogH, pjogV: ENGX.PULL_D.jogV, phookH: ENGX.PULL_D.hookH, phookV: ENGX.PULL_D.hookV, prc: ENGX.PULL_D.rCorner, priser: ENGX.PULL_D.riser, pboxc: ENGX.PULL_D.boxClr };
   const EXC = { building_pad: 0.90, pavement_heavy: 0.90, pavement_light: 0.90, concrete_pavement: 0.92, sidewalk: 0.85, curb: 0.90, landscape: 0.20, pond: 1.00, channel: 0.50, other: 0.30, none: 0.30 };
   const EXS = { ok: "OK", look: "Review", fail: "Not met", input: "Needs input" }, EXO = { ok: 0, input: 1, look: 2, fail: 3 };
-  const EXV = { sum: "Summary", storm: "Storm", sewer: "Sanitary sewer", water: "Water", trench: "Trench and pipe loads", earth: "Earthwork", ref: "References" };
-  const exCfg = () => { const S = (JB.items.__engx) || {}, o = Object.assign({}, EXD, S); o.c = Object.assign({}, EXC, S.c || {}); o.q = S.q || {}; o.rev = S.rev || {}; return o; };
+  const EXV = { sum: "Summary", storm: "Storm", sewer: "Sanitary sewer", water: "Water", trench: "Trench and pipe loads", earth: "Earthwork", pull: "Duct bank pulls", ref: "References" };
+  const exCfg = () => { const S = (JB.items.__engx) || {}, o = Object.assign({}, EXD, S); o.c = Object.assign({}, EXC, S.c || {}); o.q = S.q || {}; o.rev = S.rev || {}; o.pb = S.pb || {}; return o; };
   const exSet = (k, v, sub) => { const S = JB.items.__engx = JB.items.__engx || {}; if (sub) { S[sub] = S[sub] || {}; if (v == null || v === "") delete S[sub][k]; else S[sub][k] = v; } else if (v == null || v === "") delete S[k]; else S[k] = v; saveBid("job"); };
   const worst = (a, b) => EXO[b] > EXO[a] ? b : a;
   const chip = (s) => `<span class="exs exs-${s}">${EXS[s]}</span>`;
@@ -5896,6 +6249,7 @@ ${text}`;
       else if (s.type !== "building_pad" && s.type !== "curb") mark("Slopes steeper than 3:1", pc(s.x33), "1% of the area", s.x33 > 0.01 ? "look" : "ok", "Finish grade slope over about 10 ft; the geotechnical report sets the steepest slope"); });
     const runoff = O.runoff = C.rain > 0 ? grid.C * C.rain / 12 * grid.acres * 43560 : null, store = grid.ponds.reduce((s, p) => s + p.cf, 0);
     if (grid.ponds.length) add("earth", "Ponds", runoff == null ? "Runoff volume not worked out" : "Pond storage under the runoff volume", fmt(store) + " CF", runoff == null ? "type a rainfall depth" : fmt(runoff) + " CF", runoff == null ? "input" : store < runoff ? "look" : "ok", "Storage in the finish grade up to where each pond would spill; runoff = C x depth x area inside the limits, nothing released");
+    exPulls(O, C, add);   // duct bank pulls
     O.count = { all: O.checks.length, ok: 0, look: 0, fail: 0, input: 0 }; O.checks.forEach(c => O.count[c.st]++);
     EX.out = O; EX.key = key; EX.job = J; return O;
   }
@@ -5979,15 +6333,128 @@ ${text}`;
     return Object.keys(ENGX.REF).map(k => { const R = ENGX.REF[k]; return `<div class="panel"><div class="panelhead"><h2>${esc(R.title)}</h2><span class="exs ${R.checked ? "exs-ok" : "exs-look"}">${R.checked ? "Read against the source " + R.checked : "Handbook value: confirm"}</span></div>` +
       exTbl(R.cols.map((c, i) => [esc(c), typeof R.rows[0][i] === "string"]), R.rows.map(r => r.map(v => esc(v)))) + `<p class="hint"><b>Source:</b> ${esc(R.src)}.${R.note ? " " + esc(R.note) : ""}</p></div>`; }).join("");
   }
+  // ---------------------------------------------------------------- Duct bank pulls
+  // Bends, tension, sidewall pressure and pull point size for every duct bank in util3d, worked by ENGX.pullJob. The bank's cable and duct
+  // inputs save as JB.items.__engx.pb["<bank>|<field>"]; the method settings as top-level __engx keys starting with p.
+  const PCLS = { mv: "Medium voltage", lv: "Low voltage", comm: "Telecom / fiber" };
+  const PB_F = ["cls", "n", "size", "mat", "od", "wt", "trade", "sched", "id", "f", "R", "swbp", "dev", "devT", "shield", "lim", "rmin", "cfg", "rA", "rB", "ppL"];
+  const pbIn = (C, b) => { const o = {}; PB_F.forEach(f => { const v = C.pb[b + "|" + f]; if (v != null && v !== "") o[f] = v; }); return o; };
+  const pOpt = (C) => ({ limPower: C.plimP, limComm: C.plimC, f: C.pf, minDeg: C.pmin, tolH: C.ptolH, tolV: C.ptolV, gap: C.pgap, jogH: C.pjogH, jogV: C.pjogV, hookH: C.phookH, hookV: C.phookV, rCorner: C.prc, riser: C.priser, boxClr: C.pboxc });
+  const ppName = (p) => !p ? "" : p.st ? (p.st.id || "unnamed structure") : p.gap ? "gap in the trace" : "end of bank";
+  const hasBanks = () => ((J.util3d && J.util3d.pipes) || []).some(p => p.shape === "bank" || p.sys === "elec");
+  function exPulls(O, C, add) {
+    O.pull = []; if (!hasBanks()) return;
+    const B = O.pull = ENGX.pullJob(J.util3d, J.cell, pOpt(C), (name) => pbIn(C, name)), S = ENGX.fmtSta; let assumed = 0;
+    const SW = "Southwire 600 V guide: straight, slope and bend (capstan) equations, start 25 W";
+    B.forEach(b => {
+      const K = b.cable, power = b.cls !== "comm", at = (sv) => `${b.name} ${S(b.staAt(sv))}`; if (b.assumed) assumed++;
+      b.sections.forEach(s => {
+        const where = `${b.name} ${S(s.staA)} to ${S(s.staB)}`; s.st = "ok"; s.notes = [];
+        const mark = (w, what, val, lim, st, basis) => { s.st = worst(s.st, add("pull", w || where, what, val, lim, st, basis)); if (st !== "ok") s.notes.push(what); };
+        mark(null, "Bends between pull points over the limit", fmt(s.deg) + " deg", s.lim + " deg", s.deg > s.lim + ENGX.PULL_D.degTol ? "fail" : "ok",
+          power ? `Owner's rule: ${s.lim} deg between pull points for MV and LV power (NEC raceway articles: 360 deg)` : "Typed limit for telecom and fiber (BICSI commonly 180 deg)");
+        const bxs = `${f2(s.box.len, 1)} ft long (${s.box.unknown ? "size unknown: type it on the bank row" : esc(s.box.src)})` + (s.box.clr > 0 ? ` with ${f2(s.box.clr, 1)} ft clear each side` : "");
+        if (s.add.length) mark(null, "Pull points to add", s.add.map(a => S(a.sta) + (a.kind === "riser" ? " (pull box at the riser foot)" : "")).join(", "), s.lim + " deg each part", s.over ? "fail" : "look", `Each sits in a straight that takes a pull point ${bxs}, never inside a sweep and clear of the structure at the section end; next to an end riser the box sits at the riser's foot. ` + (s.sweep.R ? `Bends with no traced radius take the length of a ${f2(s.sweep.R, 1)} ft sweep (${s.sweep.src}). ` : "Bends with no traced radius are taken as points: type the sweep radius on the bank row so the room allows for the sweeps' length. ") + "Parts " + s.parts.map(q => `${S(q.staA)} to ${S(q.staB)} ${fmt(q.deg)} deg`).join("; ") + (s.over ? "; a part is still over the limit" : "; every part is within the limit"));
+        if (s.box.unknown && (s.add.length || s.noRoom.length)) mark(null, "Added pull point size not known", "", "type its length on the bank row", "input", "No structure on this job's banks of this class has a size in its label, and the NEC straight-pull length needs the " + (b.cls === "mv" ? "cable OD (314.71)" : "conduit trade size (314.28)") + `; until then the straights are checked against ${f2(s.box.len, 1)} ft`);
+        s.noRoom.forEach(q => mark(at(q.s), "No room for an added pull point", q.single ? f2(q.room, 1) + " ft (one bend over the limit)" : `longest straight ${f2(q.room, 1)} ft`, q.single ? "a bend within the limit" : `${f2(q.need, 1)} ft`, "fail", q.single ? "One bend alone is over the limit, so no pull point fixes it" : `No straight before this bend is long enough for a pull point ${bxs}; rework the alignment, use a smaller pull point (type its length on the bank row) or check the trace`));
+        s.risers.forEach(r => { if (r.assumed) mark(at(r.s), r.near ? "Riser assumed at a bank end beside a structure" : "Riser or stub-up at a bank end, assumed", fmt(r.deg) + " deg", "type the end's riser on the bank row (0 for none)", "look", (r.near ? `${esc(r.near.id)} is ${f2(r.near.d, 1)} ft from this end but the bank does not reach it (3 ft): the model may be missing this bank's vault there. Until checked, ` : "This end is not at a structure, so ") + "the bank is taken to rise to equipment or a building through one elbow; it is counted in the section's degrees and its tension. The riser's own lift is not in the tension"); });
+        s.spikes.forEach(q => { const jd = ENGX.pullOpt(pOpt(C))[q.ax === "h" ? "jogH" : "jogV"], pl = q.ax === "h" ? "plan" : "profile";
+          mark(at(q.s), "Trace wiggle dropped, not counted", `${f2(q.deg, 0)} deg ${pl} in ${q.n} bends`, `strays ${f2(q.exc, 2)} ft over ${f2(q.len, 1)} ft`, "look", (q.why === "tight" ? `The bends cancel but two of them sit within ${f2(2 * jd, 1)} ft (twice the ${pl} spike distance) of each other along the bank: turns on top of each other cannot be built as sweeps, so it is the trace jumping sideways`
+            : q.why === "lone" ? `The bends cancel and only one traced point strays past the ${pl} spike distance (${jd} ft), with its neighbours closer than twice its offset along the line: too sharp to build, so it is a spike in the trace`
+            : `The bends cancel and every traced point between the legs stays within the ${pl} spike distance (${jd} ft) of the line, so it is taken as noise in the trace`) + "; if the plans show an offset there, lower the spike distance"); });
+        s.detours.forEach(q => mark(at(q.s), q.ax === "h" ? "Detour in the plan trace, counted" : "Dip or hump in the profile, counted", `${f2(q.deg, 0)} deg in ${q.n} bends`, `strays ${f2(q.exc, 2)} ft over ${f2(q.len, 1)} ft`, "look", "The bank leaves its line and comes back to it (around or under something): every bend is counted. Confirm the offset on the plans; a drawn profile with steps can overstate the angles"));
+        s.atPP.forEach(x => mark(at(x.s), "Turn inside a structure, not counted", f2(x.deg, 0) + " deg " + (x.ax === "h" ? "plan" : "profile"), "angle pull at " + x.inPP, "look", "The bend's centre is within half the structure's long side (or 3 ft with no size); the cable turns in the vault, so it is checked as an angle pull there, not as a conduit bend"));
+        s.gaps.forEach(g => mark(at(g.s), "Gap in the trace bridged, not a pull point", f2(g.gap, 1) + " ft", "a structure there would be a pull point", "look", "Traced pieces of one line are joined across the gap; if the plans show a vault or handhole there, add it to the model"));
+        s.bends.forEach(x => { if (x.hook) mark(at(x.s), "Trace hook counted at its net angle", `${f2(x.deg, 0)} deg (traced ${f2(x.hook.raw, 0)} deg in ${x.hook.n} bends)`, "confirm on the plan", "look", `The trace overshoots the corner and comes back, staying within ${f2(x.hook.dev, 1)} ft of the two legs (hook distance ${ENGX.pullOpt(pOpt(C))[x.ax === "h" ? "hookH" : "hookV"]} ft); counted as one bend`);
+          if (x.riser) return;
+          if (x.deg > 120) mark(at(x.s), "Bend over 120 deg in the trace", f2(x.deg, 0) + " deg", "check the alignment", "look", "A near-reversal in the traced line: confirm it on the plan before relying on the count");
+          else if (x.ax === "v" && x.deg >= 20 && (x.Rmax != null || (x.R != null && x.R < 10))) mark(at(x.s), "Steep vertical offset in the drawn profile", f2(x.deg, 0) + " deg", "sweep detail", "look", "Angle read off the bank's drawn profile; a schematic profile can overstate it");
+        });
+        if (s.T) {
+          // with pull points added, each part is its own pull and carries the tension and sidewall checks; the section's own values are the pull as
+          // drawn, before the added pull points, listed for comparison (look, not fail: the degree check already fails the section as drawn)
+          const Tm = K.Tmax, parts = s.add.length ? s.parts : null, swSrc = `SP formulas for the cable configuration (Southwire); maximum ${K.swDefault ? "is this page's start for the class (Southwire Table 6, CED Table 5)" : "typed"}`;
+          const tens = (P, w, what, drawn) => { const lo = Math.min(P.T.fwd, P.T.rev), hi = Math.max(P.T.fwd, P.T.rev);
+            mark(w, what, `${fmt(P.T.fwd)} lb forward, ${fmt(P.T.rev)} lb back`, fmt(Tm) + " lb", drawn ? (hi > Tm ? "look" : "ok") : lo > Tm ? "fail" : hi > Tm ? "look" : "ok", drawn ? SW + "; the pull as drawn, before the added pull points: the parts below are the pulls to make" + (lo > Tm ? "; as drawn it cannot be pulled in one pull" : "") : SW + (lo <= Tm && hi > Tm ? "; pull from the end that stays under" : "")); };
+          const side = (P, what, drawn) => { const top = P.sw.filter(q => q.R > 0).map(q => ({ q, v: Math.max(q.fwd, q.rev) })).sort((a, b) => b.v - a.v)[0]; if (!top) return;
+            if (!K.swMax) { if (!drawn) mark(null, "Maximum sidewall pressure not typed", fmt(top.v) + " lb/ft", "the cable maker's value", "input", "No starting value for telecom and fiber cable"); return; }
+            const fo = P.sw.some(q => q.fwd > K.swMax), ro = P.sw.some(q => q.rev > K.swMax); mark(at(top.q.B.s), what, fmt(top.v) + " lb/ft", fmt(K.swMax) + " lb/ft", drawn ? (fo || ro ? "look" : "ok") : fo && ro ? "fail" : fo || ro ? "look" : "ok", swSrc + (drawn ? "; the pull as drawn, before the added pull points" : "")); };
+          if (Tm == null) mark(null, "Allowable pulling tension not worked out", (parts || [s]).map(P => `${fmt(P.T.fwd)} / ${fmt(P.T.rev)} lb`).join("; "), K.devNeed ? (K.dev === "grip" ? "the basket grip's rating (type it: the 1,000 lb grip value is for 600 V cable)" : "the typed device limit") : power ? "conductor size and metal" : "the cable maker's rating", "input", "Allowable = lesser of conductor stress x area and the pulling device (Southwire 600 V guide, Table 3)");
+          else if (!parts) tens(s, null, "Pulling tension over the allowable", false);
+          else { tens(s, null, "Pulling tension as drawn, before added pull points", true); parts.forEach(P => tens(P, `${b.name} ${S(P.staA)} to ${S(P.staB)}, part after added pull points`, "Pulling tension over the allowable", false)); }
+          const noR = s.sw.filter(q => !(q.R > 0));
+          if (noR.length) mark(null, "Bend radius needed for sidewall pressure", `${noR.length} bend${noR.length > 1 ? "s" : ""}`, "type the sweep radius", "input", `The trace shows an angle point or a corner under ${pOpt(C).rCorner} ft radius there, or it is an end riser, so the built radius is not on the plan`);
+          if (!parts) side(s, "Sidewall bearing pressure over the maximum", false);
+          else { side(s, "Sidewall bearing pressure as drawn, before added pull points", true); parts.forEach(P => side(P, "Sidewall bearing pressure over the maximum", false)); }
+          if (K.Rmin) s.sw.forEach(q => { if (q.R > 0 && q.R < K.Rmin) mark(at(q.B.s), "Bend radius under the cable's least bend radius", f2(q.R, 1) + " ft", f2(K.Rmin, 1) + " ft", q.Rsrc === "typed" ? "fail" : "look", "Training radius for the cable (Southwire Table 7; NEC 300.34 as in Cal/OSHA 2748); radius " + q.Rsrc); });
+        }
+      });
+      if (!K.W) add("pull", b.name, "Cable data not typed", "T/W up to " + fmt(Math.max(0, ...b.sections.flatMap(s => (s.add.length ? s.parts : [s]).map(P => Math.max(P.tf.fwd, P.tf.rev))))) + " ft" + (b.sections.some(s => s.add.length) ? " after added pull points" : ""), "cables per duct, OD, weight, size", "input", `Until the cable is typed only the geometry factor shows: tension = T/W x cable weight in lb/ft, at friction ${f2(K.f, 2)} and w ${K.wc.w && isFinite(K.wc.w) ? f2(K.wc.w, 2) : "1"}`);
+      if (K.n && K.D && K.d) {
+        if (K.n >= 3) add("pull", b.name, "Jam ratio in the jamming range", f2(K.jam, 2), "outside 2.8 to 3.0", K.jamRisk ? "look" : "ok", K.wc.cfg === "triplexed" ? "Typed as a triplexed assembly: not a jamming concern (EC&M, DeDad 2001)" : "CED E08-008 4.4.1: jamming can occur when 2.8 < D/d < 3.0");
+        add("pull", b.name, "Clearance under the least", f2(K.clr, 2) + " in", "0.5 in (0.25 in straight runs)", K.clr < 0.25 ? "fail" : K.clr < 0.5 ? "look" : "ok", "CED E08-008 4.4.2, d* = 1.05 d" + (K.n === 3 || K.n === 1 ? "" : "; three-cable formula used as an approximation"));
+        add("pull", b.name, "Duct fill over the limit", f2(K.fill, 0) + "%", K.fillLim + "%", K.fill > K.fillLim ? "fail" : "ok", "NEC Chapter 9 Table 1 percentages (NEC 2008 as reprinted by Southwire)");
+      } else if (K.n && K.d && !K.D) add("pull", b.name, "Duct inside diameter not known", "", "type it for schedule 80 or other duct", "input", "Schedule 40 PVC is taken from NEC Chapter 9 Table 4");
+      b.vaults.forEach(v => { const w = `${b.name} ${v.id || "unnamed structure"} ${S(v.sta)}`, basis = (b.cls === "mv" ? "NEC 314.71 (over 1000 V)" : "NEC 314.28(A) (1000 V and under)") + `, ${v.kind === "straight" ? "straight pull" : v.end ? "angle pull or splice at the bank end" : "angle pull"}; text read in secondary sources` + (b.cls === "comm" ? "; a guide only for telecom" : "");
+        if (!v.dims) { add("pull", w, "Pull point size not in its label", v.type || "no label", "a size such as 10'x5'", "input", "Size is read from the structure label in the model"); return; }
+        if (v.need == null) { add("pull", w, "Pull point size not checked", `${v.dims.L}' x ${v.dims.W}'`, b.cls === "mv" ? "cable OD needed (314.71)" : "conduit trade size needed", "input", basis); return; }
+        const st = v.need <= v.dims.W * 12 ? "ok" : v.need <= v.dims.L * 12 ? "look" : "fail";
+        v.st = add("pull", w, v.kind === "straight" ? "Pull point shorter than a straight pull needs" : "Pull point smaller than an angle pull needs", `${v.dims.L}' x ${v.dims.W}'`, fmt(v.need) + " in" + (st === "look" ? " (fits only across the long side)" : ""), b.cls === "comm" && st === "fail" ? "look" : st, basis); });
+      if (b.near.length && !b.pp.some(p => p.st && !p.end)) add("pull", b.name, "Structures beside this bank but not on it", b.near.slice(0, 6).map(n => `${n.st.id || "unnamed"} ${f2(n.d, 1)} ft`).join("; ") + (b.near.length > 6 ? ` and ${b.near.length - 6} more` : ""), "on the bank, or a pull point of its own", "look", "A structure within 3 ft of the trace is taken as on the bank; check whether this bank shares the others' vaults");
+    });
+    if (assumed) add("pull", "Duct banks", "Voltage class assumed", `${assumed} of ${B.length} banks`, "set on each bank", "input", "Taken from the line name or the conduit size. MV and LV both use the 270 deg rule; the class sets the sidewall pressure, bend radius and pull point rules");
+  }
+  const pbCell = (b, f, v, step, w) => `<input type="number" data-ex="${esc(b + "|" + f)}" data-sub="pb" step="${step || "any"}" min="0" value="${v == null ? "" : esc(v)}" style="width:${w || 64}px" aria-label="${esc(f)} for ${esc(b)}">`;
+  const pbText = (b, f, v, w, ph) => `<input type="text" data-ex="${esc(b + "|" + f)}" data-sub="pb" data-text="1" value="${v == null ? "" : esc(v)}" style="width:${w || 64}px"${ph ? ` placeholder="${esc(ph)}"` : ""} aria-label="${esc(f)} for ${esc(b)}">`;
+  const pbSel = (b, f, v, opts) => `<select data-ex="${esc(b + "|" + f)}" data-sub="pb" data-text="1" aria-label="${esc(f)} for ${esc(b)}">${opts.map(o => `<option value="${o[0]}"${String(o[0]) === String(v == null ? "" : v) ? " selected" : ""}>${o[1]}</option>`).join("")}</select>`;
+  function exPull(O) {
+    const D0 = ENGX.PULL_D, C = O.C, B = O.pull || [], S = ENGX.fmtSta; if (!B.length) return exPanel("Duct bank pulls", `<p class="hint">This job's model has no duct banks.</p>`);
+    const secs = B.flatMap(b => b.sections.map(s => ({ b, s }))), over = secs.filter(q => q.s.deg > q.s.lim + D0.degTol), adds = secs.reduce((t, q) => t + q.s.add.length, 0), typed = B.filter(b => b.cable.W).length, D = ENGX.PULL_D;
+    if (!EX.pbank || !B.some(b => b.name === EX.pbank)) EX.pbank = (over[0] || secs[0]).b.name;
+    const sel = B.find(b => b.name === EX.pbank), dflt = (k, d) => C[k] == null || C[k] === d;
+    const tiles = `<div class="tiles">${tileHtml("Duct banks", fmt(B.length), fmt(B.reduce((t, b) => t + b.L, 0)) + " LF traced")}${tileHtml("Pull sections", fmt(secs.length), "between pull points")}${tileHtml("Over the limit", fmt(over.length), "sections", over.length ? "cut" : "")}${tileHtml("Pull points to add", fmt(adds), "to keep each part within the limit", "bal")}${tileHtml("Cable typed", `${typed} of ${B.length}`, "banks with cable data")}</div>`;
+    const crit = `<div class="panel"><h2>Limits and method</h2><div class="exin">${exIn("plimP", "Limit, MV and LV power", "deg", "5", C.plimP)}${exIn("plimC", "Limit, telecom and fiber", "deg", "5", C.plimC)}${exIn("pf", "Friction coefficient" + (dflt("pf", D.f) ? " (default)" : ""), "", "0.01", C.pf)}${exIn("pmin", "Ignore bends under", "deg", "0.5", C.pmin)}${exIn("ptolH", "Plan trace tolerance", "ft", "0.05", C.ptolH)}${exIn("ptolV", "Profile tolerance", "ft", "0.01", C.ptolV)}${exIn("pgap", "Merge same-hand bends within", "ft", "1", C.pgap)}${exIn("pjogH", "Plan spike, under", "ft", "0.1", C.pjogH)}${exIn("pjogV", "Profile spike, under", "ft", "0.05", C.pjogV)}${exIn("phookH", "Plan hook, within", "ft", "0.1", C.phookH)}${exIn("phookV", "Profile hook, within", "ft", "0.05", C.phookV)}${exIn("prc", "Trace corner, radius under", "ft", "0.5", C.prc)}${exIn("priser", "Riser at a bank end off a structure", "deg", "5", C.priser)}${exIn("pboxc", "Clear straight each side of an added pull point", "ft", "0.5", C.pboxc)}</div>` +
+      `<p class="hint">Each bank is joined from its traced pieces and split at its pull points: both ends and every electrical structure within 3 ft of the trace. A gap between traced pieces is bridged and listed for review, not taken as a pull point. The plan trace (about 2 ft spacing) is simplified with Douglas-Peucker at the plan tolerance, a least-squares line is fitted to each leg, and the deflection between legs is the bend. Deflections of the same hand closer than the merge distance are one sweep; sweeps under the ignore angle are noise. A run of bends whose turns cancel, whose legs end less than the spike distance apart and whose traced points between the legs all stay within the spike distance of the line is a wiggle in the trace: it is dropped and listed for review with its largest excursion. A run that strays further and comes back (around or under something) is a detour or dip: its bends are counted and listed for review, provided it could be built: two or more traced points in a row past the spike distance (or one lone point whose neighbours lie at least twice its offset away along the line), and no two of its bends within twice the spike distance of each other. One that cannot be built is a spike in the trace, dropped and listed. A run of bends of both hands whose traced points stay within the hook distance of the entry and exit legs, with the legs' intersection on the trace, is the trace overshooting a corner and is counted once at its net angle (listed for review). The profile (bank elevation by station) is treated the same way. A turn whose centre is inside a structure (half its long side) is the cable turning in the vault: it is listed, checked as an angle pull, and not counted. An end that is not at a structure is taken to rise to equipment through one riser elbow of the degrees above, marked assumed until typed on the bank row. Radius comes from the external distance, R = E / (sec(theta/2) - 1); where the trace shows an angle point, or a radius under the trace corner value, the built radius is not on the plan. A typed sweep radius is the least that will be built: a bend whose traced radius is smaller takes it, a wider traced curve keeps its own. Added pull points go in a straight long enough for the pull point (its length: typed on the bank row; else the longest sized structure on the bank, then on the job's banks of that class; else the NEC straight-pull length), never inside a sweep or over the structure at the section end; next to an end riser the box sits at the riser's foot. A bend with no usable traced radius takes R x tan(theta/2) of the straight each side for its sweep, R being the typed sweep radius or else the cable's least bend radius; with neither it is taken as a point and the row says so. Each part between pull points is checked again for degrees, pulling tension and sidewall pressure as its own pull; where no straight is long enough it is listed as no room. A section passes up to the limit plus ${D0.degTol} deg, the same tolerance the added pull points use. The limit is the owner's 270 deg for MV and LV power; the NEC raceway articles allow 360 deg. Friction 0.5 is this page's starting value (CED Table 10 range for PVC duct).</p></div>`;
+    const secT = `<div class="panel"><div class="panelhead"><h2>Pull sections</h2>${exFilter()}</div>` + exTbl([["Status", 1], ["Bank", 1], ["Class", 1], ["From", 1], ["To", 1], ["LF"], ["Rise ft"], ["Plan deg"], ["Profile deg"], ["Total deg"], ["Limit"], ["Add pull points at", 1], ["T/W fwd ft as drawn"], ["T/W back ft as drawn"], ["T fwd lb as drawn"], ["T back lb as drawn"], ["Most SWBP lb/ft as drawn"], ["Findings", 1]],
+      exOnly(secs.map(q => Object.assign({ st: q.s.st }, q))).map(({ b, s }) => { const sw = s.sw ? s.sw.filter(q => q.R > 0).reduce((t, q) => Math.max(t, q.fwd, q.rev), 0) : null;
+        return [chip(s.st), `<button type="button" class="exlink" data-pbank="${esc(b.name)}">${esc(b.name)}</button>`, PCLS[b.cls] + (b.assumed ? " (assumed)" : ""), `${S(s.staA)} ${esc(ppName(s.from))}`, `${S(s.staB)} ${esc(ppName(s.to))}`, fmt(s.L), f2(s.rise, 1), fmt(s.degH), fmt(s.degV), `<b>${fmt(s.deg)}</b>`, s.lim, s.add.map(a => S(a.sta) + (a.kind === "riser" ? " (riser foot)" : "")).join(", ") + (s.noRoom.length ? (s.add.length ? "; " : "") + "no room at " + s.noRoom.map(q => S(q.sta)).join(", ") : ""), fmt(s.tf.fwd), fmt(s.tf.rev), s.T ? fmt(s.T.fwd) : "", s.T ? fmt(s.T.rev) : "", sw ? fmt(sw) : "", esc(s.notes.join("; "))]; })) +
+      `<p class="hint">T/W is the tension per lb/ft of cable weight, both directions, at the friction above and the weight correction factor for the typed cables (1 until typed), starting at 25 W off the reel. Multiply by the weight of all cables in one duct. Tension and sidewall pressure show once the cable is typed below. These are the pulls as drawn, between the existing pull points; where pull points are added, the parts below are the pulls to make.</p></div>`;
+    const prt = secs.filter(q => q.s.add.length), partT = prt.length ? exPanel("Pulls after added pull points", exTbl([["Bank", 1], ["Section", 1], ["Part from", 1], ["Part to", 1], ["LF"], ["Degrees"], ["Limit"], ["T/W fwd ft"], ["T/W back ft"], ["T fwd lb"], ["T back lb"], ["Allowable lb"], ["Most SWBP lb/ft"]],
+      prt.flatMap(({ b, s }) => s.parts.map((P, i) => { const sw = P.sw ? P.sw.filter(q => q.R > 0).reduce((t, q) => Math.max(t, q.fwd, q.rev), 0) : null, Tm = b.cable.Tmax, hot = P.T && Tm != null && Math.min(P.T.fwd, P.T.rev) > Tm;
+        return [esc(b.name), `${S(s.staA)} to ${S(s.staB)}`, i ? `${S(P.staA)} added` : `${S(P.staA)} ${esc(ppName(s.from))}`, i < s.parts.length - 1 ? `${S(P.staB)} added` : `${S(P.staB)} ${esc(ppName(s.to))}`, fmt(P.L), P.deg > s.lim + D0.degTol ? `<b>${fmt(P.deg)}</b> over` : fmt(P.deg), s.lim,
+          fmt(P.tf.fwd), fmt(P.tf.rev), P.T ? (hot ? `<b>${fmt(P.T.fwd)}</b>` : fmt(P.T.fwd)) : "", P.T ? (hot ? `<b>${fmt(P.T.rev)}</b>` : fmt(P.T.rev)) : "", Tm != null ? fmt(Tm) : "", sw ? fmt(sw) : ""]; }))),
+      "Each part runs from pull point to pull point, the added ones taken at their centre, and is worked as its own pull from 25 W off the reel with only its own bends. Its tension and sidewall pressure are checked above against the allowable and the maximum; the section values in the table above are the pull as drawn. Tension and sidewall pressure show once the cable is typed below.") : "";
+    const inT = `<div class="panel"><h2>Cable and duct, by bank</h2>` + exTbl([["Bank", 1], ["Class", 1], ["Cables per duct"], ["Size", 1], ["Metal", 1], ["Cable OD in"], ["lb/ft each"], ["Duct trade in"], ["Schedule", 1], ["Duct ID in"], ["Friction"], ["Sweep R ft"], ["Max SWBP lb/ft"], ["Pull by", 1], ["Device or max lb"], ["Shield", 1], ["Limit deg"], ["Three cables", 1], ["Riser at start deg"], ["Riser at end deg"], ["Added pull point ft"]],
+      B.map(b => { const I = b.I, nm = b.name; return [esc(nm) + `<div class="readout" style="margin:0">${b.cols}x${b.rows} of ${b.cd} in · ${fmt(b.L)} LF</div>`, pbSel(nm, "cls", I.cls || "", [["", `${PCLS[b.def.cls]} (assumed: ${esc(b.def.why)})`], ["mv", "Medium voltage"], ["lv", "Low voltage"], ["comm", "Telecom / fiber"]]),
+        pbCell(nm, "n", I.n, "1", 48), pbText(nm, "size", I.size, 70, "500 kcmil"), pbSel(nm, "mat", I.mat || "", [["", "–"], ["cu", "Copper"], ["al1350", "Al 1350"], ["al8000", "Al 8000"]]), pbCell(nm, "od", I.od, "0.01"), pbCell(nm, "wt", I.wt, "0.01"), pbCell(nm, "trade", I.trade != null ? I.trade : "", "0.25", 52) + (I.trade == null ? `<div class="readout" style="margin:0">${b.cd} in in model</div>` : ""),
+        pbSel(nm, "sched", I.sched || "40", [["40", "Sch 40 PVC"], ["other", "Other: type ID"]]), pbCell(nm, "id", I.id, "0.001") + (b.cable.D && !(I.id > 0) ? `<div class="readout" style="margin:0">${f2(b.cable.D, 3)} table</div>` : ""), pbCell(nm, "f", I.f, "0.01", 52), pbCell(nm, "R", I.R, "0.5", 52),
+        pbCell(nm, "swbp", I.swbp, "50") + (!(I.swbp > 0) && b.cable.swMax ? `<div class="readout" style="margin:0">${fmt(b.cable.swMax)} default</div>` : ""), pbSel(nm, "dev", I.dev || "eye", [["eye", "Pulling eye"], ["grip", "Basket grip"], ["typed", "Typed limit"]]), pbCell(nm, "devT", I.devT, "100", 70), pbSel(nm, "shield", I.shield || "", [["", "–"], ["yes", "Shielded"], ["no", "Nonshielded"]]), pbCell(nm, "lim", I.lim, "5", 52), pbSel(nm, "cfg", I.cfg || "", [["", "By D/d"], ["triplexed", "Triplexed"], ["triangular", "Triangular"], ["cradled", "Cradled"]]),
+        ...[["rA", 0], ["rB", 1]].map(([k, e]) => { const r = b.risers[e]; return pbCell(nm, k, I[k], "5", 52) + `<div class="readout" style="margin:0">${I[k] != null ? "typed" : r ? `${fmt(r.deg)} assumed${r.near ? `; ${esc(r.near.id)} ${f2(r.near.d, 1)} ft away` : ""}` : "at a structure"}</div>`; }),
+        pbCell(nm, "ppL", I.ppL, "0.5", 52) + `<div class="readout" style="margin:0">${I.ppL > 0 ? "typed" : b.box.unknown ? "unknown" : `${f2(b.box.len, 1)}: ${esc(b.box.src)}`}</div>`]; })) +
+      `<p class="hint">Nothing here comes from the plans: the cable is not on them. Type what the cable submittal or the electrical engineer gives. Weight is per cable; the pull weight is cables per duct x weight. Pulling eye is held to 10,000 lb (or a lower typed rating); a basket grip on a low voltage bank to 1,000 lb unless typed (Southwire 600 V guide). A medium voltage bank pulled by a grip needs the grip or cable maker's rating typed: the 1,000 lb value is for 600 V cable. For telecom and fiber type the maker's maximum pulling tension as the device limit. Shield matters over 1000 V: with it blank the 314.71 straight-pull rule uses 48 x OD (shielded).</p>` +
+      exTbl([["Bank", 1], ["Config", 1], ["w"], ["Jam D/d"], ["Clearance in"], ["Fill %"], ["Allowable on conductors lb"], ["Device lb"], ["Allowable lb"], ["Least bend radius ft"]], B.filter(b => b.cable.n).map(b => { const K = b.cable; return [esc(b.name), K.wc.cfg, K.wc.w != null ? f2(K.wc.w, 3) : "", f2(K.jam, 2), f2(K.clr, 2), K.fill != null ? `${f2(K.fill, 0)} of ${K.fillLim}` : "", K.Tc != null ? fmt(K.Tc) : "", K.devT != null ? fmt(K.devT) : "", K.Tmax != null ? fmt(K.Tmax) : "", f2(K.Rmin, 1)]; })) + `</div>`;
+    const bendT = sel ? `<div class="panel"><div class="panelhead"><h2>Bends on <select id="ex-pbank" aria-label="Bank to list">${B.map(b => `<option value="${esc(b.name)}"${b === sel ? " selected" : ""}>${esc(b.name)}</option>`).join("")}</select></h2><span class="readout">${sel.G.bends.length} bends · ignored under ${C.pmin} deg: ${sel.G.small.h.n + sel.G.small.v.n} (${f2(sel.G.small.h.deg + sel.G.small.v.deg, 1)} deg) · trace wiggles dropped: ${sel.G.spikes.h.n + sel.G.spikes.v.n} bends (${fmt(sel.G.spikes.h.deg + sel.G.spikes.v.deg)} deg) · detours and dips counted: ${sel.G.spikes.h.kept.length + sel.G.spikes.v.kept.length} · hooks counted at net: ${sel.G.hooks.h.n + sel.G.hooks.v.n} (${fmt(sel.G.hooks.h.deg + sel.G.hooks.v.deg)} deg left out) · turns in structures: ${sel.atPP.length}</span></div>` +
+      exTbl([["Section", 1], ["Station", 1], ["Plane", 1], ["Degrees"], ["Hand", 1], ["Traced radius ft", 1], ["Radius used ft", 1], ["Legs merged"], ["Counted", 1], ["SWBP fwd"], ["SWBP back"]], sel.sections.flatMap(s => s.bends.concat(s.atPP).sort((a, b) => a.s - b.s).map(x => { const q = s.sw && s.sw.find(q => q.B === x);
+        const tr = x.riser ? `riser at the ${x.riser}` : x.R != null ? f2(x.R, 1) + (x.R < C.prc ? " (trace corner)" : "") : x.Rmax != null ? `angle point (under ${f2(x.Rmax, 1)})` : "not measurable (gentle)";
+        return [`${S(s.staA)} to ${S(s.staB)}`, S(x.sta), x.ax === "h" ? "Plan" : "Profile", f2(x.deg, 1), x.riser ? "riser" : x.ax === "h" ? (x.hand > 0 ? "left" : "right") : (x.hand > 0 ? "sag (concave up)" : "crest (concave down)"), tr, q ? (q.R != null ? `${f2(q.R, 1)} ${q.Rsrc}` : "needed") : "", x.n || "",
+          x.inPP ? `no: inside ${esc(x.inPP)}` : x.riser ? (x.assumed ? "yes, assumed" : "yes, typed") : x.hook ? `yes, hook: traced ${f2(x.hook.raw, 0)} deg in ${x.hook.n} bends` : "yes", q && q.fwd != null ? fmt(q.fwd) : "", q && q.rev != null ? fmt(q.rev) : ""]; }))) +
+      `<p class="hint">Left and right are as drawn in the model's grid. A traced radius under ${C.prc} ft is taken as the trace turning a drawn corner, not the sweep that will be built: type the sweep radius on the bank row for the sidewall pressure. Radius used shows the typed radius where the traced one is smaller or missing.${sel.gaps.length ? ` Gaps bridged in the trace: ${sel.gaps.map(g => `${S(g.sta)} (${f2(g.gap, 1)} ft)`).join(", ")}.` : ""}${sel.near.length ? ` Structures beside this bank but not on it: ${esc(sel.near.map(n => `${n.st.id || "unnamed"} (${f2(n.d, 1)} ft)`).join(", "))}.` : ""}</p></div>` : "";
+    const vs = B.flatMap(b => b.vaults.map(v => ({ b, v })));
+    const vT = exPanel("Pull points", exTbl([["Status", 1], ["Bank", 1], ["Structure", 1], ["Station", 1], ["Label", 1], ["Size", 1], ["Pull", 1], ["Turn deg"], ["Other banks"], ["Needs in"]],
+      vs.map(({ b, v }) => [v.st ? chip(v.st) : chip("input"), esc(b.name), esc(v.id || "unnamed"), S(v.sta), esc(v.type), v.dims ? `${v.dims.L}' x ${v.dims.W}'` : "not in label", v.kind === "straight" ? "straight" : v.end ? "end: angle or splice" : "angle", v.turn != null ? fmt(v.turn) : "", v.others || "", v.need != null ? fmt(v.need) : b.cls === "mv" ? "cable OD" : ""])),
+      "Low voltage: NEC 314.28(A), 8 x the largest trade size for a straight pull, 6 x plus the other raceways in the row for an angle pull, splice or bank end. Medium voltage: NEC 314.71, 48 x (32 x nonshielded) the cable OD straight, 36 x OD plus the other cables through that wall for an angle. A bank is taken as a single row of its column count on the wall. Which wall the bank enters is not in the model, so a need between the short and the long inside dimension is marked Review. Inside dimensions are taken as the label size. The pull points and the suggested added ones are listed by station; this page has no map marker for checks, so they are not drawn on the plan.");
+    return tiles + crit + secT + partT + bendT + inT + vT;
+  }
   function renderChecks() {
     const O = exBuild(), c = O.count;
     say("ex-sub", `${J.name} \u00b7 ${fmt(c.all)} checks \u00b7 ${fmt(c.fail)} not met \u00b7 ${fmt(c.look)} to review \u00b7 ${fmt(c.input)} waiting on an input`);
     $("ex-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === EX.view));
-    const y = window.scrollY; $("ex-body").innerHTML = ({ sum: exSum, storm: exStorm, sewer: exSewer, water: exWater, trench: exTrench, earth: exEarth, ref: exRef })[EX.view](O); window.scrollTo(0, y);
+    const y = window.scrollY; $("ex-body").innerHTML = ({ sum: exSum, storm: exStorm, sewer: exSewer, water: exWater, trench: exTrench, earth: exEarth, pull: exPull, ref: exRef })[EX.view](O); window.scrollTo(0, y);
   }
   $("ex-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !hasJob()) return; EX.view = b.dataset.v; renderChecks(); });
-  $("ex-body").addEventListener("click", (e) => { const b = e.target.closest("#ex-only button"); if (!b) return; EX.only = b.dataset.v === "1"; renderChecks(); });
-  $("ex-body").addEventListener("change", (e) => { const t = e.target; if (!t.dataset || !t.dataset.ex || !hasJob()) return; const v = t.dataset.text ? t.value.trim() : t.value === "" ? null : parseFloat(t.value); if (!t.dataset.text && v != null && !isFinite(v)) return;
+  $("ex-body").addEventListener("click", (e) => { const k = e.target.closest("[data-pbank]"); if (k) { EX.pbank = k.dataset.pbank; renderChecks(); const s = $("ex-pbank"); if (s) s.scrollIntoView({ block: "center" }); return; }
+    const b = e.target.closest("#ex-only button"); if (!b) return; EX.only = b.dataset.v === "1"; renderChecks(); });
+  $("ex-body").addEventListener("change", (e) => { const t = e.target; if (t.id === "ex-pbank") { EX.pbank = t.value; renderChecks(); return; } if (!t.dataset || !t.dataset.ex || !hasJob()) return; const v = t.dataset.text ? t.value.trim() : t.value === "" ? null : parseFloat(t.value); if (!t.dataset.text && v != null && !isFinite(v)) return;
     exSet(t.dataset.ex, v, t.dataset.sub || ""); if (t.dataset.sub === "rev") { say("ex-msg", "Review note saved with the job."); return; } renderChecks(); });
   $("ex-csv").addEventListener("click", () => { if (!hasJob()) return; const O = exBuild(), R = O.C.rev;
     const rows = [["View", "Place", "Check", "Value", "Limit", "Status", "Basis"]].concat(O.checks.map(c => [EXV[c.view], c.where, c.what, c.val, c.lim, EXS[c.st], c.basis]));
