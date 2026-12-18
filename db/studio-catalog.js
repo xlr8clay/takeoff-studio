@@ -364,9 +364,9 @@ const STUDIO_JOBS = [
     scenarioKey: 'ifc-2026-09-07',
     scenarioRole: 'site',
     sort: -3,
-    modelRev: 1,
+    modelRev: 2,
     aerial: 'sat93_aerial.png',
-    projectFlags: ['rev 1 published before its adversarial audit (Clay chose publish first): storm, sewer and water lines are first-pass traces; duct banks and site quantities still in progress', 'base set: civil IFC 07 Sep 2026 (the IFB of 29 Apr 2026 differs in the sewer: lift station, force main WW-E)', 'wet utilities on the project CAD (Civil 3D pipe network) with IFC labels and profile inverts; centrelines in 3D', 'existing ground: plan existing contours (site already mass graded) with lidar outside; finish grade from C-D3/C-D4 contours and spots (held-out spots 0.22 ft mean abs)', 'building pad carries no section (slab by others): cut/fill at the pad is to FFE 1057.75', 'logistics plan is a Turner working copy (08/31/26), not to scale: gate and yard positions approx.'],
+    projectFlags: ['rev 2: every storm, sewer, water and fire line, the electrical banks (3 profiled, 2 yard runs, 5 capped road crossings) and 8 telecom duct banks traced as their own alignments on the IFC profiles, through independent audit and fix rounds; the telecom banks are still in their audit, so treat those as provisional', 'base set: civil IFC 07 Sep 2026 (the IFB of 29 Apr 2026 differs in the sewer: lift station, force main WW-E)', 'telecom bank conduit counts are not on the civil set: outside size only', 'building pad carries no section (slab by others): cut and fill at the pad is to FFE 1057.75', 'silt fence, curb types, bollards and riprap are not quantified', 'logistics plan is a Turner working copy (08/31/26), not to scale: gate and yard positions approx.'],
     extraFlags: [],
   },
   {
