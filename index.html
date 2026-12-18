@@ -837,7 +837,7 @@ td.exp { color: var(--err) }
         <button data-layer="sg" aria-pressed="false">Subgrade</button>
         <button data-layer="egd" aria-pressed="false" id="egdlayerbtn" hidden>EG difference</button>
         <button data-layer="aerial" aria-pressed="false">Aerial</button>
-        <button data-layer="grading" aria-pressed="false" id="gradinglayerbtn" hidden>Grading plan</button><select id="sheetpick" hidden aria-label="Plan sheet shown as the overlay" title="Which plan sheet the overlay shows; the button beside it switches the sheet on, any other layer switches it off"></select>
+        <button data-layer="grading" aria-pressed="false" id="gradinglayerbtn" hidden>Grading plan</button><select id="sheetpick" hidden aria-label="Plan sheet shown as the overlay" title="Which plan sheet the overlay shows; the button beside it switches the sheet on and off"></select>
         <button data-layer="plan" aria-pressed="false" id="planlayerbtn" hidden>Plan</button>
       </div>
       <div class="segv" role="group" aria-label="view" id="viewseg">
@@ -6129,7 +6129,12 @@ const was = new Set(findClashes(J.util3d, S.min == null ? 1 : S.min).filter(c =>
   }
   $("egpick").addEventListener("change", () => { if (!J || !J.egAll) return; J.egSel = +$("egpick").value; J.eg = J.egAll[J.egSel]; G3.zc = null; sync3DOptions(); render(); });
   canvas.addEventListener("mouseleave", () => { $("readout").textContent = "Hover the map for grades"; });
-  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { layer = b.dataset.layer; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); if (res) drawMap(); }));
+  let layerBack = "cf";   // the layer to go back to when the plan sheet button is clicked a second time
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    let to = b.dataset.layer;
+    if (to === "grading" && layer === "grading") { const p = document.querySelector(`.seg button[data-layer="${layerBack}"]`); to = p && !p.hidden ? layerBack : "cf"; }
+    else if (to === "grading") layerBack = layer;
+    layer = to; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.layer === to)); if (res) drawMap(); }));
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => res && drawMap());
 
   // ================================================================ controls
