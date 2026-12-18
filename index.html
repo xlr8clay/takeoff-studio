@@ -1263,10 +1263,11 @@ td.exp { color: var(--err) }
   const SOFT = (how) => /assum|placeholder|no label|min\w* (cover|depth)|no \w+ depths|cover held|ft to flowline/i.test(how || "");
   const FMRE = /force\s*main|forcemain|\bF\.?M\.?\s*\d|\bFM\b/i, FUT = /FUTURE|not this phase/i;
   const lab = (pp) => pp.run || pp.line || pp.name || "";
+  const GRAVPROC = /\bCTBD\b|blow\s*-?down/i;   // cooling tower blowdown runs by gravity (Clay, 2026-12-17): never moved, and the crossing rules treat it as a gravity line
   const ASB = /as-?built|survey shots?\b/i, asBuilt = (pp) => ASB.test(pp.how || "");   // a line whose depth was shot in the field is in the ground: it is not moved (audit D5)
   const isFM = (pp) => pp.sys === "sewer" && (FMRE.test(pp.run || "") || FMRE.test(pp.line || "") || FMRE.test(pp.name || ""));
   function kindOf(pp) {
-    if (pp.shape === "bank" || pp.sys === "elec") return "bank"; if (pp.existing || asBuilt(pp)) return "fixed";
+    if (pp.shape === "bank" || pp.sys === "elec") return "bank"; if (GRAVPROC.test(lab(pp))) return "grav"; if (pp.existing || asBuilt(pp)) return "fixed";
     return pp.sys === "water" || pp.sys === "reclaim" || pp.sys === "process" || isFM(pp) ? "press" : "grav";
   }
   function pressKind(pp) {

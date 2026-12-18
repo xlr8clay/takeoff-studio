@@ -403,6 +403,9 @@ test('D4 an end 1.6 to 4 ft off a moved main of its own network, left at another
 test('D5 a line whose depth is from as-built survey shots is in the ground: it is not moved, and the row says so', () => {
   assert.equal(CF.kindOf({ sys: 'process', how: 'as-built survey shots (8)' }), 'fixed'); assert.equal(CF.kindOf({ sys: 'water', how: 'one as-built shot, its cover held along the run' }), 'fixed');
   assert.equal(CF.kindOf({ sys: 'water', how: 'CAD line at assumed cover (4 ft), tied to the surveyed run it meets' }), 'press');
+  // cooling tower blowdown is a gravity drain (Clay, 2026-12-17), as-built or not; other process lines stay pressure
+  assert.equal(CF.kindOf({ sys: 'process', run: 'Process CTBD 8 in', how: 'as-built survey shots (8)' }), 'grav'); assert.equal(CF.kindOf({ sys: 'process', run: 'Cooling tower blowdown 12 in', how: 'CAD line' }), 'grav');
+  assert.equal(CF.kindOf({ sys: 'process', run: 'Process CTMU 10 in', how: 'CAD line' }), 'press');
   const A = run({ pipes: [W('Process 12', 12, line(0, 50, 100, 50, 100, 100, 4), { sys: 'process', how: 'as-built survey shots (8)' }), { sys: 'storm', d: 24, run: 'Storm 24', p: line(50, 0, 50, 100, 100, 100, 2) }] });
   assert.equal(A.r.moves.length, 0); assert.match(A.r.cant[0].why, /as-built/); assert.equal(A.V.pipes[0].p, A.base.pipes[0].p);
   const { base, K, cell } = job('tesla_dc'), o = { cell, minClr: 1, fgAt: K.fgAt, ground: K.ground, C: { wcover: 2, sewerCover: 3 } }, r = CF.plan(base, o), V = ctx.copyU(base); CF.apply(V, base, r.moves, o);
