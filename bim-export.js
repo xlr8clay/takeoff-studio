@@ -196,6 +196,9 @@
       for (let i = 0; i + 1 < P.length; i++) if (Math.abs(dzs[i]) > 0.01 || Math.abs(dzs[i + 1]) > 0.01) lf += sp[i + 1] - sp[i];
       f.maxShift = mx; f.lfChangedCells = lf;
     }
+    if (pp.cf && Array.isArray(pp.cf.prof) && pp.cf.prof.length) f.maxShift = pp.cf.prof.reduce((m, q) => Math.abs(q[1]) > Math.abs(m) ? q[1] : m, 0);   // the elevation change itself: a plan jog lengthens the line, so levels cannot be compared by chainage
+    if (pp.cf && pp.cf.plan) f.plan = pp.cf.plan;
+    if (pp.cf && pp.cf.segs && was) { let lf = 0; pp.cf.segs.forEach(i => { const a = pp.p[i], b = pp.p[i + 1]; if (a && b) lf += Math.hypot(b[0] - a[0], b[1] - a[1]); }); f.lfChangedCells = lf; }   // the moved pieces themselves
     return f;
   }
 
@@ -268,7 +271,7 @@
       const mm = MAT_RE.exec(`${pp.run || ""} ${how}`), mat = pp.mat || (mm ? mm[1].toUpperCase().replace(/^DUCTILE$/, "DIP") : null);
       const z0 = raw[0][2], z1 = raw[raw.length - 1][2];
       M.pipes.push(Object.assign(com, { d_in: d, material: mat, inv0: z0 - d / 24, inv1: z1 - d / 24, top0: z0 + d / 24, top1: z1 + d / 24,
-        slope: pp.slope != null && isFinite(+pp.slope) ? +pp.slope : (com.len2d > 0 ? (z1 - z0) / com.len2d * 100 : null),
+        slope: pp.slope != null && isFinite(+pp.slope) && !(pp.cf && (pp.cf.moves || []).some(m => /^op/.test(m)) && !pp.cf.plan) ? +pp.slope : pp.slope != null && isFinite(+pp.slope) && com.len2d > 0 ? (Math.sign(+pp.slope) || 1) * Math.abs((z1 - z0) / com.len2d * 100) : (com.len2d > 0 ? (z1 - z0) / com.len2d * 100 : null),
         culvert: pp.sys === "storm" && /culvert|box culvert|\bRCB\b/i.test(`${pp.run || ""} ${how}`) }));
     });
     M.diag.conduitsOn = o.conduits === true || (o.conduits === "auto" && M.diag.conduitSegs < o.conduitMax);
@@ -290,11 +293,11 @@
       const tag = `${(SYSP[s.sys] || "U")}S-${i + 1}`, w = +s.w > 0 ? +s.w : STRUCT_W_DEFAULT, flags = []; if (!(+s.w > 0)) flags.push("width not in source, 4 ft used");
       let top = +s.top, bot = +s.bot; if (!isFinite(top) || !isFinite(bot)) { M.diag.skipped.push({ key: tag, why: "no rim or sump" }); return; }
       if (top <= bot + 0.1) { top = bot + 0.5; flags.push("rim at or under sump, 0.5 ft drawn"); }
-      const t = `${s.type || ""} ${s.id || ""}`;
+      const t = `${s.type || ""} ${s.id || ""}`, s0 = s.cf && Array.isArray(J.cfStructs) && J.cfStructs[i] ? J.cfStructs[i] : s;   // a structure set over by the clash fixes keeps its identity
       const pre = s.shape === "round" || /manhole|\bMH\b|EMH/i.test(t) || s.sys === "elec" ? ["MANHOLE"] : /junction|\bJB\b/i.test(t) ? ["INSPECTIONCHAMBER"] : /inlet|headwall|box|vault/i.test(t) && s.type ? ["USERDEFINED", String(s.type)] : ["NOTDEFINED"];
       M.structs.push({ key: tag, tag, sys: s.sys, x: X(s.x), y: Y(s.y), top, bot, w, shape: s.shape === "round" ? "round" : "box", id: s.id || null, type: s.type || null, sheet: s.sheet != null ? String(s.sheet) : null,
         onLine: s.on_line != null ? !!s.on_line : null, tied: s.tied != null ? !!s.tied : null, fl: Array.isArray(s.fl) ? s.fl.map(f => `${f[0]} in ${f[1] || ""}${f[2] ? " " + f[2] : ""} ${(+f[3]).toFixed(2)}`).join("; ") : null,
-        rimSrc: s.rim_src || null, flags, pre, seed: `${J.name}|struct|${s.sys}|${s.id || ""}|${Math.round(X(s.x))}|${Math.round(Y(s.y))}` });
+        rimSrc: s.rim_src || null, flags, pre, seed: `${J.name}|struct|${s.sys}|${s.id || ""}|${Math.round(X(s0.x))}|${Math.round(Y(s0.y))}`, moved: s.cf ? { by: s.cf, ft: Math.hypot(X(s.x) - X(s0.x), Y(s.y) - Y(s0.y)) } : null });
     });
     // ---- surfaces (F3: FG valid only where reg !== 255; EG keeps the context outside the limits on context3d jobs)
     const det = DETAIL[o.detail] || DETAIL.standard, XY = (c, r) => [X(c), Y(r)], reg = J.reg;
@@ -398,7 +401,7 @@
     const pset = (el, seed, name, rows) => { const ids = rows.filter(r => r && r[1] != null && r[1] !== "" && !(typeof r[1] === "number" && !isFinite(r[1]))).map(r => prop(r[0], r[1], r[2] || (typeof r[1] === "number" ? "R" : typeof r[1] === "boolean" ? "B" : "L")));
       if (!ids.length) return; const ps = E("IFCPROPERTYSET", `${G(seed + "|" + name)},${oh},${S(name)},$,(${ids.join(",")})`); E("IFCRELDEFINESBYPROPERTIES", `${G(seed + "|" + name + "|rel")},${oh},$,$,(${el}),${ps}`); };
     const common = [["JobName", J], ["ExportedAt", now], ["Source", "WPM Earthwork Takeoff Studio " + VERSION], ["ZConvention", "centreline (as the page); " + M.diag.zConvText, "T"]];
-    const fixRows = (f) => f ? [["ClashFixApplied", true], ["ClashFixBy", f.by], ["ClashFixAt", f.at], ["ClashFixCount", f.n], ["ClashFixMaxShift_ft", f.maxShift], ["ClashFixLF_ft", f.lfChanged], ["ClashFixMoves", f.moves], ["ClashFixBends", f.bends], ["ClashFixMaxBend_deg", f.maxBend]] : [["ClashFixApplied", false]];
+    const fixRows = (f) => f ? [["ClashFixApplied", true], ["ClashFixBy", f.by], ["ClashFixAt", f.at], ["ClashFixCount", f.n], ["ClashFixMaxShift_ft", f.maxShift], ["ClashFixPlanOffset_ft", f.plan == null ? null : f.plan], ["ClashFixLF_ft", f.lfChanged], ["ClashFixMoves", f.moves], ["ClashFixBends", f.bends], ["ClashFixMaxBend_deg", f.maxBend]] : [["ClashFixApplied", false]];
     const placeEl = (p) => E("IFCLOCALPLACEMENT", `${stPl},${p ? E("IFCAXIS2PLACEMENT3D", `${E("IFCCARTESIANPOINT", P3(p))},$,$`) : ident}`);
     const dirC = new Map(), dirOf = (v) => { const k = `${D(v[0])},${D(v[1])},${D(v[2])}`; let id = dirC.get(k); if (!id) { id = E("IFCDIRECTION", `(${k})`); if (dirC.size < 50000) dirC.set(k, id); } return id; };
     const prof = new Map(), circ = (r) => { const k = "c" + R(r); if (!prof.has(k)) prof.set(k, E("IFCCIRCLEPROFILEDEF", `.AREA.,$,$,${R(r)}`)); return prof.get(k); };
@@ -462,7 +465,7 @@
       if (SYSENUM[s.sys]) members.get(sysOf(s.sys, M.SYSN[s.sys] || s.sys, SYSENUM[s.sys])).push(el);
       else if (s.sys === "elec") { const k = [...sysC.keys()].find(q => /^elec\|(mv|lv|power)$/.test(q)) || "elec|power"; members.get(sysOf(k, "Duct banks - power", ["ELECTRICAL"])).push(el); }
       pset(el, s.seed, "WPM_Structure", [["Id", s.id], ["Type", s.type], ["System", M.SYSN[s.sys] || s.sys], ["Sheet", s.sheet], ["Rim_ft", s.top], ["Sump_ft", s.bot], ["Depth_ft", s.top - s.bot], ["Width_ft", s.w], ["Shape", s.shape], ["OnLine", s.onLine], ["Tied", s.tied], ["FlowLines", s.fl, "T"], ["RimSource", s.rimSrc],
-        ["Rotation", "not in source (grid-aligned)"], ["Flags", s.flags.join("; ")]].concat(common));
+        ["Rotation", "not in source (grid-aligned)"], ["Flags", s.flags.join("; ")]].concat(s.moved ? [["ClashFix", s.moved.by], ["ClashFixMoved_ft", s.moved.ft]] : [], common));
       out.counts.structs++; if (tick()) yield `Structures ${out.counts.structs} of ${M.structs.length}`;
     }
     yield "Surfaces";
@@ -562,7 +565,7 @@
   // ------------------------------------------------------------------ README (ASCII)
   function readme(M, opts) {
     const o = Object.assign({}, M.opts, opts || {}), b = M.base, f2 = (v) => (+v).toFixed(2), stem = o.stem || stemOf(M), c = M.counts || {};
-    const L = [`WPM Earthwork Takeoff Studio - BIM export of ${M.job.name}`, `Exported ${M.at} (version ${VERSION}). Exported as shown in the studio at that time; clash fixes applied to ${M.diag.fixed} pipe pieces.`, "",
+    const L = [`WPM Earthwork Takeoff Studio - BIM export of ${M.job.name}`, `Exported ${M.at} (version ${VERSION}). Exported as shown in the studio at that time; clash fixes applied to ${M.diag.fixed} pipe pieces${M.structs.some(s => s.moved) ? ` and ${M.structs.filter(s => s.moved).length} structures set over` : ""}.`, "",
       "FILES", `  ${stem}.ifc   IFC4 (Reference View): pipes, duct banks${M.conduits.length ? " with conduits" : ""}, structures, existing ground, finish grade by area${M.pads.length ? ", building pads" : ""}, a base point marker.`];
     if (/landxml/.test(o.format)) L.push(`  ${stem}_civil3d.xml LandXML 1.2: existing and finish grade TIN surfaces and the pipe networks (Civil 3D: Insert > LandXML).`);
     L.push("", "CONTENTS", `  Pipes ${M.pipes.length}, duct banks ${M.banks.length}, conduits ${M.conduits.length}, structures ${M.structs.length}, surfaces ${M.surfaces.length} (${c.triangles || "-"} triangles, ${o.detail} detail), building pads ${M.pads.length}.`);

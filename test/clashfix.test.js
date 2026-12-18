@@ -261,7 +261,7 @@ test('T12 no quantity drift; the fingerprint is stable over two loads', () => {
 // ---------------------------------------------------------------- page wiring
 test('T13 page wiring: buttons, the list wrapper, the detach, library placement, no confirm()', () => {
   for (const s of ['id="clashfix"', 'id="clashundo"', 'id="clashreset"', 'id="clashfixhud"', 'id="clashfixhud-b"', '#view3d.present #clashfixhud', '.hud3d.fx {', '.cl-fixed {',
-    'cfEnsure(); utils3D(zc, ex); clash3D(zc, ex);', '$("clashfix").addEventListener("click", fixAllClashes)', 'data-putback', 'J.cfStamp || ""].join("|")']) assert.ok(html.includes(s), s);
+    'cfEnsure(); utils3D(zc, ex); clash3D(zc, ex);', '$("clashfix").addEventListener("click", cfPress)', 'try { fixAllClashes(); } finally', 'data-putback', 'J.cfStamp || ""].join("|")']) assert.ok(html.includes(s), s);
   const fc = html.slice(html.indexOf('  function findClashes(U, minClr)'), html.indexOf('  function clash3D('));
   assert.match(fc, /CLASHFIX\.find/);
   const glue = html.slice(html.indexOf('  const CFU = {};'), html.indexOf('  function update3D() {'));
@@ -285,6 +285,7 @@ test('T13 glue in a mock page: detach, apply, save, undo, put back, two-click re
     const fgZ = () => 110, egZ = () => 110, exCfg = () => ({ wcover: 2, sewerCover: 3 }), engRuns = () => ({ runs: [], sel: 0 }), hasJob = () => true;
     const saveBid = () => { env.saves++; }, update3D = () => { env.upd++; }, renderBid = () => {}, renderEngineering = () => {}, renderChecks = () => {}, goal3D = () => ({}), kick3D = () => {};
     ${glue}
+    function findClashes(U, minClr) { return CLASHFIX.findAll(U, { cell: J.cell, minClr, fgAt: cfFgAt }).rows; }
     return { cfEnsure, fixAllClashes, cfUndo, cfReset, cfPutBack, cfSaved, G3, J: () => J, JB: () => JB };`);
   const P = make(env, $, CF, arm, {}, () => false);
   P.cfEnsure();
@@ -495,3 +496,67 @@ test('R3-1 water already under a sewer or reclaimed line short of 1 ft may go fu
       const c = r.cant.find(q => Math.hypot(q.x - 607.6, q.y - 700.6) < 3); assert.ok(c && new RegExp(`after offset ${m.id}: special construction`).test(c.why), c && c.why); }
   }
 });
+
+// ---------------------------------------------------------------- F: fixAll clears every clash (Clay, 2026-12-18), stage by stage; nothing already in the ground moves
+function all(base, o) { const snap = JSON.stringify(base), S = CF.fixAll(base, o), V = ctx.copyU(base); CF.applyAll(V, base, JSON.parse(JSON.stringify(S)), o); assert.equal(JSON.stringify(base), snap, 'the base is never written');
+  const rows = CF.findAll(V, o).rows; return { S, V, rows, open: rows.filter(r => !CF.treatOf(S, r, o.cell)) }; }
+const ST = (d, p, x) => Object.assign({ sys: 'storm', d, run: 'Storm ' + d, p }, x || {}), SW = (d, p, x) => Object.assign({ sys: 'sewer', d, run: 'Sewer ' + d, p }, x || {}), BK = (p, x) => Object.assign({ sys: 'elec', shape: 'bank', d: 24, w: 2, h: 2, run: 'Bank', p }, x || {});
+
+test('F1 a duct bank steps clear of a storm line; the storm line keeps its grade', () => {
+  const base = { pipes: [BK(line(0, 50, 200, 50, 100, 100, 8)), ST(24, line(100, 0, 100, 100, 100, 99, 2))], structs: [] }, { S, V, open, rows } = all(base, O());
+  assert.equal(open.length, 0); assert.equal(rows.length, 0); assert.equal(S.stages[0].k, 'bank'); assert.deepEqual(V.pipes[1].p, base.pipes[1].p); assert.ok(V.pipes[0].cf.bends.every(b => b[3] <= 22.5));
+});
+test('F2 two gravity lines: one is regraded inside the fall it has and still falls the same way', () => {
+  const base = { pipes: [SW(8, line(0, 50, 200, 50, 102, 98, 2)), ST(24, line(100, 0, 100, 100, 99, 98.5, 2))], structs: [] }, { S, V, open, rows } = all(base, O());
+  assert.equal(open.length, 0); assert.equal(rows.length, 0); assert.equal(S.ops[0].t, 'grade'); V.pipes.forEach((p, i) => { for (let k = 0; k + 1 < p.p.length; k++) if (Math.hypot(p.p[k + 1][0] - p.p[k][0], p.p[k + 1][1] - p.p[k][1]) > 0.05) assert.ok(p.p[k][2] > p.p[k + 1][2], `pipe ${i} still falls`); });
+});
+test('F3 a water line jogs round a storm box in plan; a vault is set over along its own bank for a gravity sewer', () => {
+  const a = all({ pipes: [W('Fire 12', 12, line(0, 50, 200, 50, 100, 100, 8))], structs: [{ sys: 'storm', x: 100, y: 51, w: 6, top: 108, bot: 95, shape: 'box', id: 'B1' }] }, O()); assert.equal(a.rows.length, 0); assert.equal(a.S.ops[0].t, 'jog'); assert.equal(a.V.pipes[0].cf.bends.length, 4);
+  const base = { pipes: [BK(line(0, 50, 200, 50, 104, 104, 8)), SW(8, line(101, 0, 101, 100, 100, 99, 2))], structs: [{ sys: 'elec', x: 100, y: 50, w: 8, top: 109, bot: 98, shape: 'box', id: 'V1' }] }, b = all(base, O()); assert.equal(b.rows.length, 0); assert.equal(b.S.ops[0].t, 'slide'); assert.deepEqual(b.V.pipes[1].p, base.pipes[1].p); assert.ok(Math.abs(b.V.structs[0].y - 50) < 1e-9 && base.structs[0].x === 100);
+});
+test('F4 lines already in the ground never move: shown as in place when both are, otherwise the other one moves', () => {
+  const asb = { how: 'as-built survey shots' }, base = { pipes: [ST(24, line(100, 0, 100, 100, 100, 99, 2), asb), SW(8, line(0, 50, 200, 50, 100, 99.5, 2), asb)], structs: [] }, a = all(base, O()); assert.equal(a.open.length, 0); assert.equal(a.S.treats[0].t, 'inplace'); assert.equal(a.S.ops.length, 0);
+  const b2 = { pipes: [ST(24, line(100, 0, 100, 100, 100, 99, 2), { existing: true }), BK(line(0, 50, 200, 50, 100, 100, 8))], structs: [] }, b = all(b2, O()); assert.equal(b.rows.length, 0); assert.deepEqual(b.V.pipes[0].p, b2.pipes[0].p);
+});
+test('F5 a lateral that meets its main is a connection, and a crossing nothing can clear gets a conflict box', () => {
+  const a = all({ pipes: [SW(8, line(0, 50, 200, 50, 100, 99, 2), { line: 'M' }), SW(6, line(100, 100, 100, 44, 100.5, 99.5, 2), { line: 'L' })], structs: [] }, O()); assert.equal(a.open.length, 0); assert.equal(a.S.treats[0].t, 'join');
+  const b = all({ pipes: [ST(48, line(0, 50, 200, 50, 100, 99.6, 2)), ST(48, line(100, 0, 100, 100, 100, 99.8, 2), { how: 'as-built survey shots' })], structs: [] }, O({ ground: () => 102.6 })); assert.equal(b.open.length, 0); assert.ok(['box', 'cradle', 'join'].includes(b.S.treats[0].t) || b.S.ops.length);
+});
+const JF = { aus02: 0, innovation: 0, innovation_p2: 0, innovation_p3: 0, lytle_project1: 1, sat93: 3, stony: 0, tesla_dc: 7, thomas: 0, unicorn: 12 };   // conflict boxes left, the last resort
+for (const [name, boxes] of Object.entries(JF)) test(`F6 ${name}: no open clash after one press; in-ground lines, fall, plan and cover hold`, () => {
+  const { base, K, cell } = job(name), o = { cell, minClr: 1, fgAt: K.fgAt, ground: K.ground, C: { wcover: 2, sewerCover: 3 } }, t0 = Date.now(), { S, V, rows, open } = all(base, o); assert.equal(open.length, 0, open.map(r => r.what).join('; ')); assert.ok(Date.now() - t0 < 30000);
+  assert.ok(S.treats.filter(t => t.t === 'box').length <= boxes, `${name} conflict boxes`); S.treats.forEach(t => { if (t.t === 'inplace') { assert.ok(CF.heldP(base.pipes[t.pa])); if (t.pb != null) assert.ok(CF.heldP(base.pipes[t.pb])); else { const s = base.structs[t.si]; assert.ok(s.existing || base.pipes.some(p => p.sys === s.sys && CF.heldP(p))); } } });
+  rows.filter(r => r.st === 'clash').forEach(r => assert.match(CF.treatOf(S, r, cell).t, /^(join|sleeve|box|inplace|dup|along)$/));
+  // the list only sees crossings: compare the solid overlap itself, side by side and same-system lines included. A pair may only get worse where a detail is recorded for it
+  const ids = V.pipes.map((p, i) => p.cf ? i : -1).filter(i => i >= 0), b0 = CF.solid(base, ids, [], cell), b1 = CF.solid(V, ids, [], cell), worse = [];
+  for (const [k, v] of b1) { const [a, b] = k.split(':'), was = b0.get(k) || 0; if (v <= was + 2) continue; if (S.treats.some(t => b[0] === 'S' ? t.pa === +a && t.si === +b.slice(1) : (t.pa === +a && t.pb === +b) || (t.pa === +b && t.pb === +a))) continue; worse.push(`${k} ${was} -> ${v} ft (${(V.pipes[+a].cf || { moves: [] }).moves} | ${b[0] === 'S' ? '' : (V.pipes[+b].cf || { moves: [] }).moves})`); }
+  assert.deepEqual(worse, [], `${name}: no move lands on another line`);
+  const jog = new Set(S.ops.filter(q => q.t === 'jog').map(q => q.pi)), raised = new Set(S.ops.filter(q => q.t === 'grade').flatMap(q => q.on.map(w => w[0])));
+  V.pipes.forEach((p, i) => { const b = base.pipes[i]; if (CF.heldP(b)) { assert.equal(p.p, b.p, `${name} pipe ${i} is in the ground`); return; } p.p.forEach(v => assert.ok(v.length === 3 && v.every(isFinite)));
+    if (!jog.has(i)) { const e = p.p[p.p.length - 1], f = b.p[b.p.length - 1]; assert.ok(Math.hypot(p.p[0][0] - b.p[0][0], p.p[0][1] - b.p[0][1], e[0] - f[0], e[1] - f[1]) < 1e-9, 'ends stay in plan'); }
+    if (raised.has(i)) { const dz = (q) => q[q.length - 1][2] - q[0][2], inner = (q) => q.length > 3 ? q.slice(1, -1) : q; if (Math.abs(dz(b.p)) > 0.05) assert.ok(dz(inner(p.p)) * dz(inner(b.p)) >= -1e-6, `${name} pipe ${i} still falls the same way`);
+      p.p.forEach((v, k) => { const g = K.ground(v[0], v[1]), d = p.cf.prof[k] ? p.cf.prof[k][1] : 0; if (isFinite(g) && d > 0.01) { const c = g - v[2] - b.d / 24; assert.ok(c >= Math.min(b.sys === 'storm' ? 1 : 2, c + d - 0.02) - 0.02 || c > 0.9, `${name} pipe ${i} cover ${c}`); } }); } });
+});
+test('F7 putting one move back leaves it out of the next press', () => {
+  const base = { pipes: [BK(line(0, 50, 200, 50, 100, 100, 8)), ST(24, line(100, 0, 100, 100, 100, 99, 2))], structs: [] }, S = CF.fixAll(base, O()), m = S.stages[0].moves[0], S2 = CF.fixAll(base, O({ skip: m.keys }));
+  assert.equal(S2.stages.length + S2.ops.length + S2.treats.length, 0);
+});
+test('F8 a recorded detail never hides a worse clash: put a move back and its crossing is open again', () => {
+  const base = { pipes: [W('Domestic 8', 8, line(0, 50, 100, 50, 100, 100, 4)), SW(8, line(50, 0, 50, 100, 101.9, 101.4, 2))], structs: [] }, o = O(), S = CF.fixAll(base, o), t = { x: 50, y: 50, pa: 0, pb: 1, si: null, st: 'rule', clr: 1.0, t: 'casing', why: 'x' };
+  assert.ok(CF.treatOf({ treats: [t] }, { x: 50, y: 50, pa: 0, pb: 1, st: 'rule', clr: 1.0 }, 1)); assert.equal(CF.treatOf({ treats: [t] }, { x: 50, y: 50, pa: 0, pb: 1, st: 'clash', clr: -0.5 }, 1), null); assert.equal(CF.treatOf({ treats: [t] }, { x: 50, y: 50, pa: 0, pb: 1, st: 'rule', clr: 0.9 }, 1), null); assert.ok(S);
+});
+test('F9 a regrade keeps the step drawn at a manhole, and a short piece with no manhole is not lifted on its own', () => {
+  const P = [[0, 50, 104], [100, 50, 103], [100, 50, 102.5], [200, 50, 99.5]], U = { pipes: [ST(24, P)], structs: [] }; U.pipes[0] = Object.assign({}, U.pipes[0]);
+  const V = { pipes: [Object.assign({}, U.pipes[0])], structs: [] }; CF.applyAll(V, U, { moves: [], ops: [{ id: 'op1', t: 'grade', on: [[0, 100, 0, 200, -0.5]] }] }, O()); assert.deepEqual(V.pipes[0].p, [[0, 50, 104], [100, 50, 103], [100, 50, 102.5], [200, 50, 99]]);
+  const C = { pipes: [ST(24, line(0, 50, 90, 50, 101, 100.6, 2)), ST(24, line(90, 50, 95, 50, 100.6, 100.5, 1)), ST(24, line(95, 50, 200, 50, 100.5, 100, 2)), SW(8, line(92, 0, 92, 100, 99.4, 99, 2), { how: 'as-built survey shots' })], structs: [] }, a = all(C, O()); assert.deepEqual(a.V.pipes[1].p, C.pipes[1].p); assert.equal(a.open.length, 0);
+});
+test('F10 lines lying in each other lengthwise and pipes through the corner of a box are on the list, and the button works on them', () => {
+  const a0 = { pipes: [W('Fire 12', 12, line(0, 50, 400, 50, 104, 104, 4)), BK(line(100, 50.5, 300, 50.5, 104, 104, 4), { w: 4, d: 36 })], structs: [] }; assert.equal(CF.find(a0, O()).rows.length, 0); const L = CF.findAll(a0, O()).rows; assert.equal(L.length, 1); assert.equal(L[0].kind, 'alongside'); assert.ok(L[0].along > 190);
+  const a = all(a0, O()); assert.equal(a.rows.length, 0); assert.equal(a.S.ops[0].t, 'jog'); assert.equal(CF.solid(a.V, [0, 1], [], 1).size, 0);
+  const c0 = { pipes: [W('Fire 12', 12, line(0, 0, 200, 200, 100, 100, 4))], structs: [{ sys: 'storm', x: 100, y: 108, w: 10, top: 108, bot: 95, shape: 'box', id: 'B' }] }; assert.equal(CF.find(c0, O()).rows.length, 0); assert.equal(CF.findAll(c0, O()).rows.length, 1); assert.equal(all(c0, O()).rows.length, 0);
+});
+test('F11 putting one jog back leaves the next jog on the same line where it was', () => {
+  const st = (x, id) => ({ sys: 'storm', x, y: 51, w: 12, top: 108, bot: 95, shape: 'box', id }), base = { pipes: [W('Fire 12', 12, line(0, 50, 500, 50, 100, 100, 10))], structs: [st(100, 'J1'), st(300, 'J2')] }, { S } = all(base, O()); const j = S.ops.filter(q => q.t === 'jog'); assert.equal(j.length, 2);
+  const bend = (S1) => { const V = ctx.copyU(base); CF.applyAll(V, base, S1, O()); return V.pipes[0].cf.bends.map(b => +b[0].toFixed(2)); }, first = j[0].x < j[1].x ? j[0] : j[1], late = bend(S).filter(x => x > 200), T = JSON.parse(JSON.stringify(S)); CF.dropMove(T, T.ops.find(q => q.id === first.id)); assert.deepEqual(bend(T), late);
+});
+test('F12 the inline page scripts parse', () => { for (const m of html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="(?!text\/javascript|module))[^>]*>([\s\S]*?)<\/script>/g)) new Function(m[1].replace(/^\s*import .*$/gm, '')); });
